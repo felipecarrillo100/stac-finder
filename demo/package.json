@@ -1,0 +1,7 @@
+{
+  "name": "stac-finder-demo",
+  "private": true,
+  "type": "module",
+  "description": "The STAC Explorer demo. Its modules have side effects (they render the app), unlike the library's: without this file the root package.json's \"sideEffects\": false would let a bundler drop them.",
+  "sideEffects": true
+}

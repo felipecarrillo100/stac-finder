@@ -15,7 +15,6 @@ export default defineConfig({
     server: {port: 5310, strictPort: true, fs: {allow: [repo]}},
     // Local fixtures (a static catalog) for offline tries.
     publicDir: resolve(here, "public"),
+    // Vite 8 transforms with Oxc and optimises dependencies with Rolldown: one target for the build is enough.
     build: {outDir: resolve(here, "dist"), target: "es2022"},
-    esbuild: {target: "es2022"},
-    optimizeDeps: {esbuildOptions: {target: "es2022"}},
 });

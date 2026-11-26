@@ -2,6 +2,15 @@
 
 ## 0.1.0 (unreleased)
 
+### Tooling: Vite 8 and Vitest 4 (2026-11-27)
+
+- Development only (the demo and the tests; nothing in the published package changes): Vite `^8.3.8`,
+  `@vitejs/plugin-react` `^6.3.0`, Vitest `^4.1.12`.
+- `demo/package.json` says that the demo's modules have side effects. The library's `package.json` declares
+  `"sideEffects": false`, and the demo lives in the same package: Vite 8's bundler took that for the demo too and
+  built an empty application (227 kB instead of 15 MB).
+- The demo's Vite configuration loses the `esbuild` options Vite 8 no longer uses.
+
 ### A filter applied loosely, and the explorer shows what LuciadRIA reads (2026-11-27)
 
 Library:
