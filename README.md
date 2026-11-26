@@ -5,7 +5,7 @@ with CQL2, with credentials sent only to the origins they belong to. It works wi
 LuciadRIA.
 
 stac-finder finds data. It returns plain STAC JSON (collections, items, assets), and another library opens the assets:
-[ria-geotiff](https://github.com/felipecarrillo100/geotifftilesetmodel) for Cloud Optimized GeoTIFFs. The two do not
+[ria-geotiff](https://github.com/felipecarrillo100/ria-geotiff) for Cloud Optimized GeoTIFFs. The two do not
 depend on each other: the application passes items from one to the other.
 
 ## Install
