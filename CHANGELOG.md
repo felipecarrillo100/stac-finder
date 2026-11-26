@@ -2,6 +2,32 @@
 
 ## 0.1.0 (unreleased)
 
+### Getting on with servers as they are (2026-11-27)
+
+Evidence: the recordings of eight servers before and after (`spikes/COMPATIBILITY.md`). Copernicus Data Space
+answered one `select` with three HTTP 400 and a 429; now with none of the 400.
+
+- `select` reads light items on servers with the Fields extension: the search asks for id, geometry, times,
+  cloud cover, the coordinate reference, the properties the selection filters on, and the assets only with
+  `mediaTypes`; the picked items are then read in full. Works on all six test servers that declare Fields.
+  `StacSelection.fullItems: true` reads everything; `StacSelectionResult.lightCandidates` says that the
+  candidates not picked are light. Items that come back unusable, or picked items that cannot be read in full,
+  make the search run again in full, and `ServerProfile.fieldsApplied` (`"yes"` / `"broken"`) remembers it.
+- A refused page size is replaced by the maximum the server names in its answer ("exceeds maximum of 200",
+  "must be <= 20"), in one step; halving stays for servers that name none.
+- The order of the first page is checked when `sortby` was sent: `ServerProfile.sortApplied`, and a
+  `sort-ignored` degradation in the plan when the server did not sort. Free text is not checked: what a server
+  matches cannot be told from the items.
+- `StacClientOptions.pacing {maxConcurrent, minIntervalMs}`: at most so many requests to an origin at a time, and
+  a pause between their starts.
+- `client.search(request, {source})` with an `ItemSource`: the items come from the application (a file of items,
+  a stac-geoparquet index it can read), in batches, and are tested against the request on the client; the plan
+  has an `item-source` degradation. No reader of any index is included.
+- A static catalog's catalogs and collections are read once per client (GEM-15: 13 requests instead of 17 in the
+  recorded scenario); `reloadCollections` reads them again. Items are not kept.
+- Not changed: a server that declares the Filter extension without a queryables link is still asked at the usual
+  path (INPE answers 404, once per collection): skipping it would lose the queryables of servers that have them.
+
 ### Map services (2026-11-27)
 
 - `serviceLinks(holder)`: the map services of a catalog, collection or item, as plain JSON: the links of the Web

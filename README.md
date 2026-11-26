@@ -46,7 +46,15 @@ const found = await client.select({
   in the client (`ogc-cql2`). `search().plan` says what ran where.
 - **Static catalogs** are crawled through their links; an area search skips children whose extent misses the area
   (`crawl.linkBbox` gives extents the catalog does not declare).
-- **Pick** chooses the best items: covering the area, the least cloudy, one per period for a time series.
+- **Pick** chooses the best items: covering the area, the least cloudy, one per period for a time series. On a
+  server with the Fields extension the search reads light items (only what picking needs) and then the picked ones
+  in full: several times less data, and the only way some servers allow large pages.
+- **Servers as they are:** a filter or an order the server ignores is noticed on the first page and said in the
+  plan; a page size it refuses is replaced by the maximum it names; `pacing` spaces the requests of long jobs;
+  what was learned is in `client.profile`, to save and pass to the next `connect`. `spikes/COMPATIBILITY.md`
+  shows it for eight real servers.
+- **Items of your own:** `client.search(request, {source})` tests the items of an `ItemSource` (a file of items,
+  an index the application can read, such as stac-geoparquet) against the request, instead of asking the server.
 
 ## Describing assets
 

@@ -209,6 +209,14 @@ export interface ServerProfile {
     postToGet: boolean;
     /** The landing page needs a trailing slash (INPE BDC redirects without CORS headers). */
     trailingSlash: boolean;
+    /**
+     * The Fields extension, as `StacClient.select` uses it to read light items: `"yes"` it worked, `"broken"` the
+     * items came back unusable or could not be read in full afterwards (it is then not used again). Absent: not
+     * yet seen.
+     */
+    fieldsApplied?: "yes" | "broken";
+    /** The Sort extension: the first page came in the order asked for (`"yes"`) or not (`"ignored"`). Absent: not yet seen. */
+    sortApplied?: "yes" | "ignored";
 }
 
 /**

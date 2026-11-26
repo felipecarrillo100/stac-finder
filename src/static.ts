@@ -30,10 +30,28 @@ function extentOf(doc: Doc): Bbox | undefined {
         ? (bbox.length === 6 ? [bbox[0], bbox[1], bbox[3], bbox[4]] : bbox.slice(0, 4)) as Bbox : undefined;
 }
 
-/** Reads a document and resolves its relative hrefs against its URL. */
+/** Catalogs and collections a client has read, by URL: a crawl passes through the same ones again and again. */
+const documents = new WeakMap<StacClient, Map<string, Promise<Doc>>>();
+
+/** Forgets the catalogs and collections read for a client, so that they are read again. @internal */
+export function forgetDocuments(client: StacClient): void {
+    documents.delete(client);
+}
+
+/**
+ * Reads a document and resolves its relative hrefs against its URL. Catalogs and collections are kept for the
+ * client (until {@link forgetDocuments}); items are not: there can be many thousands of them.
+ */
 async function read(client: StacClient, url: string, signal?: AbortSignal): Promise<Doc> {
-    const {json} = await client.send({method: "GET", url, headers: {Accept: "application/json"}}, signal);
-    return absolutize(json as Doc, url);
+    let known = documents.get(client);
+    if (!known) documents.set(client, known = new Map());
+    const cached = known.get(url);
+    if (cached) return cached;
+    const reading = client.send({method: "GET", url, headers: {Accept: "application/json"}}, signal).then(({json}) => absolutize(json as Doc, url));
+    known.set(url, reading);
+    // A failure, an aborted read or an item is not kept.
+    reading.then((doc) => { if ((doc as { type?: string })?.type === "Feature") known.delete(url); }, () => known.delete(url));
+    return reading;
 }
 
 /**
@@ -179,7 +197,7 @@ export async function* crawlItems(client: StacClient, roots: { url: string; coll
  *
  * @internal
  */
-export function staticPlan(landingUrl: string, request: StacSearchRequest, secretHeaders: string[]): SearchPlan {
+export function staticPlan(landingUrl: string, request: StacSearchRequest, secretHeaders: string[], source = false): SearchPlan {
     const maxScanned = request.maxScanned ?? 2000;
     const clientApplies: string[] = [];
     if (request.collections?.length) clientApplies.push("collections");
@@ -187,11 +205,13 @@ export function staticPlan(landingUrl: string, request: StacSearchRequest, secre
     if (request.datetime !== undefined) clientApplies.push("datetime");
     if (request.area) clientApplies.push("area");
     if (request.where !== undefined || request.filter !== undefined) clientApplies.push("where/filter");
-    const degradations: Degradation[] = [{kind: "static-catalog", reason: "the catalog has no item search: its item links are followed and each item is tested in the browser", maxScanned}];
+    const degradations: Degradation[] = [source
+        ? {kind: "item-source", reason: "the items come from an item source: each item is tested in the browser", maxScanned}
+        : {kind: "static-catalog", reason: "the catalog has no item search: its item links are followed and each item is tested in the browser", maxScanned}];
     if (request.where !== undefined || request.filter !== undefined) {
-        degradations.push({kind: "filter-client-side", reason: "a static catalog applies no filter", maxScanned});
+        degradations.push({kind: "filter-client-side", reason: source ? "an item source applies no filter" : "a static catalog applies no filter", maxScanned});
     }
-    if (request.sortby?.length) degradations.push({kind: "sort-dropped", reason: "a static catalog cannot sort"});
+    if (request.sortby?.length) degradations.push({kind: "sort-dropped", reason: source ? "an item source is read in its own order" : "a static catalog cannot sort"});
     if (request.fields) degradations.push({kind: "fields-dropped"});
     if (request.q) degradations.push({kind: "q-dropped"});
     const http = {method: "GET" as const, url: landingUrl, headers: {Accept: "application/json"}};

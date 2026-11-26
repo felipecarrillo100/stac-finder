@@ -116,6 +116,8 @@ export type FilterEncoding = "none" | "cql2-json" | "cql2-text" | "query" | "cli
  * - `sort-dropped`, `fields-dropped`, `q-dropped`: a part the server does not support, left out.
  * - `limit-clamped`: the page size lowered to the largest the server was seen to accept.
  * - `datetime-normalised`: the datetime rewritten to the full RFC 3339 interval sent.
+ * - `sort-ignored`: `sortby` was sent, but the server's first page was not in that order.
+ * - `item-source`: the items come from an item source given to the search and are tested on the client.
  * - `static-catalog`: the catalog has no item search; its `item` links are followed and each item is tested on the
  *   client, up to `maxScanned` items.
  *
@@ -177,6 +179,20 @@ export type Degradation =
          */
         kind: "collection-items";
         /** What happens instead of a STAC search. */
+        reason: string;
+        /** Items read at most before the search stops (the request's `maxScanned`, default 2000). */
+        maxScanned: number;
+    }
+    | {
+        /** The server was sent `sortby` but its first page was not in that order: the items come in the server's order. */
+        kind: "sort-ignored";
+        /** What was seen. */
+        reason: string;
+    }
+    | {
+        /** The items come from an item source given to the search, not from the server: each is tested on the client. */
+        kind: "item-source";
+        /** What happens instead of a search. */
         reason: string;
         /** Items read at most before the search stops (the request's `maxScanned`, default 2000). */
         maxScanned: number;
@@ -630,6 +646,7 @@ export function planSearch(
         if (caps.sort) {
             body.sortby = request.sortby.map((s) => ({field: sortField(s.field), direction: s.direction}));
             serverApplies.push("sortby");
+            if (profile.sortApplied === "ignored") degradations.push({kind: "sort-ignored", reason: "the server was seen to ignore sortby"});
         } else {
             degradations.push({kind: "sort-dropped", reason: "the server does not advertise sorting"});
         }

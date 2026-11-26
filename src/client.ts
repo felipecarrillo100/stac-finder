@@ -14,7 +14,7 @@ import {itemFootprints} from "./select.js";
 import type {Bbox as AreaBbox, GeoJsonArea} from "./json.js";
 import {absolutize, linkHref, tidyDocument} from "./links.js";
 import {stableAssetKey} from "./naming.js";
-import {collectionItemsPlan, crawlCollections, crawlItems, staticPlan} from "./static.js";
+import {collectionItemsPlan, crawlCollections, crawlItems, forgetDocuments, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type Pick,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
 import {StacFinderError, type StacFinderProblem} from "./errors.js";
@@ -85,6 +85,17 @@ export interface StacClientOptions {
     };
     /** Timeout of each API request attempt, in milliseconds. Default 30000. */
     timeoutMs?: number;
+    /**
+     * Paces the requests of the client, per origin, so that work that makes many of them (crawling a static
+     * catalog, {@link StacClient.collectionsMediaTypes}, items read one by one) does not run into a server's rate
+     * limit. Default: no pacing; a server that answers 429 is then retried as `retry` says.
+     */
+    pacing?: {
+        /** At most this many requests to one origin at a time. Default: no limit. */
+        maxConcurrent?: number;
+        /** At least this many milliseconds between the starts of two requests to one origin. Default 0. */
+        minIntervalMs?: number;
+    };
     /**
      * Check the first page of each search against the request, and fall back when the server ignored a filter.
      * Default `"first-page"`.
@@ -529,6 +540,8 @@ export class StacClient {
     private _static?: Promise<{ collections: StacCollectionJson[]; urls: Map<string, string> }>;
     /** The URL the landing page was read from (relative links of a static catalog resolve against it). */
     private readonly _landingUrl: string;
+    /** Pacing per origin: requests in flight, the start of the last one, and those waiting for a turn. */
+    private readonly _pace = new Map<string, { active: number; next: number; waiting: (() => void)[] }>();
 
     private constructor(url: string, landing: StacCatalogJson, capabilities: StacCapabilities, profile: ServerProfile, options: StacClientOptions,
         landingUrl = url, collectionId?: string) {
@@ -843,6 +856,7 @@ export class StacClient {
         this._mediaTypes.clear();
         this._queryableSchemas.clear();
         this._static = undefined;
+        forgetDocuments(this);
     }
 
     /** The collections endpoint: the landing page's `data` link, else `{url}/collections`. */
@@ -1027,7 +1041,8 @@ export class StacClient {
      * Where the queryables of a collection (or of the API, without one) are: the `queryables` link (the OGC relation
      * `http://www.opengis.net/def/rel/ogc/1.0/queryables`), else `{collection}/queryables` or `{url}/queryables`.
      * Undefined when the server declares no Filter extension: then nothing is requested (servers without it answer
-     * 404, as INPE's and swisstopo's do).
+     * 404, as swisstopo's does). A server that declares it is asked at the usual path when it gives no link: INPE's
+     * then answers 404, once per collection, which costs less than missing the queryables of a server that has them.
      */
     private async queryablesUrl(collection?: string): Promise<string | undefined> {
         if (!this.capabilities.filter) return undefined;
@@ -1366,8 +1381,15 @@ export class StacClient {
         signal?: AbortSignal;
         /** Called after every page, see {@link StacProgress}. */
         onProgress?: (progress: StacProgress) => void;
+        /**
+         * Where the items come from, instead of the server: see {@link ItemSource}. The search then sends nothing;
+         * it tests every item the source yields against the request, as it does for a static catalog, and stops at
+         * `maxItems` or `maxScanned`. For an index of a collection's items that the application can read (for
+         * example a stac-geoparquet file, see `CollectionDescription.itemIndex`).
+         */
+        source?: ItemSource;
     } = {}): StacSearch {
-        return new StacSearch(this, request, options.signal, undefined, options.onProgress);
+        return new StacSearch(this, request, options.signal, undefined, options.onProgress, options.source);
     }
 
     /**
@@ -1591,6 +1613,7 @@ export class StacClient {
         let attempt = 0;
         for (;;) {
             let response: Response;
+            const done = await this.turn(spec.url, signal);
             try {
                 const timeout = AbortSignal.timeout(timeoutMs ?? this._options.timeoutMs ?? 30000);
                 response = await accessFetch(url, this.accessFor(spec.url), {
@@ -1599,7 +1622,9 @@ export class StacClient {
                     body: spec.method === "POST" && spec.body ? JSON.stringify(spec.body) : undefined,
                     signal: signal ? anySignal([signal, timeout]) : timeout,
                 }, f, {onRequest: this._options.onRequest, kind: "stac-api", url: spec.url});
+                done();
             } catch (e) {
+                done();
                 if (signal?.aborted) throw signal.reason;
                 // Failures without a status (network, CORS) may get fewer attempts than HTTP errors (networkAttempts).
                 if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
@@ -1634,6 +1659,33 @@ export class StacClient {
             }
             throw new StacError(`HTTP ${response.status} from ${spec.url}`, response.status, spec.url, json);
         }
+    }
+
+    /**
+     * Waits for the request's turn as `pacing` says, and returns what to call when its response has arrived.
+     * Without pacing it returns at once.
+     */
+    private async turn(url: string, signal?: AbortSignal): Promise<() => void> {
+        const pacing = this._options.pacing;
+        const max = pacing?.maxConcurrent !== undefined && pacing.maxConcurrent >= 1 ? Math.floor(pacing.maxConcurrent) : Infinity;
+        const interval = Math.max(0, pacing?.minIntervalMs ?? 0);
+        if (max === Infinity && interval === 0) return () => {};
+        const origin = originOf(url) ?? "";
+        let state = this._pace.get(origin);
+        if (!state) this._pace.set(origin, state = {active: 0, next: 0, waiting: []});
+        const s = state;
+        // A place in line first, then the interval since the request before: both in arrival order.
+        if (s.active >= max) await new Promise<void>((go) => s.waiting.push(go));
+        else s.active++;
+        const release = () => {
+            const go = s.waiting.shift();
+            if (go) go(); else s.active--;
+        };
+        const start = Math.max(Date.now(), s.next);
+        s.next = start + interval;
+        if (start > Date.now()) await sleep(start - Date.now());
+        if (signal?.aborted) { release(); throw signal.reason; }
+        return release;
     }
 
     /** The options of a request to `url`: the client's, on the API's origin only; or those of the access hook. */
@@ -1701,6 +1753,27 @@ export function describe(c: StacCollectionJson): CollectionDescription {
 }
 
 // ------------------------------------------------------------------------------------------------ search
+
+/**
+ * A source of items for a search, in place of the server: called once with the search request, it yields the items
+ * in batches (an async generator, or anything async-iterable). It may use the request to read less (its
+ * collections, area or period); it does not have to: the search tests every item against the request anyway.
+ *
+ * @example
+ * ```ts
+ * // Items the application already has (a file of items, an index it can query).
+ * const source: ItemSource = async function* (request, {signal}) {
+ *     for (let i = 0; i < allItems.length; i += 500) yield allItems.slice(i, i + 500);
+ * };
+ * const items = await client.search({collections: ["s2"], area, datetime: "2024", where: {"eo:cloud_cover": {lt: 20}}}, {source}).collect();
+ * ```
+ *
+ * @category Search
+ */
+export type ItemSource = (request: StacSearchRequest, options: {
+    /** Aborted when the search is: stop reading. */
+    signal?: AbortSignal;
+}) => AsyncIterable<StacItemJson[]>;
 
 /** Where a search stands: the next request exactly as the server described it. JSON.
  *
@@ -1773,8 +1846,8 @@ export class StacSearch {
     /** @internal */
     constructor(private readonly client: StacClient, private readonly request: StacSearchRequest,
         private readonly signal?: AbortSignal, private readonly cursor?: PageCursor,
-        private readonly onProgress?: (progress: StacProgress) => void) {
-        this._plan = client.plan(request, cursor ? excludeBefore(cursor.encoding) : []);
+        private readonly onProgress?: (progress: StacProgress) => void, private readonly source?: ItemSource) {
+        this._plan = source ? staticPlan(client.url, request, [], true) : client.plan(request, cursor ? excludeBefore(cursor.encoding) : []);
     }
 
     /**
@@ -1824,6 +1897,10 @@ export class StacSearch {
      * @throws {@link StacError} (from the generator) when a page request fails and cannot be recovered.
      */
     async *pages(): AsyncGenerator<SearchPage> {
+        if (this.source) {
+            yield* this.clientPages(this.source(this.request, {signal: this.signal}));
+            return;
+        }
         if (this.client.capabilities.staticCatalog) {
             yield* this.staticPages();
             return;
@@ -1887,6 +1964,17 @@ export class StacSearch {
                     this.client.learn({[key]: "yes"});
                 }
                 verify = false;
+            }
+            // The same for the order: is the first page sorted as asked? Told once per server, and said in the plan.
+            if (index === 0 && this._plan.serverApplies.includes("sortby") && this.client.profile.sortApplied === undefined) {
+                const ordered = inOrder(features, this.request.sortby![0]);
+                if (ordered !== undefined) {
+                    this.client.learn({sortApplied: ordered ? "yes" : "ignored"});
+                    if (!ordered) {
+                        this._notes.push({kind: "sort-ignored", reason: `the first page is not sorted by ${this.request.sortby![0].field}`});
+                        this._plan = {...this._plan, degradations: [...this._plan.degradations, this._notes[this._notes.length - 1]]};
+                    }
+                }
             }
             scanned += features.length;
             this.client.noteItems(features);
@@ -1970,15 +2058,20 @@ export class StacSearch {
 
     /** Pages of a static catalog: crawled items, tested on the client. */
     private async *staticPages(): AsyncGenerator<SearchPage> {
-        const maxItems = this.request.maxItems ?? Infinity;
-        const maxScanned = this.request.maxScanned ?? 2000;
         const roots = await this.client.staticRoots(this.request.collections);
-        let index = 0, scanned = 0, kept = 0;
-        this._rejected = {};
         const batch = this.request.limit ?? this.client.options.pageSize ?? 50;
         const stats = {pruned: 0};
         const area = this.request.area ? bboxOf(this.request.area) : undefined;
-        for await (const read of crawlItems(this.client, roots, {batch, maxScanned, signal: this.signal, area, stats})) {
+        yield* this.clientPages(crawlItems(this.client, roots, {batch, maxScanned: this.request.maxScanned ?? 2000, signal: this.signal, area, stats}), stats);
+    }
+
+    /** Pages of items that do not come from a search (a crawl, an item source): every item is tested on the client. */
+    private async *clientPages(batches: AsyncIterable<StacItemJson[]>, stats: { pruned: number } = {pruned: 0}): AsyncGenerator<SearchPage> {
+        const maxItems = this.request.maxItems ?? Infinity;
+        const maxScanned = this.request.maxScanned ?? 2000;
+        let index = 0, scanned = 0, kept = 0;
+        this._rejected = {};
+        for await (const read of batches) {
             if (this.signal?.aborted) throw this.signal.reason;
             scanned += read.length;
             this.client.noteItems(read);
@@ -2027,12 +2120,55 @@ export class StacSearch {
         const sizeError = error.status === 413 || error.status === 502 || error.status === 504
             || (error.status === 400 && /limit/i.test(JSON.stringify(error.body ?? "")));
         if (firstPage && sizeError && limit > 10) {
-            this.client.learn({maxLimit: Math.floor(limit / 2)});
-            this.replan({...this.request, limit: Math.floor(limit / 2)});
+            // The maximum the server names in its answer, when it names one; else half, until it fits.
+            const stated = statedLimit(error.body, limit);
+            const smaller = stated ?? Math.floor(limit / 2);
+            this.client.learn({maxLimit: smaller});
+            this.replan({...this.request, limit: smaller});
             return this._plan.http;
         }
         return undefined;
     }
+}
+
+/**
+ * The largest page size a server names when it refuses one: "exceeds maximum of 200", "must be less than or equal to
+ * 500", "max limit: 100". Undefined when the answer names none below the size that was refused.
+ *
+ * @internal
+ */
+export function statedLimit(body: unknown, refused: number): number | undefined {
+    const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
+    const patterns = [
+        /maximum\s+(?:of|is|allowed(?:\s+is)?|limit(?:\s+is)?|value(?:\s+is)?)?\s*:?\s*(\d+)/i,
+        /(?:less than or equal to|<=|at most|no more than|not exceed|cannot exceed|must not be greater than|up to)\s*(\d+)/i,
+        /max(?:imum)?[_ ]?(?:limit|items|page[_ ]?size|results)\D{0,12}(\d+)/i,
+    ];
+    for (const p of patterns) {
+        const n = Number(p.exec(text)?.[1]);
+        if (Number.isInteger(n) && n >= 1 && n < refused) return n;
+    }
+    return undefined;
+}
+
+/**
+ * Whether items are in the order of a sort field: true or false, or undefined when they do not tell (fewer than two
+ * items have a value, or all values are equal).
+ */
+function inOrder(items: StacItemJson[], sort: { field: string; direction: "asc" | "desc" }): boolean | undefined {
+    const name = sort.field.replace(/^properties\./, "");
+    const values = items.map((i) => (name === "id" ? i.id : name === "collection" ? i.collection : i.properties?.[name]))
+        .filter((v): v is string | number => typeof v === "number" || (typeof v === "string" && v !== ""))
+        // Times compare as times: servers write them with and without fractions and offsets.
+        .map((v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : v));
+    if (values.length < 2 || values.some((v) => typeof v !== typeof values[0])) return undefined;
+    let rising = 0, falling = 0;
+    for (let i = 1; i < values.length; i++) {
+        if (values[i] > values[i - 1]) rising++;
+        else if (values[i] < values[i - 1]) falling++;
+    }
+    if (!rising && !falling) return undefined;
+    return sort.direction === "asc" ? falling === 0 : rising === 0;
 }
 
 function excludeBefore(encoding: FilterEncoding): FilterEncoding[] {

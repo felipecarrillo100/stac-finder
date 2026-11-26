@@ -43,15 +43,16 @@ function compatibility(fixtures: ServerFixture[]): string {
     for (const f of fixtures) {
         const e = f.expected, s = e.search, col = e.collection, p = e.profile;
         const learned = p ? [p.filterApplied !== "unknown" ? `CQL2 ${p.filterApplied}` : "", p.queryApplied !== "unknown" ? `Query ${p.queryApplied}` : "",
-            p.maxLimit ? `page limit ${p.maxLimit}` : "", p.postToGet ? "POST refused" : "", p.trailingSlash ? "needs trailing slash" : "", `counts: ${p.counts}`].filter(Boolean).join("; ") : "";
+            p.maxLimit ? `page limit ${p.maxLimit}` : "", p.fieldsApplied ? `Fields ${p.fieldsApplied}` : "", p.sortApplied ? `Sort ${p.sortApplied}` : "", p.postToGet ? "POST refused" : "", p.trailingSlash ? "needs trailing slash" : "", `counts: ${p.counts}`].filter(Boolean).join("; ") : "";
         out.push(`| ${f.server} | ${col && !("error" in col) ? col.id : "-"} | ${s && !("error" in s) ? `${s.encoding} (${s.method})` : s ? `failed: ${s.error}` : "-"} | `
             + `${s && !("error" in s) ? s.degradations.join(", ") || "none" : ""} | ${s && !("error" in s) ? s.clientApplies.join(", ") || "nothing" : ""} | ${learned} | `
             + `${e.requests.failed.length ? e.requests.failed.join("; ") : "none"} (of ${e.requests.total}) |`);
     }
-    out.push("", "## Picking", "", "| Server | Found | Picked | Queryables | Media types declared |", "|---|---|---|---|---|");
+    out.push("", "## Picking", "", "Light: the search asked only for the fields picking needs (the Fields extension), then read the picked item in full.", "",
+        "| Server | Found | Picked | Light search | Queryables | Media types declared |", "|---|---|---|---|---|---|");
     for (const f of fixtures) {
         const sel = f.expected.select, col = f.expected.collection;
-        out.push(`| ${f.server} | ${sel && !("error" in sel) ? sel.found : sel ? `failed: ${sel.error}` : "-"} | ${sel && !("error" in sel) ? sel.picked.length : ""} | `
+        out.push(`| ${f.server} | ${sel && !("error" in sel) ? sel.found : sel ? `failed: ${sel.error}` : "-"} | ${sel && !("error" in sel) ? sel.picked.length : ""} | ${sel && !("error" in sel) ? (sel.light ? "yes" : "no") : ""} | `
             + `${col && !("error" in col) ? `${col.queryables}${col.queryableSource ? ` (${col.queryableSource})` : ""}` : ""} | ${col && !("error" in col) ? col.mediaTypes.length : ""} |`);
     }
     return out.join("\n") + "\n";

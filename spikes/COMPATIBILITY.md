@@ -22,24 +22,26 @@ A search of one collection with an area, a period and cloud cover below 50 % whe
 
 | Server | Collection | Filter sent as | Degradations | Tested in the browser | Learned | Failed requests |
 |---|---|---|---|---|---|---|
-| Copernicus Data Space | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; page limit 125; counts: none | POST /v1/search 400; POST /v1/search 429; POST /v1/search 400; POST /v1/search 400 (of 12) |
-| Earth Search | sentinel-2-c1-l2a | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; counts: numberMatched | none (of 6) |
-| eoAPI demo | copernicus-dem | none (POST) | none | nothing | counts: numberMatched | none (of 7) |
-| GEM-15 (static) | gem-15 | client (GET) | static-catalog | collections, area | counts: unknown | none (of 17) |
-| INPE BDC | S2-16D-2 | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; counts: context | GET /bdc/stac/v1/collections/S2-16D-2/queryables 404 (of 8) |
-| NRCan CCMEO | avhrr_monthly_composite_1985_2013 | none (POST) | none | nothing | counts: numberMatched | none (of 8) |
-| Planetary Computer | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; counts: none | none (of 7) |
-| swisstopo | ch.swisstopo.swissalti3d | none (POST) | none | nothing | counts: none | none (of 7) |
+| Copernicus Data Space | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; Fields yes; Sort yes; counts: none | POST /v1/search 429 (of 11) |
+| Earth Search | sentinel-2-c1-l2a | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; Fields yes; Sort yes; counts: numberMatched | none (of 8) |
+| eoAPI demo | copernicus-dem | none (POST) | none | nothing | Fields yes; counts: numberMatched | none (of 9) |
+| GEM-15 (static) | gem-15 | client (GET) | static-catalog | collections, area | counts: unknown | none (of 13) |
+| INPE BDC | S2-16D-2 | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; Fields yes; Sort yes; counts: context | GET /bdc/stac/v1/collections/S2-16D-2/queryables 404 (of 10) |
+| NRCan CCMEO | avhrr_monthly_composite_1985_2013 | none (POST) | none | nothing | Fields yes; Sort yes; counts: numberMatched | none (of 10) |
+| Planetary Computer | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; Fields yes; Sort yes; counts: none | none (of 9) |
+| swisstopo | ch.swisstopo.swissalti3d | none (POST) | none | nothing | counts: none | none (of 8) |
 
 ## Picking
 
-| Server | Found | Picked | Queryables | Media types declared |
-|---|---|---|---|---|
-| Copernicus Data Space | 3 | 1 | 12 (queryables) | 1 |
-| Earth Search | 3 | 1 | 7 (summaries) | 1 |
-| eoAPI demo | 3 | 1 | 3 (queryables) | 1 |
-| GEM-15 (static) | 1 | 1 | 2 (summaries) | 1 |
-| INPE BDC | 3 | 1 | 5 (summaries) | 1 |
-| NRCan CCMEO | 3 | 1 | 3 (queryables) | 0 |
-| Planetary Computer | 3 | 1 | 36 (queryables) | 1 |
-| swisstopo | 3 | 3 | 2 (summaries) | 0 |
+Light: the search asked only for the fields picking needs (the Fields extension), then read the picked item in full.
+
+| Server | Found | Picked | Light search | Queryables | Media types declared |
+|---|---|---|---|---|---|
+| Copernicus Data Space | 3 | 1 | yes | 12 (queryables) | 1 |
+| Earth Search | 3 | 1 | yes | 7 (summaries) | 1 |
+| eoAPI demo | 3 | 1 | yes | 3 (queryables) | 1 |
+| GEM-15 (static) | 1 | 1 | no | 2 (summaries) | 1 |
+| INPE BDC | 3 | 1 | yes | 5 (summaries) | 1 |
+| NRCan CCMEO | 3 | 1 | yes | 3 (queryables) | 0 |
+| Planetary Computer | 3 | 1 | yes | 36 (queryables) | 1 |
+| swisstopo | 3 | 3 | no | 2 (summaries) | 0 |

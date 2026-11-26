@@ -144,6 +144,14 @@ export interface StacSelection {
      * beside one COG.
      */
     maxScanned?: number;
+    /**
+     * Read every item in full while searching. Default false: on a server with the Fields extension the search
+     * asks only for what picking needs (id, geometry, times, cloud cover, the coordinate reference, the properties
+     * the selection filters on, and the assets when `mediaTypes` is given), and the picked items are then read in
+     * full. Searches are several times lighter that way, and some servers allow large pages only then. The
+     * candidates that were not picked are then light items: see {@link StacSelectionResult.lightCandidates}.
+     */
+    fullItems?: boolean;
 }
 
 /**
@@ -256,6 +264,12 @@ export interface StacSelectionResult {
      * it was picked or why not: for a list where the user sees every candidate and can change the choice.
      */
     candidates: StacCandidate[];
+    /**
+     * True when the search read light items (the Fields extension, see {@link StacSelection.fullItems}): the
+     * `item` of a candidate that was not picked then has only the fields picking needs, without assets unless
+     * `mediaTypes` was given. Read it in full with {@link StacClient.items}. The picked items are always complete.
+     */
+    lightCandidates?: boolean;
 }
 
 /** An item found by {@link StacClient.select}, as listed in {@link StacSelectionResult.candidates}.
@@ -568,6 +582,59 @@ export const SELECT_PAGE_SIZE = 1000;
  */
 export async function selectItems(client: StacClient, selection: StacSelection & { pick?: Pick },
     options: { signal?: AbortSignal; onProgress?: (progress: StacProgress) => void } = {}): Promise<StacSelectionResult> {
+    const fields = lightFields(client, selection);
+    if (fields) {
+        try {
+            const light = await runSelection(client, selection, options, fields);
+            // The picked items in full; the other candidates stay light.
+            const full = await client.items(light.items.map((i) => ({collection: i.collection ?? selection.collection, id: i.id})))
+                .catch((e) => { if (options.signal?.aborted) throw e; throw new LightItemsUnusable(); });
+            if (full.length !== light.items.length || full.some((item, n) => item.id !== light.items[n].id)) throw new LightItemsUnusable();
+            const byLight = new Map(light.items.map((item, n) => [item, full[n]]));
+            client.learn({fieldsApplied: "yes"});
+            return {...light, items: full, lightCandidates: true,
+                candidates: light.candidates.map((c) => (byLight.has(c.item) ? {...c, item: byLight.get(c.item)!} : c)),
+                dropped: light.dropped};
+        } catch (e) {
+            if (!(e instanceof LightItemsUnusable)) throw e;
+            // What came back cannot be used: this server's Fields extension is not used again, and the search runs in full.
+            client.learn({fieldsApplied: "broken"});
+        }
+    }
+    return runSelection(client, selection, options);
+}
+
+/** Light items that cannot be picked from, or picked items that cannot be read in full. */
+class LightItemsUnusable extends Error {}
+
+/** The property names a CQL2-JSON filter reads. */
+function filterProperties(filter: unknown, out = new Set<string>()): Set<string> {
+    if (Array.isArray(filter)) for (const f of filter) filterProperties(f, out);
+    else if (filter && typeof filter === "object") {
+        const node = filter as Record<string, unknown>;
+        if (typeof node.property === "string") out.add(node.property);
+        for (const v of Object.values(node)) filterProperties(v, out);
+    }
+    return out;
+}
+
+/**
+ * The fields a light search asks for, or undefined when the search reads full items: the server has no Fields
+ * extension or it was found broken, the catalog is not searched through item search, or the selection asks for
+ * full items.
+ */
+function lightFields(client: StacClient, selection: StacSelection): string[] | undefined {
+    const c = client.capabilities;
+    if (selection.fullItems || !c.fields || c.search !== "item-search" || client.profile.fieldsApplied === "broken") return undefined;
+    const properties = new Set(["datetime", "start_datetime", "end_datetime", "eo:cloud_cover", "proj:code", "proj:epsg",
+        ...Object.keys(selection.where ?? {}), ...filterProperties(selection.filter)]);
+    const top = new Set(["id", "collection", "geometry", "bbox", "assets"]);
+    return ["id", "type", "collection", "geometry", "bbox", ...[...properties].filter((p) => !top.has(p)).map((p) => (p.startsWith("properties.") ? p : `properties.${p}`)),
+        ...(selection.mediaTypes?.length ? ["assets"] : [])];
+}
+
+async function runSelection(client: StacClient, selection: StacSelection & { pick?: Pick },
+    options: { signal?: AbortSignal; onProgress?: (progress: StacProgress) => void }, fields?: string[]): Promise<StacSelectionResult> {
     const {signal, onProgress} = options;
     onProgress?.({step: "collection", pages: 0, scanned: 0, kept: 0});
     const details = await client.collection(selection.collection).catch(() => undefined);
@@ -592,7 +659,7 @@ export async function selectItems(client: StacClient, selection: StacSelection &
     const wanted = mediaTypes.length ? cql2Predicate(mediaTypesFilter(mediaTypes)) : () => true;
     const limit = selection.maxItems ?? SELECT_MAX_ITEMS;
     const maxScanned = selection.maxScanned ?? SELECT_SCAN_LIMIT;
-    const request = {...selectionToRequest(selection), limit: SELECT_PAGE_SIZE, maxItems: maxScanned, maxScanned};
+    const request = {...selectionToRequest(selection), limit: SELECT_PAGE_SIZE, maxItems: maxScanned, maxScanned, ...(fields ? {fields: {include: fields}} : {})};
     let last: StacProgress = {step: "search", pages: 0, scanned: 0, kept: 0};
     const search = client.search(request, {signal, onProgress: (p) => { last = p; onProgress?.(p); }});
     const found: StacItemJson[] = [];
@@ -611,6 +678,9 @@ export async function selectItems(client: StacClient, selection: StacSelection &
             message: `page ${interrupted.page} failed (${status !== undefined ? `HTTP ${status}` : interrupted.message.slice(0, 120)}): `
                 + `picked among the ${last.scanned} item(s) of the pages before it; more may lie beyond. Narrow the area or the period to read them all`});
     }
+    // Light items must still be items: an id, properties, and a footprint when there is an area to cover.
+    if (fields && found.some((i) => typeof i?.id !== "string" || !i.properties || typeof i.properties !== "object"
+        || (selection.area && !i.geometry && !Array.isArray(i.bbox)))) throw new LightItemsUnusable();
     const scanned = last.scanned;
     const truncated = !full && (scanned >= maxScanned || interrupted !== undefined);
     if (signal?.aborted) throw signal.reason;

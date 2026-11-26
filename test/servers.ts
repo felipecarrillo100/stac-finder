@@ -181,10 +181,13 @@ export interface ScenarioResult {
     /** A filtered search of two pages of two items. */
     search?: Step<{ encoding: string; degradations: string[]; clientApplies: string[]; method: string; items: string[]; pages: number; matched: number | null }>;
     /** Picking the least cloudy item: the large first page. */
-    select?: Step<{ found: number; picked: string[]; encoding: string; degradations: string[] }>;
+    select?: Step<{ found: number; picked: string[]; encoding: string; degradations: string[]; light: boolean; pickedAssets: number }>;
+    /** The three newest items, on servers that declare sorting. */
+    sorted?: Step<string[]>;
     sample?: Step<{ item: string | null; assets: number }>;
     /** What the client learned about the server on the way. */
-    profile?: { filterApplied: string; queryApplied: string; maxLimit: number | null; counts: string; postToGet: boolean; trailingSlash: boolean };
+    profile?: { filterApplied: string; queryApplied: string; maxLimit: number | null; counts: string; postToGet: boolean; trailingSlash: boolean;
+        fieldsApplied: string | null; sortApplied: string | null };
     requests: { total: number; failed: string[] };
 }
 
@@ -246,14 +249,17 @@ export async function runScenario(t: ServerTarget, f: typeof fetch, fast: boolea
     result.select = await step(async () => {
         const found = await client.select({collection, ...(t.area ? {area: t.area} : {}), ...(t.datetime ? {datetime: t.datetime} : {}),
             ...(t.cloud !== undefined ? {maxCloud: t.cloud} : {}), maxItems: 200, pick: {rank: "least-cloud"}});
-        return {found: found.found, picked: found.items.map((i) => i.id), encoding: found.plan.filterEncoding, degradations: found.plan.degradations.map((d) => d.kind)};
+        return {found: found.found, picked: found.items.map((i) => i.id), encoding: found.plan.filterEncoding, degradations: found.plan.degradations.map((d) => d.kind),
+            light: found.lightCandidates === true, pickedAssets: Object.keys(found.items[0]?.assets ?? {}).length};
     });
+    // Newest first, where the server sorts: is the first page in that order?
+    if (c.sort) result.sorted = await step(async () => (await client.search({...where, sortby: [{field: "datetime", direction: "desc"}], limit: 3, maxItems: 3}).collect()).map((i) => i.id));
     result.sample = await step(async () => {
         const item = await client.sampleItem(collection);
         return {item: item?.id ?? null, assets: Object.keys(item?.assets ?? {}).length};
     });
     const p = client.profile;
     result.profile = {filterApplied: p.filterApplied, queryApplied: p.queryApplied, maxLimit: p.maxLimit ?? null, counts: p.counts, postToGet: p.postToGet,
-        trailingSlash: p.trailingSlash};
+        trailingSlash: p.trailingSlash, fieldsApplied: p.fieldsApplied ?? null, sortApplied: p.sortApplied ?? null};
     return done();
 }

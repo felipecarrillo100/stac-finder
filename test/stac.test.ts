@@ -357,7 +357,7 @@ describe("StacClient against server quirks", () => {
         client = await StacClient.connect("https://stac.test/v1");
         const search = client.search({limit: 50});
         expect((await search.collect()).length).toBe(30);
-        expect(client.profile.maxLimit).toBe(12);   // halved twice: 50 → 25 → 12
+        expect(client.profile.maxLimit).toBe(20);   // the maximum the server names ("limit must be <= 20"), not half of half
         expect(await client.search({}).matched()).toEqual({value: 30, exact: true});
     });
 
