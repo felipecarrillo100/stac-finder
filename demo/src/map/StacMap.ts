@@ -19,7 +19,9 @@ import type {Handle} from "@luciad/ria/util/Evented.js";
 import {BasicCreateController} from "@luciad/ria/view/controller/BasicCreateController.js";
 import {ShapeType} from "@luciad/ria/shape/ShapeType.js";
 import type {RIAMap} from "@luciad/ria/view/RIAMap.js";
+import type {Layer} from "@luciad/ria/view/Layer.js";
 import {itemFootprints, itemKey, type Bbox, type StacItemJson} from "stac-finder";
+import {createLayer, type LayerCommand} from "./adapters.js";
 
 const crs84 = getReference("CRS:84");
 const webMercator = getReference("EPSG:3857");
@@ -87,6 +89,9 @@ export class StacMap {
     private readonly area: KeyedLayer;
     private readonly handles: Handle[] = [];
     private readonly codec = new GeoJsonCodec();
+    private readonly basemap: RasterTileSetLayer;
+    /** Layers of data the user added (services and files LuciadRIA reads), by id: above the basemap, below the footprints. */
+    private readonly added = new Map<string, Layer>();
     /**
      * Called when LuciadRIA's selection of footprints changes (a click selects, Shift-click adds or removes, a click
      * where there is no data clears): the keys selected now. Not called for changes made with setSelection.
@@ -109,7 +114,8 @@ export class StacMap {
             structure: {reference: webMercator, bounds: createBounds(webMercator, [-r, 2 * r, -r, 2 * r]),
                 level0Columns: 1, level0Rows: 1, tileWidth: 256, tileHeight: 256, levelCount: 20},
         });
-        this.map.layerTree.addChild(new RasterTileSetLayer(basemap, {label: "Esri World Imagery", layerType: LayerType.BASE}), "bottom");
+        this.basemap = new RasterTileSetLayer(basemap, {label: "Esri World Imagery", layerType: LayerType.BASE});
+        this.map.layerTree.addChild(this.basemap, "bottom");
         this.area = new KeyedLayer(this.map, "Search area", () => ({stroke: palette.area, fill: "rgba(0,0,0,0)", width: 2}));
         // Keys are the collection id, or "{id}#{n}" for its n-th declared sub-area (thinner).
         this.extents = new KeyedLayer(this.map, "Collection extents", (k, s) => {
@@ -249,6 +255,32 @@ export class StacMap {
     }
 
     cancelDraw() { this.map.controller = null; }
+
+    /** Adds the layer of a command above the layers added before (and below extents and footprints). Rejects when it cannot be opened. */
+    async addLayer(id: string, command: LayerCommand): Promise<void> {
+        const layer = await createLayer(command);
+        const below = [...this.added.values()].at(-1) ?? this.basemap;
+        this.map.layerTree.addChild(layer, "above", below);
+        this.added.set(id, layer);
+    }
+
+    removeLayer(id: string) {
+        const layer = this.added.get(id);
+        if (layer) this.map.layerTree.removeChild(layer);
+        this.added.delete(id);
+    }
+
+    setLayerVisible(id: string, visible: boolean) {
+        const layer = this.added.get(id);
+        if (layer) layer.visible = visible;
+    }
+
+    /** Moves the view to a layer's data, when the layer knows where it is (features: once they are loaded). */
+    fitLayer(id: string) {
+        const layer = this.added.get(id) as (Layer & { bounds?: unknown; model?: { bounds?: unknown } }) | undefined;
+        const bounds = layer?.bounds ?? layer?.model?.bounds;
+        if (bounds) void this.map.mapNavigator.fit({bounds: bounds as never, animate: {duration: 900}}).then(() => this.onViewChange(), () => undefined);
+    }
 
     destroy() {
         this.handles.forEach((h) => h.remove());

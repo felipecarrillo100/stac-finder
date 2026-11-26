@@ -280,3 +280,58 @@ describe("a static catalog", () => {
         expect(reads.get("/stac/c/collection.json")).toBe(2);
     });
 });
+
+describe("a filter the server applies loosely", () => {
+    const CQL2 = [...CORE, C("item-search#filter"), "http://www.opengis.net/spec/cql2/1.0/conf/basic-cql2", "http://www.opengis.net/spec/cql2/1.0/conf/cql2-json"];
+    /** A server that answers a filter with the items given, whatever the filter says. */
+    function answering(items: StacItemJson[]) {
+        const calls: Call[] = [];
+        vi.stubGlobal("fetch", vi.fn(async (input: string | URL, init?: RequestInit) => {
+            const url = new URL(String(input));
+            const body = typeof init?.body === "string" ? JSON.parse(init.body) as Record<string, unknown> : undefined;
+            calls.push({method: init?.method ?? "GET", url: String(input), body});
+            if (url.pathname === "/v1") {
+                return json({type: "Catalog", id: "t", stac_version: "1.0.0", description: "", conformsTo: CQL2,
+                    links: [{rel: "data", href: "https://api.test/v1/collections"}, {rel: "search", href: "https://api.test/v1/search", method: "POST"}]});
+            }
+            if (url.pathname === "/v1/search") return json({type: "FeatureCollection", features: items, links: [], numberMatched: items.length});
+            return json({}, 404);
+        }));
+        return calls;
+    }
+    const request = {collections: ["c"], where: {"eo:cloud_cover": {lte: 10}}};
+
+    it("keeps the filter on the server and tests the items here too (Planetary Computer: 10.3 % for <= 10)", async () => {
+        const calls = answering([item("a", 2, "2024-01-01"), item("b", 10.324785, "2024-01-02"), item("c", 9, "2024-01-03"), item("d", 0, "2024-01-04"),
+            item("e", 7, "2024-01-05"), item("f", 1, "2024-01-06")]);
+        const client = await StacClient.connect("https://api.test/v1");
+        const search = client.search(request);
+        const pages = [];
+        for await (const page of search.pages()) pages.push(page);
+        expect(pages[0].items.map((i) => i.id)).toEqual(["a", "c", "d", "e", "f"]);
+        expect(pages[0].matched).toEqual({value: 6, exact: false});
+        expect(search.plan.filterEncoding).toBe("cql2-json");
+        expect(search.plan.degradations).toContainEqual({kind: "filter-inexact", failed: 1, of: 6});
+        // The server did filter: it is not written off, and one request was enough.
+        expect(client.profile.filterApplied).toBe("unknown");
+        expect(searches(calls)).toHaveLength(1);
+    });
+
+    it("does not conclude from a page too small to tell: one item that fails is left out, the filter stays", async () => {
+        const calls = answering([item("only", 10.324785, "2024-01-01")]);
+        const client = await StacClient.connect("https://api.test/v1");
+        expect(await client.search({...request, limit: 1, maxItems: 1}).collect()).toEqual([]);
+        expect(client.profile.filterApplied).toBe("unknown");
+        expect(searches(calls)).toHaveLength(1);
+    });
+
+    it("still finds a server that ignores the filter: most of the page fails it", async () => {
+        const calls = answering([item("a", 80, "2024-01-01"), item("b", 5, "2024-01-02"), item("c", 60, "2024-01-03"), item("d", 90, "2024-01-04"), item("e", 40, "2024-01-05")]);
+        const client = await StacClient.connect("https://api.test/v1");
+        const search = client.search(request);
+        expect((await search.collect()).map((i) => i.id)).toEqual(["b"]);
+        expect(client.profile.filterApplied).toBe("ignored");
+        expect(search.plan.filterEncoding).toBe("client");
+        expect(searches(calls).length).toBeGreaterThan(1);
+    });
+});

@@ -8,7 +8,9 @@ import {itemKey, itemMediaTypes, type StacItemJson} from "stac-finder";
 import {formatOf} from "../formats.js";
 import {Thumbnail} from "../components/Thumbnail.js";
 import {MoreChip} from "../components/MoreChip.js";
-import {DISPLAY_PAGE, explorer, shownItems, useExplorer} from "../state/explorer.js";
+import {bucketOf, byDays, DISPLAY_PAGE, explorer, shownItems, useExplorer} from "../state/explorer.js";
+import {Timeline} from "../components/Timeline.js";
+import {PickOutcomeNote} from "./PickOutcomeNote.js";
 import {cloudOf, dateOf, explainError, thumbnailOf} from "../util.js";
 
 function formatsOf(item: StacItemJson): string[] {
@@ -66,6 +68,11 @@ export function ResultsPanel() {
         a.click();
         URL.revokeObjectURL(a.href);
     };
+    // The timeline: the loaded items per month, or per day when they span under two months.
+    const days = byDays(s.items);
+    const counts = new Map<string, number>();
+    for (const i of s.items) { const b = bucketOf(i, days); if (b) counts.set(b, (counts.get(b) ?? 0) + 1); }
+    const buckets = [...counts].sort(([a], [b]) => (a < b ? -1 : 1)).map(([label, count]) => ({label, count}));
     if (!s.items.length && !s.searching && !s.searchError && !s.pages.length) {
         return <Typography color="text.secondary" sx={{p: 2}}>Run a search to see items here.</Typography>;
     }
@@ -77,7 +84,8 @@ export function ResultsPanel() {
                     {matched ? ` of ${matched.exact ? "" : "about "}${matched.value.toLocaleString()}` : s.hasMore ? " · more available" : shown.length ? ` of ${s.items.length}` : ""}
                 </Typography>
                 <Typography variant="caption" color="text.secondary" component="div">
-                    {s.items.length.toLocaleString()} loaded in {s.pages.length} request{s.pages.length === 1 ? "" : "s"}
+                    {s.picked && !s.picked.error ? `${s.items.length.toLocaleString()} picked among ${s.picked.found.toLocaleString()} found`
+                        : `${s.items.length.toLocaleString()} loaded in ${s.pages.length} request${s.pages.length === 1 ? "" : "s"}`}
                     {s.items.length >= s.form.maxItems && s.hasMore ? ` · stopped at Maximum items (${s.form.maxItems.toLocaleString()})` : ""}
                 </Typography>
                 <Stack direction="row" spacing={1} sx={{mt: 1, alignItems: "center", flexWrap: "wrap", rowGap: 1}}>
@@ -90,6 +98,8 @@ export function ResultsPanel() {
                     </Tooltip>
                     {s.fetchedAt && <Typography variant="caption" color="text.secondary">Updated {new Date(s.fetchedAt).toLocaleTimeString()}</Typography>}
                 </Stack>
+                {s.picked && !s.picked.error && <PickOutcomeNote/>}
+                <Timeline buckets={buckets} value={s.bucket} onChange={(b) => explorer.setBucket(b)} unit={days ? "day" : "month"}/>
                 {s.dirty && !s.autoUpdate && (
                     <Alert severity="warning" sx={{mt: 1}} action={<Button color="inherit" onClick={() => explorer.reload()}>Search again</Button>}>
                         The search changed since these results.</Alert>

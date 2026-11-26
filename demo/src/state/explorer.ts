@@ -7,6 +7,7 @@ import {fromText} from "ogc-cql2/parse";
 import {
     itemKey, mediaTypesFilter, StacClient, toCql2Text, type Bbox, type CollectionDetails, type CollectionMediaTypes, type CollectionSummary, type Cql2Json,
     type DateRange, type TimeExtent, type StacFinderRequest, type SearchPage, type SearchPlan, type ServerCollectionSearch, type StacItemJson, type StacSearchRequest,
+    StacFinderError, type Pick as PickRule, type StacFinderProblem,
 } from "stac-finder";
 import {gem15LinkBbox} from "../endpoints.js";
 import {formatOf, mediaTypesOf} from "../formats.js";
@@ -34,6 +35,33 @@ export interface SearchForm {
     cql2: string;
     sort: "" | "datetime-desc" | "datetime-asc" | "cloud-asc";
     maxItems: number;
+}
+
+/** How to choose the best items among those a search finds (stac-finder's `select`). */
+export interface PickForm {
+    coverage: "auto" | "full" | "best";
+    rank: "least-cloud" | "newest" | "oldest";
+    /** One item (or one mosaic) per period, or "" for one in all. */
+    per: "" | "day" | "month" | "year";
+}
+/** What picking gave: the numbers, the periods, and the library's problems (warnings, or the reasons nothing was picked). */
+export interface PickOutcome {
+    found: number;
+    picked: number;
+    periods?: string[];
+    /** The search read light items (the Fields extension) and then the picked ones in full. */
+    light: boolean;
+    problems: StacFinderProblem[];
+    /** Set when nothing could be picked: the error's code and message. */
+    error?: { code: string; message: string };
+}
+
+/** The label of a time bucket of the results timeline: a month ("2024-07") or a day ("2024-07-15"). */
+export const bucketOf = (item: StacItemJson, days: boolean) => String(item.properties.datetime ?? item.properties.start_datetime ?? "").slice(0, days ? 10 : 7);
+/** Whether the items span so little time that the timeline shows days, not months. */
+export function byDays(items: StacItemJson[]): boolean {
+    const times = items.map((i) => Date.parse(String(i.properties.datetime ?? i.properties.start_datetime ?? ""))).filter((t) => !Number.isNaN(t));
+    return times.length > 0 && Math.max(...times) - Math.min(...times) < 62 * 86400e3;
 }
 
 export interface ExplorerState {
@@ -107,6 +135,13 @@ export interface ExplorerState {
     sourceExtent: TimeExtent | null;
     /** The times of the chosen collection (its first and last items where the server sorts): Search's period limits. */
     collectionExtent: TimeExtent | null;
+    /** How to pick the best items. */
+    pick: PickForm;
+    picking: boolean;
+    /** The outcome of the last pick; null when the results are those of a plain search. */
+    picked: PickOutcome | null;
+    /** The time bucket of the timeline the list and the map are limited to; null for all. */
+    bucket: string | null;
 }
 
 const initial: ExplorerState = {
@@ -121,6 +156,7 @@ const initial: ExplorerState = {
     bbox: null, drawing: false, details: null, requestsOpen: false,
     autoUpdate: true, dirty: false, fetchedAt: null, collectionsAt: null, dataRange: null, dataRangeLoading: false, view: 0,
     sourceExtent: null, collectionExtent: null,
+    pick: {coverage: "auto", rank: "least-cloud", per: ""}, picking: false, picked: null, bucket: null,
 };
 
 /** A list's left-out periods as a request's `exceptDatetime`, or nothing. */
@@ -130,7 +166,12 @@ const exceptOf = (except: ExceptSpan[]) => (except.length ? {exceptDatetime: exc
 export const DISPLAY_PAGE = 500;
 
 /** The items of the display page shown (the list and the map draw only these). */
-export function shownItems(s: Pick<ExplorerState, "items" | "view">): StacItemJson[] {
+export function shownItems(s: Pick<ExplorerState, "items" | "view" | "bucket">): StacItemJson[] {
+    // A time bucket chosen on the timeline: its items among all those loaded, whatever their page.
+    if (s.bucket) {
+        const days = byDays(s.items);
+        return s.items.filter((i) => bucketOf(i, days) === s.bucket).slice(0, DISPLAY_PAGE);
+    }
     return s.items.slice(s.view * DISPLAY_PAGE, (s.view + 1) * DISPLAY_PAGE);
 }
 
@@ -201,6 +242,48 @@ class Explorer {
     }
     setDrawing(drawing: boolean) { this.set({drawing}); }
     hoverItem(key: string | null) { this.set({hoveredItem: key}); }
+    setBucket(bucket: string | null) { this.set({bucket}); }
+    setPick(update: Partial<PickForm>) { this.set({pick: {...this.state.pick, ...update}}); }
+
+    /**
+     * Picks the best items for the form (stac-finder's select): searches, keeps the items that cover the area, ranks
+     * them and takes one per period. The picked items become the results, selected; the library's problems say what
+     * was left out, or why nothing could be picked.
+     */
+    async runPick() {
+        const client = this.state.client;
+        const request = this.request();
+        const {collection, pick} = this.state;
+        if (!client || !request || !collection) return;
+        clearTimeout(this.autoTimer);
+        this.searchAbort?.abort();
+        const abort = this.searchAbort = new AbortController();
+        this.search = null;
+        // The results of a pick are not a search to keep up to date: no automatic search replaces them.
+        this.lastRequest = null;
+        this.set({picking: true, searchError: null, picked: null, bucket: null});
+        const rule: PickRule = {coverage: pick.coverage, rank: pick.rank, ...(pick.per ? {per: pick.per} : {})};
+        try {
+            const found = await client.select({
+                collection: collection.id, ...(request.area ? {area: request.area} : {}), // The form's dates are strings: the request type also allows Date objects, a selection does not.
+                ...(request.datetime !== undefined ? {datetime: request.datetime as [string | null, string | null]} : {}),
+                ...(request.exceptDatetime ? {exceptDatetime: request.exceptDatetime as [string | null, string | null][]} : {}), ...(request.where ? {where: request.where} : {}),
+                ...(request.filter !== undefined ? {filter: request.filter} : {}), maxItems: Math.min(1000, this.state.form.maxItems), pick: rule,
+            }, {signal: abort.signal});
+            if (abort.signal.aborted) return;
+            this.set({
+                picking: false, items: found.items, pages: [], hasMore: false, view: 0, plan: found.plan, fetchedAt: Date.now(), dirty: false,
+                step: "results", selectedItem: null, details: null,
+                picked: {found: found.found, picked: found.items.length, ...(found.periods ? {periods: found.periods} : {}), light: found.lightCandidates === true, problems: found.problems},
+            });
+        } catch (e) {
+            if (abort.signal.aborted) return;
+            // The library's error carries a code and the problems: the reasons nothing was picked.
+            if (e instanceof StacFinderError && (e.code === "select.no-item" || e.code === "selection.invalid")) {
+                this.set({picking: false, picked: {found: Number(e.params.found ?? 0), picked: 0, light: false, problems: e.problems, error: {code: e.code, message: e.message}}});
+            } else this.set({picking: false, searchError: message(e)});
+        }
+    }
     hoverCollection(id: string | null) { this.set({hoveredCollection: id}); }
     /** Moves the map to a box, without choosing anything (a look at where a collection is). */
     zoomTo(bbox: Bbox) { this.set({zoom: {bbox, n: (this.state.zoom?.n ?? 0) + 1}}); }
@@ -575,7 +658,7 @@ class Explorer {
         this.search = client.search(request, {signal: abort.signal}).pages();
         // An automatic search keeps the user where they are (the Search tab, or a selected item's details).
         const auto = keepStep || this.state.step !== "search";
-        this.set({pages: [], searching: true, searchError: null, hasMore: false, dirty: false, view: 0,
+        this.set({pages: [], searching: true, searchError: null, hasMore: false, dirty: false, view: 0, picked: null, bucket: null,
             ...(auto ? {} : {step: "results" as Step, selectedItem: null, details: null})});
         this.fresh = true;
         await this.more();

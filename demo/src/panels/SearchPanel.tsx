@@ -8,6 +8,7 @@ import {TimeRangePicker} from "../components/TimeRangePicker.js";
 import {domainOf, fromValue, toValue, usePeriodMode} from "../components/periodValue.js";
 import {FormatPicker} from "./FormatPicker.js";
 import {groupFormats} from "../formats.js";
+import {PickOutcomeNote} from "./PickOutcomeNote.js";
 
 /** Queryables shown as chips before "Show all". */
 const QUERYABLES_SHOWN = 40;
@@ -25,6 +26,10 @@ const DEGRADATION: Record<string, string> = {
     "limit-clamped": "page size lowered to what the server accepts",
     "static-catalog": "static catalog: crawled and filtered here",
     "filter-refused": "the server refused the filter: tested here",
+    "sort-ignored": "the server did not sort: results come in its own order",
+    "filter-inexact": "the server applies the filter loosely: every item is tested here too",
+    "item-source": "items from a source of the application, tested here",
+    "collection-items": "no item search: the collection's items are read and tested here",
 };
 
 function Plan() {
@@ -158,6 +163,33 @@ export function SearchPanel() {
                 </Collapse>
             </Box>
             <Plan/>
+            <Box sx={{border: 1, borderColor: "divider", borderRadius: 1, p: 1.25}}>
+                <Typography variant="overline" color="text.secondary">Or pick the best items</Typography>
+                <Typography variant="caption" color="text.secondary" component="div" sx={{mb: 1}}>
+                    Searches with this form, then keeps the items that cover the area, ranks them, and takes the best: one, a mosaic, or one per period.</Typography>
+                <Stack direction="row" spacing={1}>
+                    <TextField select label="Cover the area" value={s.pick.coverage} onChange={(e) => explorer.setPick({coverage: e.target.value as typeof s.pick.coverage})} fullWidth>
+                        <MenuItem value="auto">One item, else a mosaic</MenuItem>
+                        <MenuItem value="full">One item only</MenuItem>
+                        <MenuItem value="best">Best covering items</MenuItem>
+                    </TextField>
+                    <TextField select label="Best is" value={s.pick.rank} onChange={(e) => explorer.setPick({rank: e.target.value as typeof s.pick.rank})} fullWidth>
+                        <MenuItem value="least-cloud">Least cloud</MenuItem>
+                        <MenuItem value="newest">Newest</MenuItem>
+                        <MenuItem value="oldest">Oldest</MenuItem>
+                    </TextField>
+                    <TextField select label="One per" value={s.pick.per} onChange={(e) => explorer.setPick({per: e.target.value as typeof s.pick.per})} fullWidth>
+                        <MenuItem value="">All (one pick)</MenuItem>
+                        <MenuItem value="day">Day</MenuItem>
+                        <MenuItem value="month">Month</MenuItem>
+                        <MenuItem value="year">Year</MenuItem>
+                    </TextField>
+                </Stack>
+                <Button variant="outlined" fullWidth sx={{mt: 1}} disabled={!s.plan || s.picking || s.searching || (form.area === "bbox" && !s.bbox)} onClick={() => void explorer.runPick()}>
+                    {s.picking ? "Picking…" : "Pick the best"}</Button>
+                {s.picking && <LinearProgress sx={{mt: 1}}/>}
+                {s.picked?.error && <PickOutcomeNote/>}
+            </Box>
             {s.searchError && <Alert severity="error"><strong>{explainError(s.searchError).title}</strong><br/>{explainError(s.searchError).hint}</Alert>}
             </Stack>
             {/* The search button stays in reach while the form scrolls. */}

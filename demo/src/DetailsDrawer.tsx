@@ -1,14 +1,13 @@
 import {useState} from "react";
-import {Box, Button, Chip, Divider, IconButton, Link, Stack, Tab, Table, TableBody, TableCell, TableRow, Tabs, Tooltip, Typography} from "@mui/material";
+import {Box, Button, Chip, Divider, IconButton, Link, Stack, Tab, Table, TableBody, TableCell, TableRow, Tabs, Typography} from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ZoomInMapIcon from "@mui/icons-material/ZoomInMap";
-import LockOpenIcon from "@mui/icons-material/LockOpen";
-import LockIcon from "@mui/icons-material/Lock";
-import {assetBands, assetMediaType, isDataAsset, itemKey, nameBands, resolveAsset, type StacItemJson} from "stac-finder";
+import {itemKey} from "stac-finder";
 import {explorer, useExplorer} from "./state/explorer.js";
 import {formatOf} from "./formats.js";
 import {dateOf, fmtBbox, itemBbox, thumbnailOf} from "./util.js";
+import {AssetsTab, serviceCount, ServicesTab} from "./panels/AssetsTab.js";
 
 /** Properties grouped by extension prefix (eo:, proj:, sat:, view:, ...), core ones first. */
 function groups(props: Record<string, unknown>): [string, [string, unknown][]][] {
@@ -60,49 +59,6 @@ function Links({links}: { links?: { rel: string; href: string; title?: string; t
     );
 }
 
-function Assets({item}: { item: StacItemJson }) {
-    const named = nameBands(Object.keys(item.assets).filter((k) => isDataAsset(k, item.assets[k])).map((key) => ({key, bands: assetBands(item.assets[key], item)})), {itemId: item.id});
-    const names = new Map(named.map((a) => [a.key, a.bands]));
-    const byRole = new Map<string, string[]>();
-    for (const [k, a] of Object.entries(item.assets)) {
-        const role = isDataAsset(k, a) ? "Data" : a.roles?.includes("thumbnail") || a.roles?.includes("overview") ? "Previews" : "Metadata and other";
-        byRole.set(role, [...(byRole.get(role) ?? []), k]);
-    }
-    return (
-        <Stack spacing={2}>{["Data", "Previews", "Metadata and other"].filter((r) => byRole.has(r)).map((role) => (
-            <Box key={role}>
-                <Typography variant="overline" color="text.secondary">{role} · {byRole.get(role)!.length}</Typography>
-                <Stack spacing={1} divider={<Divider flexItem/>}>{byRole.get(role)!.map((k) => {
-                    const a = item.assets[k];
-                    const access = resolveAsset(item, k);
-                    const open = access.readable === "yes";
-                    const bands = names.get(k);
-                    return (
-                        <Box key={k}>
-                            <Box sx={{display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap"}}>
-                                <Typography variant="body2" sx={{fontWeight: 600, fontFamily: "JetBrains Mono, monospace", fontSize: 12, wordBreak: "break-all"}}>{k}</Typography>
-                                <Tooltip title={assetMediaType(a).mediaType ?? "no media type"}><Chip label={formatOf(assetMediaType(a).mediaType)} color="primary" variant="outlined"/></Tooltip>
-                                {(a.roles ?? []).map((r) => <Chip key={r} label={r} variant="outlined"/>)}
-                            </Box>
-                            {a.title && <Typography variant="caption" color="text.secondary" component="div">{a.title}</Typography>}
-                            {!!bands?.length && <Typography variant="caption" component="div">
-                                Bands: {bands.map((b) => `${b.name}${b.aliases.length ? ` (${b.aliases.join(", ")})` : ""}`).join(" · ")}</Typography>}
-                            <Box sx={{display: "flex", alignItems: "center", gap: 1, mt: 0.5}}>
-                                <Tooltip title={access.reason ?? (access.readable === "signed" ? "Needs a token, added when read" : "Open access")}>
-                                    <Chip icon={open ? <LockOpenIcon/> : <LockIcon/>} color={open ? "success" : "warning"} variant="outlined"
-                                        label={open ? "Open" : access.readable === "signed" ? "Token needed" : access.reason ?? access.readable}/>
-                                </Tooltip>
-                                <IconButton size="small" aria-label={`Copy URL of ${k}`} onClick={() => void navigator.clipboard.writeText(a.href)}><ContentCopyIcon fontSize="inherit"/></IconButton>
-                                <Link href={a.href} target="_blank" rel="noreferrer" variant="caption">Open</Link>
-                            </Box>
-                        </Box>
-                    );
-                })}</Stack>
-            </Box>
-        ))}</Stack>
-    );
-}
-
 export function DetailsDrawer({onZoom}: { onZoom: (b: [number, number, number, number]) => void }) {
     const s = useExplorer();
     const [tab, setTab] = useState(0);
@@ -112,7 +68,11 @@ export function DetailsDrawer({onZoom}: { onZoom: (b: [number, number, number, n
     const doc = item ?? collection!.raw;
     const thumb = thumbnailOf(doc as never);
     const bbox = item ? itemBbox(item) : collection!.bbox;
-    const tabs = item ? ["Overview", "Metadata", "Assets", "Links", "JSON"] : ["Overview", "Metadata", "Links", "JSON"];
+    // Assets and services as stac-finder describes them: for items, and for collections that have their own.
+    const holder = item ?? collection!.raw;
+    const hasAssets = Object.keys(holder.assets ?? {}).length > 0;
+    const services = serviceCount(holder);
+    const tabs = ["Overview", "Metadata", ...(hasAssets ? ["Assets"] : []), ...(services ? ["Services"] : []), "Links", "JSON"];
     const t = Math.min(tab, tabs.length - 1);
     return (
         <Box sx={{width: 400, flex: "none", borderLeft: 1, borderColor: "divider", display: "flex", flexDirection: "column", bgcolor: "background.paper", minHeight: 0}}>
@@ -123,7 +83,7 @@ export function DetailsDrawer({onZoom}: { onZoom: (b: [number, number, number, n
                 </Box>
                 <IconButton aria-label="Close details" onClick={() => explorer.showDetails(null)}><CloseIcon/></IconButton>
             </Box>
-            <Tabs value={t} onChange={(_e, v) => setTab(v)} variant="scrollable" sx={{px: 1}}>{tabs.map((l) => <Tab key={l} label={l}/>)}</Tabs>
+            <Tabs value={t} onChange={(_e, v) => setTab(v)} variant="scrollable" sx={{px: 1}}>{tabs.map((l) => <Tab key={l} label={l === "Services" ? `Services · ${services}` : l}/>)}</Tabs>
             <Divider/>
             <Box sx={{p: 2, overflow: "auto", flex: 1}}>
                 {tabs[t] === "Overview" && (
@@ -144,7 +104,8 @@ export function DetailsDrawer({onZoom}: { onZoom: (b: [number, number, number, n
                     </Stack>
                 )}
                 {tabs[t] === "Metadata" && <Metadata props={item ? item.properties as Record<string, unknown> : Object.fromEntries(Object.entries(collection!.raw).filter(([k]) => !["links", "assets", "item_assets", "extent", "description"].includes(k)))}/>}
-                {tabs[t] === "Assets" && item && <Assets item={item}/>}
+                {tabs[t] === "Assets" && <AssetsTab holder={holder} collection={item && s.collection && s.collection.id === item.collection ? s.collection.raw : undefined}/>}
+                {tabs[t] === "Services" && <ServicesTab holder={holder}/>}
                 {tabs[t] === "Links" && <Links links={(doc as {links?: never}).links}/>}
                 {tabs[t] === "JSON" && <Json doc={doc}/>}
             </Box>

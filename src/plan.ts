@@ -116,6 +116,7 @@ export type FilterEncoding = "none" | "cql2-json" | "cql2-text" | "query" | "cli
  * - `sort-dropped`, `fields-dropped`, `q-dropped`: a part the server does not support, left out.
  * - `limit-clamped`: the page size lowered to the largest the server was seen to accept.
  * - `datetime-normalised`: the datetime rewritten to the full RFC 3339 interval sent.
+ * - `filter-inexact`: the server applied the filter loosely; the items are tested on the client too.
  * - `sort-ignored`: `sortby` was sent, but the server's first page was not in that order.
  * - `item-source`: the items come from an item source given to the search and are tested on the client.
  * - `static-catalog`: the catalog has no item search; its `item` links are followed and each item is tested on the
@@ -182,6 +183,17 @@ export type Degradation =
         reason: string;
         /** Items read at most before the search stops (the request's `maxScanned`, default 2000). */
         maxScanned: number;
+    }
+    | {
+        /**
+         * The server applied the filter, but not exactly: some items of its first page failed it (Planetary Computer
+         * returns 10.3 % cloud for `<= 10`). The filter stays on the server and every item is tested on the client too.
+         */
+        kind: "filter-inexact";
+        /** How many items of the first page failed the filter. */
+        failed: number;
+        /** How many items the first page had. */
+        of: number;
     }
     | {
         /** The server was sent `sortby` but its first page was not in that order: the items come in the server's order. */

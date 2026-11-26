@@ -404,6 +404,12 @@ export function retryAfterMs(value: string | null, now = Date.now()): number | u
     return Number.isNaN(date) ? undefined : Math.max(0, date - now);
 }
 
+/**
+ * How many items a first page needs before most of them failing the filter means that the server ignored it. A
+ * smaller page cannot tell an ignored filter from one applied loosely; its items are tested on the client either way.
+ */
+const VERIFY_MIN_ITEMS = 5;
+
 /** How long a page of {@link COLLECTION_PAGE_SIZE} collections may take before the server's default page size is used. */
 const LARGE_PAGE_TIMEOUT_MS = 10_000;
 
@@ -1842,6 +1848,8 @@ export class StacSearch {
     private _rejected: Record<string, number> = {};
     /** Degradations found while searching (a filter refused), kept across re-plans. */
     private _notes: Degradation[] = [];
+    /** The server applies the filter loosely (some items of the first page failed it): every item is tested here too. */
+    private _inexact = false;
 
     /** @internal */
     constructor(private readonly client: StacClient, private readonly request: StacSearchRequest,
@@ -1954,14 +1962,21 @@ export class StacSearch {
                     // Excluded periods are not checked: the server form is exact for instants only, and the Query extension has none.
                     const violating = features.filter((f) => !safeMatches(f, sent, {area: false, datetime: false, except: false}));
                     const key = encoding === "query" ? "queryApplied" : "filterApplied";
-                    if (violating.length) {
+                    // Most of a page fails the filter: the server ignored it. Planned again without that encoding.
+                    if (violating.length > features.length / 2 && features.length >= VERIFY_MIN_ITEMS) {
                         this.client.learn({[key]: "ignored"});
                         this._excluded.push(encoding);
                         this.replan();
                         next = this._plan.http;
                         continue;
                     }
-                    this.client.learn({[key]: "yes"});
+                    // A few items fail it (or the page is too small to tell): the server applies the filter, but not
+                    // exactly. It stays on the server, and every item is tested here too. Nothing is learned from it.
+                    if (violating.length) {
+                        this._inexact = true;
+                        this._notes.push({kind: "filter-inexact", failed: violating.length, of: features.length});
+                        this._plan = {...this._plan, degradations: [...this._plan.degradations, this._notes[this._notes.length - 1]]};
+                    } else this.client.learn({[key]: "yes"});
                 }
                 verify = false;
             }
@@ -1979,11 +1994,11 @@ export class StacSearch {
             scanned += features.length;
             this.client.noteItems(features);
             const clientArea = this._plan.clientApplies.includes("polygon");
-            const clientPredicates = this._plan.clientApplies.includes("where/filter");
+            const clientPredicates = this._plan.clientApplies.includes("where/filter") || this._inexact;
             const clientExcept = this._plan.clientApplies.includes("exceptDatetime");
             const parts = {area: clientArea, datetime: false, predicates: clientPredicates, except: clientExcept};
             // The client tests only what the server does not apply: the client part of a split filter.
-            const tested = this._plan.serverFilter !== undefined || this._plan.clientFilter !== undefined ? this.withFilter(this._plan.clientFilter) : this.request;
+            const tested = !this._inexact && (this._plan.serverFilter !== undefined || this._plan.clientFilter !== undefined) ? this.withFilter(this._plan.clientFilter) : this.request;
             const items = clientArea || clientPredicates || clientExcept || this._plan.clientApplies.includes("ids")
                 ? features.filter((f) => safeMatches(f, tested, parts) || (this.reject(f, parts), false))
                 : features;

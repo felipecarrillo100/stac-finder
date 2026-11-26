@@ -1,8 +1,13 @@
 # STAC Explorer: design
 
-A demo of stac-finder, made for finding data. STAC only: catalogs, collections, items, assets and metadata, with
-footprints and extents on a LuciadRIA map. It reads no data files. No format is preferred: the user chooses formats
-from what each collection offers.
+A demo of stac-finder, made for finding data: catalogs, collections, items, assets and metadata, with footprints
+and extents on a LuciadRIA map. No format is preferred: the user chooses formats from what each collection offers.
+
+**What it shows on the map, beyond footprints.** Only what LuciadRIA reads itself: map services (WMS, WMTS, XYZ
+tiles, TileJSON) and whole vector files (GeoJSON, KML, GML). It has no reader of its own: rasters, datacubes and
+point clouds are described and left to their readers (ria-geotiff for Cloud Optimized GeoTIFF). The library
+describes (`describeAsset`, `serviceLinks`); `src/map/adapters.ts` turns a description into a plain `{type, model}`
+command and that into a LuciadRIA layer, in two steps an application can copy or replace.
 
 **Formats and media types.** stac-finder stays close to STAC and speaks media types (asset `type`, such as
 `image/tiff; application=geotiff; profile=cloud-optimized`). The explorer shows formats people know ("COG",
@@ -142,6 +147,11 @@ The form is built from what the server and the collection support (patterns 1, 2
 - **CQL2 (advanced):** a text editor with the queryables as suggestions.
 - **Sort:** newest, oldest, least cloud. Hidden when the server cannot sort.
 - **Maximum items.**
+- **Pick the best** (`client.select`): cover the area (one item, else a mosaic; one item only; best covering items),
+  what "best" is (least cloud, newest, oldest) and one per day, month or year. The picked items become the results.
+  The library's problems come with a code and values: the explorer writes its own words for each
+  (`panels/PickOutcomeNote.tsx`, the place a translation would go), and offers one-click fixes when nothing could be
+  picked ("Allow a mosaic", "Any period", "Any cloud cover", "Search the world").
 - **Plan preview** (`client.plan`): "Sent to the server: bbox, datetime, filter (CQL2-JSON) · Tested here: asset
   formats", the degradations in plain words, and "Copy as curl".
 - **Search button,** with an "Unapplied changes" badge when the form changed after a search (pattern 8).
@@ -160,7 +170,8 @@ The form is built from what the server and the collection support (patterns 1, 2
   - where footprints overlap, a click lists the hits to choose from (pattern 4)
 - **Paging:** a floating result bar on the map with Next page, Fetch all (with a limit) and Cancel (pattern 7).
   Old results are dimmed while new ones load (pattern 5).
-- **Timeline:** a strip of the found dates. Clicking a day filters the list.
+- **Timeline:** the loaded items per month, or per day when they span under two months (`components/Timeline.tsx`,
+  which knows nothing about STAC). Clicking a bar limits the list and the map to it; clicking it again shows all.
 - **Empty state:** says why, from the library's `rejected` counts and problems, with one-click relaxations
   ("Widen the period", "Search everywhere", "Allow more cloud").
 - **Export:** the item collection as JSON (download or copy), the input of ria-geotiff's `stacToManifest`.
@@ -172,10 +183,20 @@ Tabs for a collection or an item:
 - **Overview:** key facts (date, platform, cloud, projection, size), the thumbnail, and the bbox with "Zoom to".
 - **Metadata:** properties grouped by extension (EO, SAR, Projection, View, Processing…), with human labels and
   units (pattern 12).
-- **Assets:** grouped by role (data, overview, metadata), each with format and role chips, its bands named by the
-  shared rule (names, aliases), and its access state:
-  - "open", "needs a token (Planetary Computer)", "requester pays" or "sign in"
-  - plus copy URL and open (pattern 13)
+- **Assets** (`panels/AssetsTab.tsx`, from `describeAssets`), for items and for collections with assets of their own,
+  grouped by kind (data, index of the items, previews, documents). Each asset shows:
+  - its format (dashed when the media type was inferred from the file name), what an archive holds, its roles;
+  - its size, from the catalog, or asked from the server on demand (`probeAssetSize`);
+  - its coordinate reference as the catalog states it, and where: "EPSG:2056 (stated on the asset)", "no code, WKT
+    given on the item", "not stated: only the file says";
+  - its contents: bands (named by the shared rule), datacube variables and dimensions, table columns, point count;
+  - its access state: "open", "token needed", "requester pays", "sign-in needed", plus copy URL and open (pattern 13);
+  - **Show on map** for GeoJSON, KML and GML (loaded whole, up to 30 MB), or why not ("an archive of Shapefile:
+    download it").
+- **Services** (`serviceLinks`): the WMS, WMTS, XYZ, TileJSON, PMTiles and 3D Tiles a collection or an item points
+  to, with their layers, and **Show on map** for the ones a 2D map draws.
+- **Layers** (top left of the map): what was added, with show/hide, zoom to and remove; a layer that could not be
+  opened says why (a coordinate reference LuciadRIA does not know, a server error).
 - **Links:** with their relations.
 - **JSON:** the raw document, with copy and download.
 

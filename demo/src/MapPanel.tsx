@@ -1,6 +1,12 @@
 import {useEffect, useRef, useState} from "react";
-import {Box, Button, Paper, Tooltip, Typography} from "@mui/material";
+import {Box, Button, CircularProgress, IconButton, Paper, Tooltip, Typography} from "@mui/material";
 import HighlightAltIcon from "@mui/icons-material/HighlightAlt";
+import CloseIcon from "@mui/icons-material/Close";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import ZoomInMapIcon from "@mui/icons-material/ZoomInMap";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutlineOutlined";
+import {layers, useLayers} from "./state/layers.js";
 import {bboxesIntersect} from "stac-finder";
 import {itemBbox} from "./util.js";
 import {StacMap} from "./map/StacMap.js";
@@ -23,7 +29,8 @@ export function MapPanel({onMap}: { onMap: (m: StacMap) => void }) {
         // LuciadRIA's own selection is the shared one: the list follows it.
         m.onSelectionChange = (keys) => explorer.setMapSelection(keys);
         onMap(m);
-        if (import.meta.env.DEV) Object.assign(window, {stacMap: m, explorer});
+        layers.attach(m);
+        if (import.meta.env.DEV) Object.assign(window, {stacMap: m, explorer, layers});
         // The map follows its container (the details drawer opens and closes beside it).
         let sized = false;
         const resize = new ResizeObserver(() => {
@@ -46,7 +53,7 @@ export function MapPanel({onMap}: { onMap: (m: StacMap) => void }) {
     }, [browse.shown, browse.unsure, s.step]);
     // The footprints of the display page shown, as in the list.
     const shown = shownItems(s);
-    useEffect(() => { ref.current?.setItems(shown); }, [s.items, s.view]);
+    useEffect(() => { ref.current?.setItems(shown); }, [s.items, s.view, s.bucket]);
     useEffect(() => { ref.current?.hoverItem(s.hoveredItem); }, [s.hoveredItem]);
     useEffect(() => { ref.current?.hoverCollection(s.hoveredCollection); }, [s.hoveredCollection]);
     // The list's selection (ticks, ranges, a whole page) becomes the map's selection, for the footprints drawn.
@@ -80,6 +87,7 @@ export function MapPanel({onMap}: { onMap: (m: StacMap) => void }) {
         }
     }, [s.pages.length]);
 
+    const added = useLayers();
     const chosenCount = Object.keys(s.chosen).length;
     const hint = boxing ? "Drag a box: the footprints it touches are added to the selection." : s.drawing ? "Drag a box on the map to set the area."
         : s.step === "results" && !s.items.length && !s.searching && s.form.area !== "world" && !areaOf(s.form.area, s) ? "The view shows no ground: zoom in." : null;
@@ -90,6 +98,27 @@ export function MapPanel({onMap}: { onMap: (m: StacMap) => void }) {
             {s.dirty && !s.autoUpdate && s.step === "results" && s.form.area === "view" && !s.searching && (
                 <Button variant="contained" onClick={() => explorer.reload()}
                     sx={{position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)", boxShadow: 3}}>Search this area</Button>
+            )}
+            {added.length > 0 && (
+                <Paper aria-label="Layers added to the map" // Top left: the details drawer floats over the right side of the map.
+                    sx={{position: "absolute", top: 12, left: 12, width: 290, maxHeight: "50%", overflow: "auto", p: 1}}>
+                    <Typography variant="overline" color="text.secondary" sx={{px: 0.5}}>Layers · {added.length}</Typography>
+                    {[...added].reverse().map((l) => (
+                        <Box key={l.id} sx={{display: "flex", alignItems: "center", gap: 0.25, px: 0.5, opacity: l.visible ? 1 : 0.55}}>
+                            {l.status === "loading" ? <CircularProgress size={14} sx={{mx: 0.75}}/>
+                                : l.status === "failed" ? <Tooltip title={l.error ?? "Could not be shown"}><ErrorOutlineIcon color="error" fontSize="small" sx={{mx: 0.5}}/></Tooltip>
+                                    : <IconButton size="small" aria-label={l.visible ? `Hide ${l.command.label}` : `Show ${l.command.label}`} onClick={() => layers.toggle(l.id)}>
+                                        {l.visible ? <VisibilityIcon fontSize="inherit"/> : <VisibilityOffIcon fontSize="inherit"/>}</IconButton>}
+                            <Box sx={{flex: 1, minWidth: 0}}>
+                                <Typography variant="body2" noWrap title={l.command.label}>{l.command.label}</Typography>
+                                <Typography variant="caption" color={l.status === "failed" ? "error" : "text.secondary"} noWrap component="div" title={l.status === "failed" ? l.error : l.from}>
+                                    {l.status === "failed" ? l.error : `${l.command.type} · ${l.from}`}</Typography>
+                            </Box>
+                            {l.status === "shown" && <IconButton size="small" aria-label={`Zoom to ${l.command.label}`} onClick={() => layers.fit(l.id)}><ZoomInMapIcon fontSize="inherit"/></IconButton>}
+                            <IconButton size="small" aria-label={`Remove ${l.command.label}`} onClick={() => layers.remove(l.id)}><CloseIcon fontSize="inherit"/></IconButton>
+                        </Box>
+                    ))}
+                </Paper>
             )}
             {hint && <Paper sx={{position: "absolute", top: 12, left: "50%", transform: "translateX(-50%)", px: 2, py: 1}}>
                 <Typography variant="body2">{hint}</Typography></Paper>}

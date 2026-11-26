@@ -2,6 +2,29 @@
 
 ## 0.1.0 (unreleased)
 
+### A filter applied loosely, and the explorer shows what LuciadRIA reads (2026-11-27)
+
+Library:
+
+- A server that applies a filter loosely is no longer taken for one that ignores it. Planetary Computer returns an
+  item with 10.3 % cloud for `eo:cloud_cover <= 10`; one such item made the client give up CQL2 for the session.
+  Now a filter counts as ignored only when most of a first page of at least five items fails it. When a few items
+  fail (or the page is too small to tell), the filter stays on the server, every item is tested on the client too,
+  and the plan says so (`filter-inexact`); nothing is learned from it.
+
+Explorer (demo):
+
+- Assets tab from `describeAssets`, for items and collections: size (or "ask the server"), the coordinate
+  reference and where it is stated, contents, access, what an archive holds.
+- Services tab from `serviceLinks`, and **Show on map** for WMS, WMTS, XYZ and TileJSON; for GeoJSON, KML and GML
+  files up to 30 MB. `demo/src/map/adapters.ts` is the reference: a description becomes a `{type, model}` command,
+  and that a LuciadRIA layer. A layers list on the map (show, zoom to, remove; why a layer could not be opened).
+- **Pick the best** in Search (`select`): coverage, rank, one per period; the library's problem codes in the
+  explorer's own words, with one-click fixes.
+- A timeline of the loaded items per month or day; a click limits the list and the map to it.
+- Checked in a browser on Copernicus (Urban Atlas WMS), Planetary Computer (Sentinel-2 TileJSON), Earth Search
+  (one mosaic per month of 2024, by a light search) and swisstopo (GeoJSON in LV95, KML).
+
 ### Getting on with servers as they are (2026-11-27)
 
 Evidence: the recordings of eight servers before and after (`spikes/COMPATIBILITY.md`). Copernicus Data Space
