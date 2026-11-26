@@ -169,7 +169,7 @@ export interface AssetMediaType {
  * File extensions to the media types STAC's best practices and IANA give them, for assets that declare no `type`.
  * Only extensions with one clear media type; others (`.zarr` folders, `.xyz`) give none.
  */
-const EXTENSION_TYPES: Record<string, string> = {
+export const EXTENSION_TYPES: Record<string, string> = {
     tif: "image/tiff", tiff: "image/tiff", jp2: "image/jp2", j2k: "image/jp2", png: "image/png", jpg: "image/jpeg",
     jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", json: "application/json", geojson: "application/geo+json",
     parquet: "application/vnd.apache.parquet", gpkg: "application/geopackage+sqlite3", shp: "application/vnd.shp",

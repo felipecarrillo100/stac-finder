@@ -48,8 +48,18 @@ export interface ResolvedAsset {
      * `"no"` without any http(s) URL, `href` is the original href.
      */
     readable: "yes" | "signed" | "needs-auth" | "no";
-    /** Why the asset is `"no"` or `"needs-auth"`, for display: `"mixed content"` for an http URL on an https page. */
+    /** Why the asset is `"no"` or `"needs-auth"`, in English: `"mixed content"` for an http URL on an https page. */
     reason?: string;
+    /**
+     * The same as a stable code, for a translated text: `"access.requester-pays"`, `"access.no-http-url"` (params
+     * `scheme`), `"access.mixed-content"` or `"access.authentication-required"` (params `refs`).
+     */
+    reasonCode?: {
+        /** The code. */
+        code: string;
+        /** The values that go with it, by name. */
+        params?: Record<string, unknown>;
+    };
     /** Signs `href` (or a URL derived from it) before a request; present when `readable` is `"signed"`. */
     sign?: (url: string) => Promise<string>;
     /** The asset's bands, from STAC 1.1 `bands`, `eo:bands` and `raster:bands`. */
@@ -205,16 +215,18 @@ export function resolveAsset(item: StacItemJson, key: string, signers: AssetSign
     const candidates = [asset.href, ...Object.values(asset.alternate ?? {}).map((a) => a.href)].filter((h) => typeof h === "string").map(absolute);
     const href = candidates.find((h) => /^https:\/\//i.test(h)) ?? candidates.find((h) => /^http:\/\//i.test(h));
     if (!href) {
-        const reason = requesterPays(asset, item) ? "requester-pays storage" : `no https URL (${asset.href.split(":")[0]})`;
-        return {key, href: asset.href, readable: "no", reason, bands};
+        const pays = requesterPays(asset, item), scheme = asset.href.split(":")[0];
+        return {key, href: asset.href, readable: "no", reason: pays ? "requester-pays storage" : `no https URL (${scheme})`,
+            reasonCode: pays ? {code: "access.requester-pays"} : {code: "access.no-http-url", params: {scheme}}, bands};
     }
     // An https page cannot read http URLs: browsers block them as mixed content.
     if (/^http:/i.test(href) && typeof location !== "undefined" && location.protocol === "https:") {
-        return {key, href, readable: "no", reason: "mixed content", bands};
+        return {key, href, readable: "no", reason: "mixed content", reasonCode: {code: "access.mixed-content"}, bands};
     }
     const signer = signers.find((s) => s.matches(href, item));
     if (signer) return {key, href, readable: "signed", sign: Object.assign((u: string) => signer.sign(u), {signer}), bands};
     const auth = asset["auth:refs"] ?? item.properties["auth:refs"];
-    if (auth) return {key, href, readable: "needs-auth", reason: `authentication required (${JSON.stringify(auth)})`, bands};
+    if (auth) return {key, href, readable: "needs-auth", reason: `authentication required (${JSON.stringify(auth)})`,
+        reasonCode: {code: "access.authentication-required", params: {refs: auth}}, bands};
     return {key, href, readable: "yes", bands};
 }

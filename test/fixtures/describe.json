@@ -1,0 +1,3328 @@
+{
+ "description": "Real items and collections (trimmed) for describeAsset. Recorded by spikes/record-describe-fixtures.spike.ts on 2026-11-26.",
+ "cases": {
+  "pc-chesapeake": {
+   "source": "https://planetarycomputer.microsoft.com/api/stac/v1 chesapeake-lc-13",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/projection/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/raster/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/classification/v1.0.0/schema.json"
+    ],
+    "id": "Baywide_13Class_20132014_E1800000_N1910000",
+    "collection": "chesapeake-lc-13",
+    "geometry": null,
+    "properties": {
+     "datetime": null,
+     "proj:wkt2": "PROJCS[\"USA_Contiguous_Albers_Equal_Area_Conic_USGS_version\",GEOGCS[\"NAD83\",DATUM[\"North_American_Datum_1983\",SPHEROID[\"GRS 1980\",6378137,298.257222101004,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"6269\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4269\"]],PROJECTION[\"Albers_Conic_Equal_Area\"],PARAMETER[\"latitude_of_center\",23],PARAMETER[\"longitude_of_center\",-96],PARAMETER[\"standard_parallel_1\",29.5],PARAMETER[\"standard_parallel_2\",45.5],PARAMETER[\"false_easting\",0],PARAMETER[\"false_northing\",0],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AXIS[\"Easting\",EAST],AXIS[\"Northing\",NORTH]]",
+     "proj:shape": [
+      10000,
+      2681
+     ],
+     "end_datetime": "2014-12-31T23:59:59.000000Z",
+     "proj:transform": [
+      1,
+      0,
+      1800000.0000000005,
+      0,
+      -1,
+      1919999.9999999981
+     ],
+     "start_datetime": "2013-01-01T00:00:00.000000Z"
+    },
+    "assets": {
+     "data": {
+      "href": "https://landcoverdata.blob.core.windows.net/chesapeake/lc-13/Baywide_13Class_20132014_E1800000_N1910000.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Land Cover Classes",
+      "raster:bands": [
+       {
+        "nodata": 0,
+        "sampling": "area",
+        "data_type": "uint8",
+        "spatial_resolution": 1
+       }
+      ],
+      "classification:classes": [
+       {
+        "value": 1,
+        "color-hint": "00C5FF",
+        "description": "Water"
+       },
+       {
+        "value": 2,
+        "color-hint": "00A884",
+        "description": "Emergent Wetlands"
+       },
+       {
+        "value": 3,
+        "color-hint": "267300",
+        "description": "Tree Canopy"
+       },
+       {
+        "value": 4,
+        "color-hint": "4CE600",
+        "description": "Shrubland"
+       },
+       {
+        "value": 5,
+        "color-hint": "A3FF73",
+        "description": "Low Vegetation"
+       },
+       {
+        "value": 6,
+        "color-hint": "FFAA00",
+        "description": "Barren"
+       },
+       {
+        "value": 7,
+        "color-hint": "FF0000",
+        "description": "Structures"
+       },
+       {
+        "value": 8,
+        "color-hint": "9C9C9C",
+        "description": "Impervious Surfaces"
+       },
+       {
+        "value": 9,
+        "color-hint": "000000",
+        "description": "Impervious Roads"
+       },
+       {
+        "value": 10,
+        "color-hint": "737300",
+        "description": "Tree Canopy over Structures"
+       },
+       {
+        "value": 11,
+        "color-hint": "E6E600",
+        "description": "Tree Canopy over Impervious Surfaces"
+       },
+       {
+        "value": 12,
+        "color-hint": "FFFF73",
+        "description": "Tree Canopy over impervious Roads"
+       },
+       {
+        "value": 13,
+        "color-hint": "C500FF",
+        "description": "Aberdeen Proving Ground"
+       }
+      ]
+     },
+     "tilejson": {
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=chesapeake-lc-13&item=Baywide_13Class_20132014_E1800000_N1910000&assets=data&tile_format=png&colormap_name=chesapeake-lc-13",
+      "type": "application/json",
+      "roles": [
+       "tiles"
+      ],
+      "title": "TileJSON with default rendering"
+     },
+     "rendered_preview": {
+      "rel": "preview",
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/preview.png?collection=chesapeake-lc-13&item=Baywide_13Class_20132014_E1800000_N1910000&assets=data&tile_format=png&colormap_name=chesapeake-lc-13",
+      "type": "image/png",
+      "roles": [
+       "overview"
+      ],
+      "title": "Rendered preview"
+     }
+    },
+    "links": [
+     {
+      "rel": "collection",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/chesapeake-lc-13"
+     },
+     {
+      "rel": "parent",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/chesapeake-lc-13"
+     }
+    ]
+   }
+  },
+  "pc-3dep-copc": {
+   "source": "https://planetarycomputer.microsoft.com/api/stac/v1 3dep-lidar-copc",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/projection/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/pointcloud/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+    ],
+    "id": "USGS_LPC_UT_StatewideSouth_2020_A20_12SUH7021",
+    "collection": "3dep-lidar-copc",
+    "geometry": null,
+    "properties": {
+     "pc:type": "lidar",
+     "datetime": null,
+     "pc:count": 376166,
+     "proj:bbox": [
+      370000,
+      4221000,
+      2475.74,
+      370089.35,
+      4221550.82,
+      2754.14
+     ],
+     "pc:schemas": [
+      {
+       "name": "X",
+       "size": 8,
+       "type": "floating"
+      },
+      {
+       "name": "Y",
+       "size": 8,
+       "type": "floating"
+      },
+      {
+       "name": "Z",
+       "size": 8,
+       "type": "floating"
+      },
+      {
+       "name": "Intensity",
+       "size": 2,
+       "type": "unsigned"
+      },
+      {
+       "name": "ReturnNumber",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "NumberOfReturns",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "ScanDirectionFlag",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "EdgeOfFlightLine",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "Classification",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "ScanAngleRank",
+       "size": 4,
+       "type": "floating"
+      },
+      {
+       "name": "UserData",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "PointSourceId",
+       "size": 2,
+       "type": "unsigned"
+      },
+      {
+       "name": "GpsTime",
+       "size": 8,
+       "type": "floating"
+      },
+      {
+       "name": "ScanChannel",
+       "size": 1,
+       "type": "unsigned"
+      },
+      {
+       "name": "ClassFlags",
+       "size": 1,
+       "type": "unsigned"
+      }
+     ],
+     "pc:encoding": "application/vnd.laszip+copc",
+     "end_datetime": "2020-12-31T00:00:00.000000Z",
+     "proj:geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         370100.06999998,
+         4220842.99967697
+        ],
+        [
+         370150.06999996,
+         4221622.42254038
+        ],
+        [
+         370000.07,
+         4221709.02508076
+        ],
+        [
+         370000.07,
+         4221362.61491924
+        ],
+        [
+         369800.07000005,
+         4221189.40983849
+        ],
+        [
+         370100.06999998,
+         4220842.99967697
+        ]
+       ]
+      ]
+     },
+     "proj:projjson": {
+      "name": "NAD83 / UTM zone 12N + NAVD88 height",
+      "type": "CompoundCRS",
+      "$schema": "https://proj.org/schemas/v0.4/projjson.schema.json",
+      "components": [
+       {
+        "id": {
+         "code": 26912,
+         "authority": "EPSG"
+        },
+        "name": "NAD83 / UTM zone 12N",
+        "type": "ProjectedCRS",
+        "base_crs": {
+         "id": {
+          "code": 4269,
+          "authority": "EPSG"
+         },
+         "name": "NAD83",
+         "datum": {
+          "name": "North American Datum 1983",
+          "type": "GeodeticReferenceFrame",
+          "ellipsoid": {
+           "name": "GRS 1980",
+           "semi_major_axis": 6378137,
+           "inverse_flattening": 298.257222101
+          }
+         },
+         "coordinate_system": {
+          "axis": [
+           {
+            "name": "Geodetic latitude",
+            "unit": "degree",
+            "direction": "north",
+            "abbreviation": "Lat"
+           },
+           {
+            "name": "Geodetic longitude",
+            "unit": "degree",
+            "direction": "east",
+            "abbreviation": "Lon"
+           }
+          ],
+          "subtype": "ellipsoidal"
+         }
+        },
+        "conversion": {
+         "name": "UTM zone 12N",
+         "method": {
+          "id": {
+           "code": 9807,
+           "authority": "EPSG"
+          },
+          "name": "Transverse Mercator"
+         },
+         "parameters": [
+          {
+           "id": {
+            "code": 8801,
+            "authority": "EPSG"
+           },
+           "name": "Latitude of natural origin",
+           "unit": "degree",
+           "value": 0
+          },
+          {
+           "id": {
+            "code": 8802,
+            "authority": "EPSG"
+           },
+           "name": "Longitude of natural origin",
+           "unit": "degree",
+           "value": -111
+          },
+          {
+           "id": {
+            "code": 8805,
+            "authority": "EPSG"
+           },
+           "name": "Scale factor at natural origin",
+           "unit": "unity",
+           "value": 0.9996
+          },
+          {
+           "id": {
+            "code": 8806,
+            "authority": "EPSG"
+           },
+           "name": "False easting",
+           "unit": "metre",
+           "value": 500000
+          },
+          {
+           "id": {
+            "code": 8807,
+            "authority": "EPSG"
+           },
+           "name": "False northing",
+           "unit": "metre",
+           "value": 0
+          }
+         ]
+        },
+        "coordinate_system": {
+         "axis": [
+          {
+           "name": "Easting",
+           "unit": "metre",
+           "direction": "east",
+           "abbreviation": "E"
+          },
+          {
+           "name": "Northing",
+           "unit": "metre",
+           "direction": "north",
+           "abbreviation": "N"
+          }
+         ],
+         "subtype": "Cartesian"
+        }
+       },
+       {
+        "id": {
+         "code": 5703,
+         "authority": "EPSG"
+        },
+        "name": "NAVD88 height",
+        "type": "VerticalCRS",
+        "datum": {
+         "name": "North American Vertical Datum 1988",
+         "type": "VerticalReferenceFrame"
+        },
+        "coordinate_system": {
+         "axis": [
+          {
+           "name": "Gravity-related height",
+           "unit": "metre",
+           "direction": "up",
+           "abbreviation": "H"
+          }
+         ],
+         "subtype": "vertical"
+        }
+       }
+      ]
+     },
+     "start_datetime": "2020-01-01T00:00:00.000000Z"
+    },
+    "assets": {
+     "data": {
+      "href": "https://usgslidareuwest.blob.core.windows.net/usgs-3dep-copc/usgs-copc/UT_StatewideSouth_1_2020/copc/USGS_LPC_UT_StatewideSouth_2020_A20_12SUH7021.copc.laz",
+      "type": "application/vnd.laszip+copc",
+      "roles": [
+       "data"
+      ],
+      "title": "COPC data"
+     },
+     "thumbnail": {
+      "href": "https://usgslidareuwest.blob.core.windows.net/usgs-3dep-copc/usgs-copc/UT_StatewideSouth_1_2020/copc/thumbnails/USGS_LPC_UT_StatewideSouth_2020_A20_12SUH7021-thumbnail.png",
+      "type": "image/png",
+      "roles": [
+       "thumbnail",
+       "overview"
+      ],
+      "title": "3DEP Lidar COPC"
+     }
+    },
+    "links": [
+     {
+      "rel": "collection",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/3dep-lidar-copc"
+     },
+     {
+      "rel": "parent",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/3dep-lidar-copc"
+     }
+    ]
+   }
+  },
+  "pc-daymet-zarr": {
+   "source": "https://planetarycomputer.microsoft.com/api/stac/v1 daymet-daily-na",
+   "collection": {
+    "type": "Collection",
+    "id": "daymet-daily-na",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json"
+    ],
+    "cube:variables": {
+     "vp": {
+      "type": "data",
+      "unit": "Pa",
+      "attrs": {
+       "units": "Pa",
+       "long_name": "daily average vapor pressure",
+       "cell_methods": "area: mean time: mean",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daily average vapor pressure"
+     },
+     "lat": {
+      "type": "auxiliary",
+      "unit": "degrees_north",
+      "attrs": {
+       "units": "degrees_north",
+       "long_name": "latitude coordinate",
+       "standard_name": "latitude"
+      },
+      "shape": [
+       8075,
+       7814
+      ],
+      "chunks": [
+       284,
+       584
+      ],
+      "dimensions": [
+       "y",
+       "x"
+      ],
+      "description": "latitude coordinate"
+     },
+     "lon": {
+      "type": "auxiliary",
+      "unit": "degrees_east",
+      "attrs": {
+       "units": "degrees_east",
+       "long_name": "longitude coordinate",
+       "standard_name": "longitude"
+      },
+      "shape": [
+       8075,
+       7814
+      ],
+      "chunks": [
+       284,
+       584
+      ],
+      "dimensions": [
+       "y",
+       "x"
+      ],
+      "description": "longitude coordinate"
+     },
+     "swe": {
+      "type": "data",
+      "unit": "kg/m2",
+      "attrs": {
+       "units": "kg/m2",
+       "long_name": "snow water equivalent",
+       "cell_methods": "area: mean time: mean",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "snow water equivalent"
+     },
+     "dayl": {
+      "type": "data",
+      "unit": "s",
+      "attrs": {
+       "units": "s",
+       "long_name": "daylength",
+       "cell_methods": "area: mean",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daylength"
+     },
+     "prcp": {
+      "type": "data",
+      "unit": "mm/day",
+      "attrs": {
+       "units": "mm/day",
+       "long_name": "daily total precipitation",
+       "cell_methods": "area: mean time: sum",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daily total precipitation"
+     },
+     "srad": {
+      "type": "data",
+      "unit": "W/m2",
+      "attrs": {
+       "units": "W/m2",
+       "long_name": "daylight average incident shortwave radiation",
+       "cell_methods": "area: mean time: mean",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daylight average incident shortwave radiation"
+     },
+     "tmax": {
+      "type": "data",
+      "unit": "degrees C",
+      "attrs": {
+       "units": "degrees C",
+       "long_name": "daily maximum temperature",
+       "cell_methods": "area: mean time: maximum",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daily maximum temperature"
+     },
+     "tmin": {
+      "type": "data",
+      "unit": "degrees C",
+      "attrs": {
+       "units": "degrees C",
+       "long_name": "daily minimum temperature",
+       "cell_methods": "area: mean time: minimum",
+       "grid_mapping": "lambert_conformal_conic"
+      },
+      "shape": [
+       14965,
+       8075,
+       7814
+      ],
+      "chunks": [
+       365,
+       284,
+       584
+      ],
+      "dimensions": [
+       "time",
+       "y",
+       "x"
+      ],
+      "description": "daily minimum temperature"
+     },
+     "yearday": {
+      "type": "data",
+      "attrs": {
+       "long_name": "day of year (DOY) starting with day 1 on January 1st"
+      },
+      "shape": [
+       14965
+      ],
+      "chunks": [
+       365
+      ],
+      "dimensions": [
+       "time"
+      ],
+      "description": "day of year (DOY) starting with day 1 on January 1st"
+     },
+     "time_bnds": {
+      "type": "data",
+      "attrs": {},
+      "shape": [
+       14965,
+       2
+      ],
+      "chunks": [
+       365,
+       2
+      ],
+      "dimensions": [
+       "time",
+       "nv"
+      ]
+     },
+     "lambert_conformal_conic": {
+      "type": "data",
+      "attrs": {
+       "false_easting": 0,
+       "false_northing": 0,
+       "semi_major_axis": 6378137,
+       "grid_mapping_name": "lambert_conformal_conic",
+       "standard_parallel": [
+        25,
+        60
+       ],
+       "inverse_flattening": 298.257223563,
+       "latitude_of_projection_origin": 42.5,
+       "longitude_of_central_meridian": -100
+      },
+      "shape": [],
+      "dimensions": []
+     }
+    },
+    "cube:dimensions": {
+     "x": {
+      "axis": "x",
+      "step": 1000,
+      "type": "spatial",
+      "extent": [
+       -4560250,
+       3252750
+      ],
+      "description": "x coordinate of projection",
+      "reference_system": {
+       "name": "undefined",
+       "type": "ProjectedCRS",
+       "$schema": "https://proj.org/schemas/v0.4/projjson.schema.json",
+       "base_crs": {
+        "name": "undefined",
+        "datum": {
+         "name": "undefined",
+         "type": "GeodeticReferenceFrame",
+         "ellipsoid": {
+          "name": "undefined",
+          "semi_major_axis": 6378137,
+          "inverse_flattening": 298.257223563
+         }
+        },
+        "coordinate_system": {
+         "axis": [
+          {
+           "name": "Longitude",
+           "unit": "degree",
+           "direction": "east",
+           "abbreviation": "lon"
+          },
+          {
+           "name": "Latitude",
+           "unit": "degree",
+           "direction": "north",
+           "abbreviation": "lat"
+          }
+         ],
+         "subtype": "ellipsoidal"
+        }
+       },
+       "conversion": {
+        "name": "unknown",
+        "method": {
+         "id": {
+          "code": 9802,
+          "authority": "EPSG"
+         },
+         "name": "Lambert Conic Conformal (2SP)"
+        },
+        "parameters": [
+         {
+          "id": {
+           "code": 8823,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of 1st standard parallel",
+          "unit": "degree",
+          "value": 25
+         },
+         {
+          "id": {
+           "code": 8824,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of 2nd standard parallel",
+          "unit": "degree",
+          "value": 60
+         },
+         {
+          "id": {
+           "code": 8821,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of false origin",
+          "unit": "degree",
+          "value": 42.5
+         },
+         {
+          "id": {
+           "code": 8822,
+           "authority": "EPSG"
+          },
+          "name": "Longitude of false origin",
+          "unit": "degree",
+          "value": -100
+         },
+         {
+          "id": {
+           "code": 8826,
+           "authority": "EPSG"
+          },
+          "name": "Easting at false origin",
+          "unit": "metre",
+          "value": 0
+         },
+         {
+          "id": {
+           "code": 8827,
+           "authority": "EPSG"
+          },
+          "name": "Northing at false origin",
+          "unit": "metre",
+          "value": 0
+         }
+        ]
+       },
+       "coordinate_system": {
+        "axis": [
+         {
+          "name": "Easting",
+          "unit": "metre",
+          "direction": "east",
+          "abbreviation": "E"
+         },
+         {
+          "name": "Northing",
+          "unit": "metre",
+          "direction": "north",
+          "abbreviation": "N"
+         }
+        ],
+        "subtype": "Cartesian"
+       }
+      }
+     },
+     "y": {
+      "axis": "y",
+      "step": -1000,
+      "type": "spatial",
+      "extent": [
+       -3090000,
+       4984000
+      ],
+      "description": "y coordinate of projection",
+      "reference_system": {
+       "name": "undefined",
+       "type": "ProjectedCRS",
+       "$schema": "https://proj.org/schemas/v0.4/projjson.schema.json",
+       "base_crs": {
+        "name": "undefined",
+        "datum": {
+         "name": "undefined",
+         "type": "GeodeticReferenceFrame",
+         "ellipsoid": {
+          "name": "undefined",
+          "semi_major_axis": 6378137,
+          "inverse_flattening": 298.257223563
+         }
+        },
+        "coordinate_system": {
+         "axis": [
+          {
+           "name": "Longitude",
+           "unit": "degree",
+           "direction": "east",
+           "abbreviation": "lon"
+          },
+          {
+           "name": "Latitude",
+           "unit": "degree",
+           "direction": "north",
+           "abbreviation": "lat"
+          }
+         ],
+         "subtype": "ellipsoidal"
+        }
+       },
+       "conversion": {
+        "name": "unknown",
+        "method": {
+         "id": {
+          "code": 9802,
+          "authority": "EPSG"
+         },
+         "name": "Lambert Conic Conformal (2SP)"
+        },
+        "parameters": [
+         {
+          "id": {
+           "code": 8823,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of 1st standard parallel",
+          "unit": "degree",
+          "value": 25
+         },
+         {
+          "id": {
+           "code": 8824,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of 2nd standard parallel",
+          "unit": "degree",
+          "value": 60
+         },
+         {
+          "id": {
+           "code": 8821,
+           "authority": "EPSG"
+          },
+          "name": "Latitude of false origin",
+          "unit": "degree",
+          "value": 42.5
+         },
+         {
+          "id": {
+           "code": 8822,
+           "authority": "EPSG"
+          },
+          "name": "Longitude of false origin",
+          "unit": "degree",
+          "value": -100
+         },
+         {
+          "id": {
+           "code": 8826,
+           "authority": "EPSG"
+          },
+          "name": "Easting at false origin",
+          "unit": "metre",
+          "value": 0
+         },
+         {
+          "id": {
+           "code": 8827,
+           "authority": "EPSG"
+          },
+          "name": "Northing at false origin",
+          "unit": "metre",
+          "value": 0
+         }
+        ]
+       },
+       "coordinate_system": {
+        "axis": [
+         {
+          "name": "Easting",
+          "unit": "metre",
+          "direction": "east",
+          "abbreviation": "E"
+         },
+         {
+          "name": "Northing",
+          "unit": "metre",
+          "direction": "north",
+          "abbreviation": "N"
+         }
+        ],
+        "subtype": "Cartesian"
+       }
+      }
+     },
+     "nv": {
+      "type": "count",
+      "values": [
+       0,
+       1
+      ],
+      "description": "Size of the 'time_bnds' variable."
+     },
+     "time": {
+      "type": "temporal",
+      "extent": [
+       "1980-01-01T12:00:00Z",
+       "2020-12-30T12:00:00Z"
+      ],
+      "description": "24-hour day based on local time"
+     }
+    },
+    "storage:schemes": {
+     "azure": {
+      "type": "ms-azure",
+      "region": "westeurope",
+      "account": "daymeteuwest",
+      "platform": "https://{account}.blob.core.windows.net",
+      "container": "daymet-zarr"
+     }
+    },
+    "summaries": {},
+    "item_assets": {},
+    "assets": {
+     "thumbnail": {
+      "href": "https://ai4edatasetspublicassets.blob.core.windows.net/assets/pc_thumbnails/daymet-daily-na.png",
+      "type": "image/png",
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "Daymet daily North America map thumbnail"
+     },
+     "zarr-abfs": {
+      "href": "abfs://daymet-zarr/daily/na.zarr",
+      "type": "application/vnd+zarr",
+      "roles": [
+       "data",
+       "zarr",
+       "abfs"
+      ],
+      "title": "Daily North America Daymet Azure Blob File System Zarr root",
+      "description": "Azure Blob File System of the daily North America Daymet Zarr Group on Azure Blo",
+      "xarray:open_kwargs": {
+       "consolidated": true
+      },
+      "xarray:storage_options": {
+       "account_name": "daymeteuwest"
+      }
+     },
+     "zarr-https": {
+      "href": "https://daymeteuwest.blob.core.windows.net/daymet-zarr/daily/na.zarr",
+      "type": "application/vnd+zarr",
+      "roles": [
+       "data",
+       "zarr",
+       "https"
+      ],
+      "title": "Daily North America Daymet HTTPS Zarr root",
+      "description": "HTTPS URI of the daily North America Daymet Zarr Group on Azure Blob Storage.",
+      "xarray:open_kwargs": {
+       "consolidated": true
+      }
+     },
+     "geoparquet-items": {
+      "href": "abfs://items/daymet-daily-na.parquet",
+      "type": "application/x-parquet",
+      "roles": [
+       "stac-items"
+      ],
+      "title": "GeoParquet STAC items",
+      "description": "Snapshot of the collection's STAC items exported to GeoParquet format.",
+      "table:storage_options": {
+       "account_name": "pcstacitems"
+      }
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/daymet-daily-na"
+     }
+    ]
+   }
+  },
+  "pc-gbif-parquet": {
+   "source": "https://planetarycomputer.microsoft.com/api/stac/v1 gbif",
+   "collection": {
+    "type": "Collection",
+    "id": "gbif",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json"
+    ],
+    "table:columns": [
+     {
+      "name": "gbifid",
+      "type": "int64",
+      "description": "GBIF's identifier for the occurrence"
+     },
+     {
+      "name": "datasetkey",
+      "type": "byte_array",
+      "description": "GBIF's UUID for the [dataset](https://www.gbif.org/developer/registry#datasets) "
+     },
+     {
+      "name": "occurrenceid",
+      "type": "byte_array",
+      "description": "See [dwc:occurrenceID](https://dwc.tdwg.org/terms/#occurrenceID)."
+     },
+     {
+      "name": "kingdom",
+      "type": "byte_array",
+      "description": "See [dwc:kingdom](https://dwc.tdwg.org/terms/#kingdom).  This field has been ali"
+     },
+     {
+      "name": "phylum",
+      "type": "byte_array",
+      "description": "See [dwc:phylum](https://dwc.tdwg.org/terms/#phylum).  This field has been align"
+     },
+     {
+      "name": "class",
+      "type": "byte_array",
+      "description": "See [dwc:class](https://dwc.tdwg.org/terms/#class).  This field has been aligned"
+     },
+     {
+      "name": "order",
+      "type": "byte_array",
+      "description": "See [dwc:order](https://dwc.tdwg.org/terms/#order).  This field has been aligned"
+     },
+     {
+      "name": "family",
+      "type": "byte_array",
+      "description": "See [dwc:family](https://dwc.tdwg.org/terms/#family).  This field has been align"
+     },
+     {
+      "name": "genus",
+      "type": "byte_array",
+      "description": "See [dwc:genus](https://dwc.tdwg.org/terms/#genus).  This field has been aligned"
+     },
+     {
+      "name": "species",
+      "type": "byte_array",
+      "description": "See [dwc:species](https://dwc.tdwg.org/terms/#species).  This field has been ali"
+     },
+     {
+      "name": "infraspecificepithet",
+      "type": "byte_array",
+      "description": "See [dwc:infraspecificEpithet](https://dwc.tdwg.org/terms/#infraspecificEpithet)"
+     },
+     {
+      "name": "taxonrank",
+      "type": "byte_array",
+      "description": "See [dwc:taxonRank](https://dwc.tdwg.org/terms/#taxonRank).  This field has been"
+     },
+     {
+      "name": "scientificname",
+      "type": "byte_array",
+      "description": "See [dwc:scientificName](https://dwc.tdwg.org/terms/#scientificName).  This fiel"
+     },
+     {
+      "name": "verbatimscientificname",
+      "type": "byte_array",
+      "description": "The scientific name as provided by the data publisher"
+     },
+     {
+      "name": "verbatimscientificnameauthorship",
+      "type": "byte_array",
+      "description": "The scientific name authorship provided by the data publisher."
+     },
+     {
+      "name": "countrycode",
+      "type": "byte_array",
+      "description": "See [dwc:countryCode](https://dwc.tdwg.org/terms/#countryCode).  GBIF's interpre"
+     },
+     {
+      "name": "locality",
+      "type": "byte_array",
+      "description": "See [dwc:locality](https://dwc.tdwg.org/terms/#locality)."
+     },
+     {
+      "name": "stateprovince",
+      "type": "byte_array",
+      "description": "See [dwc:stateProvince](https://dwc.tdwg.org/terms/#stateProvince)."
+     },
+     {
+      "name": "occurrencestatus",
+      "type": "byte_array",
+      "description": "See [dwc:occurrenceStatus](https://dwc.tdwg.org/terms/#occurrenceStatus). Either"
+     },
+     {
+      "name": "individualcount",
+      "type": "int32",
+      "description": "See [dwc:individualCount](https://dwc.tdwg.org/terms/#individualCount)."
+     },
+     {
+      "name": "publishingorgkey",
+      "type": "byte_array",
+      "description": "GBIF's UUID for the [organization](https://www.gbif.org/developer/registry#organ"
+     },
+     {
+      "name": "decimallatitude",
+      "type": "double",
+      "description": "See [dwc:decimalLatitude](https://dwc.tdwg.org/terms/#decimalLatitude).  GBIF's "
+     },
+     {
+      "name": "decimallongitude",
+      "type": "double",
+      "description": "See [dwc:decimalLongitude](https://dwc.tdwg.org/terms/#decimalLongitude).  GBIF'"
+     },
+     {
+      "name": "coordinateuncertaintyinmeters",
+      "type": "double",
+      "description": "See [dwc:coordinateUncertaintyInMeters](https://dwc.tdwg.org/terms/#coordinateUn"
+     },
+     {
+      "name": "coordinateprecision",
+      "type": "double",
+      "description": "See [dwc:coordinatePrecision](https://dwc.tdwg.org/terms/#coordinatePrecision)."
+     },
+     {
+      "name": "elevation",
+      "type": "double",
+      "description": "See [dwc:elevation](https://dwc.tdwg.org/terms/#elevation).  If provided by the "
+     },
+     {
+      "name": "elevationaccuracy",
+      "type": "double",
+      "description": "See [dwc:elevationAccuracy](https://dwc.tdwg.org/terms/#elevationAccuracy).  If "
+     },
+     {
+      "name": "depth",
+      "type": "double",
+      "description": "See [dwc:depth](https://dwc.tdwg.org/terms/#depth).  If provided by the data pub"
+     },
+     {
+      "name": "depthaccuracy",
+      "type": "double",
+      "description": "See [dwc:depthAccuracy](https://dwc.tdwg.org/terms/#depthAccuracy).  If provided"
+     },
+     {
+      "name": "eventdate",
+      "type": "byte_array",
+      "description": "See [dwc:eventDate](https://dwc.tdwg.org/terms/#eventDate).  GBIF's interpretati"
+     },
+     {
+      "name": "day",
+      "type": "int32",
+      "description": "See [dwc:day](https://dwc.tdwg.org/terms/#day)."
+     },
+     {
+      "name": "month",
+      "type": "int32",
+      "description": "See [dwc:month](https://dwc.tdwg.org/terms/#month)."
+     },
+     {
+      "name": "year",
+      "type": "int32",
+      "description": "See [dwc:year](https://dwc.tdwg.org/terms/#year)."
+     },
+     {
+      "name": "taxonkey",
+      "type": "int32",
+      "description": "The numeric identifier for the [taxon](https://www.gbif.org/developer/species#na"
+     },
+     {
+      "name": "specieskey",
+      "type": "int32",
+      "description": "The numeric identifier for the taxon in GBIF's backbone taxonomy corresponding t"
+     },
+     {
+      "name": "basisofrecord",
+      "type": "byte_array",
+      "description": "See [dwc:basisOfRecord](https://dwc.tdwg.org/terms/#basisOfRecord).  One of `PRE"
+     },
+     {
+      "name": "institutioncode",
+      "type": "byte_array",
+      "description": "See [dwc:institutionCode](https://dwc.tdwg.org/terms/#institutionCode)."
+     },
+     {
+      "name": "collectioncode",
+      "type": "byte_array",
+      "description": "See [dwc:collectionCode](https://dwc.tdwg.org/terms/#collectionCode)."
+     },
+     {
+      "name": "catalognumber",
+      "type": "byte_array",
+      "description": "See [dwc:catalogNumber](https://dwc.tdwg.org/terms/#catalogNumber)."
+     },
+     {
+      "name": "recordnumber",
+      "type": "byte_array",
+      "description": "See [dwc:recordNumber](https://dwc.tdwg.org/terms/#recordNumber)."
+     }
+    ],
+    "storage:schemes": {
+     "azure": {
+      "type": "ms-azure",
+      "region": "westeurope",
+      "account": "ai4edataeuwest",
+      "platform": "https://{account}.blob.core.windows.net",
+      "container": "gbif"
+     }
+    },
+    "summaries": {},
+    "item_assets": {
+     "data": {
+      "type": "application/x-parquet",
+      "roles": [
+       "data"
+      ],
+      "title": "Dataset root",
+      "table:storage_options": {
+       "account_name": "ai4edataeuwest"
+      }
+     }
+    },
+    "assets": {
+     "thumbnail": {
+      "href": "https://ai4edatasetspublicassets.blob.core.windows.net/assets/pc_thumbnails/gbif.png",
+      "type": "image/png",
+      "title": "Forest Inventory and Analysis"
+     },
+     "geoparquet-items": {
+      "href": "abfs://items/gbif.parquet",
+      "type": "application/x-parquet",
+      "roles": [
+       "stac-items"
+      ],
+      "title": "GeoParquet STAC items",
+      "description": "Snapshot of the collection's STAC items exported to GeoParquet format.",
+      "msft:partition_info": {
+       "is_partitioned": false
+      },
+      "table:storage_options": {
+       "account_name": "pcstacitems"
+      }
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/gbif"
+     }
+    ]
+   },
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/table/v1.2.0/schema.json"
+    ],
+    "id": "gbif-2024-10-01",
+    "collection": "gbif",
+    "geometry": null,
+    "properties": {
+     "datetime": "2024-10-01T00:00:00Z",
+     "table:columns": [
+      {
+       "name": "gbifid",
+       "type": "byte_array",
+       "description": "GBIF's identifier for the occurrence"
+      },
+      {
+       "name": "datasetkey",
+       "type": "byte_array",
+       "description": "GBIF's UUID for the [dataset](https://www.gbif.org/developer/registry#datasets) "
+      },
+      {
+       "name": "occurrenceid",
+       "type": "byte_array",
+       "description": "See [dwc:occurrenceID](https://dwc.tdwg.org/terms/#occurrenceID)."
+      },
+      {
+       "name": "kingdom",
+       "type": "byte_array",
+       "description": "See [dwc:kingdom](https://dwc.tdwg.org/terms/#kingdom).  This field has been ali"
+      },
+      {
+       "name": "phylum",
+       "type": "byte_array",
+       "description": "See [dwc:phylum](https://dwc.tdwg.org/terms/#phylum).  This field has been align"
+      },
+      {
+       "name": "class",
+       "type": "byte_array",
+       "description": "See [dwc:class](https://dwc.tdwg.org/terms/#class).  This field has been aligned"
+      },
+      {
+       "name": "order",
+       "type": "byte_array",
+       "description": "See [dwc:order](https://dwc.tdwg.org/terms/#order).  This field has been aligned"
+      },
+      {
+       "name": "family",
+       "type": "byte_array",
+       "description": "See [dwc:family](https://dwc.tdwg.org/terms/#family).  This field has been align"
+      },
+      {
+       "name": "genus",
+       "type": "byte_array",
+       "description": "See [dwc:genus](https://dwc.tdwg.org/terms/#genus).  This field has been aligned"
+      },
+      {
+       "name": "species",
+       "type": "byte_array",
+       "description": "See [dwc:species](https://dwc.tdwg.org/terms/#species).  This field has been ali"
+      },
+      {
+       "name": "infraspecificepithet",
+       "type": "byte_array",
+       "description": "See [dwc:infraspecificEpithet](https://dwc.tdwg.org/terms/#infraspecificEpithet)"
+      },
+      {
+       "name": "taxonrank",
+       "type": "byte_array",
+       "description": "See [dwc:taxonRank](https://dwc.tdwg.org/terms/#taxonRank).  This field has been"
+      },
+      {
+       "name": "scientificname",
+       "type": "byte_array",
+       "description": "See [dwc:scientificName](https://dwc.tdwg.org/terms/#scientificName).  This fiel"
+      },
+      {
+       "name": "verbatimscientificname",
+       "type": "byte_array",
+       "description": "The scientific name as provided by the data publisher"
+      },
+      {
+       "name": "verbatimscientificnameauthorship",
+       "type": "byte_array",
+       "description": "The scientific name authorship provided by the data publisher."
+      },
+      {
+       "name": "countrycode",
+       "type": "byte_array",
+       "description": "See [dwc:countryCode](https://dwc.tdwg.org/terms/#countryCode).  GBIF's interpre"
+      },
+      {
+       "name": "locality",
+       "type": "byte_array",
+       "description": "See [dwc:locality](https://dwc.tdwg.org/terms/#locality)."
+      },
+      {
+       "name": "stateprovince",
+       "type": "byte_array",
+       "description": "See [dwc:stateProvince](https://dwc.tdwg.org/terms/#stateProvince)."
+      },
+      {
+       "name": "occurrencestatus",
+       "type": "byte_array",
+       "description": "See [dwc:occurrenceStatus](https://dwc.tdwg.org/terms/#occurrenceStatus). Either"
+      },
+      {
+       "name": "individualcount",
+       "type": "int32",
+       "description": "See [dwc:individualCount](https://dwc.tdwg.org/terms/#individualCount)."
+      },
+      {
+       "name": "publishingorgkey",
+       "type": "byte_array",
+       "description": "GBIF's UUID for the [organization](https://www.gbif.org/developer/registry#organ"
+      },
+      {
+       "name": "decimallatitude",
+       "type": "double",
+       "description": "See [dwc:decimalLatitude](https://dwc.tdwg.org/terms/#decimalLatitude).  GBIF's "
+      },
+      {
+       "name": "decimallongitude",
+       "type": "double",
+       "description": "See [dwc:decimalLongitude](https://dwc.tdwg.org/terms/#decimalLongitude).  GBIF'"
+      },
+      {
+       "name": "coordinateuncertaintyinmeters",
+       "type": "double",
+       "description": "See [dwc:coordinateUncertaintyInMeters](https://dwc.tdwg.org/terms/#coordinateUn"
+      },
+      {
+       "name": "coordinateprecision",
+       "type": "double",
+       "description": "See [dwc:coordinatePrecision](https://dwc.tdwg.org/terms/#coordinatePrecision)."
+      },
+      {
+       "name": "elevation",
+       "type": "double",
+       "description": "See [dwc:elevation](https://dwc.tdwg.org/terms/#elevation).  If provided by the "
+      },
+      {
+       "name": "elevationaccuracy",
+       "type": "double",
+       "description": "See [dwc:elevationAccuracy](https://dwc.tdwg.org/terms/#elevationAccuracy).  If "
+      },
+      {
+       "name": "depth",
+       "type": "double",
+       "description": "See [dwc:depth](https://dwc.tdwg.org/terms/#depth).  If provided by the data pub"
+      },
+      {
+       "name": "depthaccuracy",
+       "type": "double",
+       "description": "See [dwc:depthAccuracy](https://dwc.tdwg.org/terms/#depthAccuracy).  If provided"
+      },
+      {
+       "name": "eventdate",
+       "type": "int64",
+       "description": "See [dwc:eventDate](https://dwc.tdwg.org/terms/#eventDate).  GBIF's interpretati"
+      },
+      {
+       "name": "day",
+       "type": "int32",
+       "description": "See [dwc:day](https://dwc.tdwg.org/terms/#day)."
+      },
+      {
+       "name": "month",
+       "type": "int32",
+       "description": "See [dwc:month](https://dwc.tdwg.org/terms/#month)."
+      },
+      {
+       "name": "year",
+       "type": "int32",
+       "description": "See [dwc:year](https://dwc.tdwg.org/terms/#year)."
+      },
+      {
+       "name": "taxonkey",
+       "type": "int32",
+       "description": "The numeric identifier for the [taxon](https://www.gbif.org/developer/species#na"
+      },
+      {
+       "name": "specieskey",
+       "type": "int32",
+       "description": "The numeric identifier for the taxon in GBIF's backbone taxonomy corresponding t"
+      },
+      {
+       "name": "basisofrecord",
+       "type": "byte_array",
+       "description": "See [dwc:basisOfRecord](https://dwc.tdwg.org/terms/#basisOfRecord).  One of `PRE"
+      },
+      {
+       "name": "institutioncode",
+       "type": "byte_array",
+       "description": "See [dwc:institutionCode](https://dwc.tdwg.org/terms/#institutionCode)."
+      },
+      {
+       "name": "collectioncode",
+       "type": "byte_array",
+       "description": "See [dwc:collectionCode](https://dwc.tdwg.org/terms/#collectionCode)."
+      },
+      {
+       "name": "catalognumber",
+       "type": "byte_array",
+       "description": "See [dwc:catalogNumber](https://dwc.tdwg.org/terms/#catalogNumber)."
+      },
+      {
+       "name": "recordnumber",
+       "type": "byte_array",
+       "description": "See [dwc:recordNumber](https://dwc.tdwg.org/terms/#recordNumber)."
+      }
+     ]
+    },
+    "assets": {
+     "data": {
+      "href": "az://gbif/occurrence/2024-10-01/occurrence.parquet",
+      "type": "application/x-parquet",
+      "roles": [
+       "data",
+       "overview"
+      ],
+      "title": "Dataset root",
+      "table:storage_options": {
+       "account_name": "ai4edataeuwest"
+      }
+     }
+    },
+    "links": [
+     {
+      "rel": "collection",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/gbif"
+     },
+     {
+      "rel": "parent",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/gbif"
+     }
+    ]
+   }
+  },
+  "pc-sentinel-2": {
+   "source": "https://planetarycomputer.microsoft.com/api/stac/v1 sentinel-2-l2a",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/eo/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/sat/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/projection/v1.0.0/schema.json"
+    ],
+    "id": "S2B_MSIL2A_20261126T144649_R139_T21QTD_20261126T152625",
+    "collection": "sentinel-2-l2a",
+    "geometry": null,
+    "properties": {
+     "datetime": "2026-11-26T14:46:49.024000Z",
+     "proj:epsg": 32621
+    },
+    "assets": {
+     "AOT": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/21/Q/TD/2026/11/26/S2B_MSIL2A_20261126T144649_N0513_R139_T21QTD_20261126T152625.SAFE/GRANULE/L2A_T21QTD_A050787_20261126T144646/IMG_DATA/R10m/T21QTD_20261126T144649_AOT_10m.tif",
+      "proj:bbox": [
+       199980,
+       2290200,
+       309780,
+       2400000
+      ],
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       199980,
+       0,
+       -10,
+       2400000
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Aerosol optical thickness (AOT)"
+     },
+     "B01": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/21/Q/TD/2026/11/26/S2B_MSIL2A_20261126T144649_N0513_R139_T21QTD_20261126T152625.SAFE/GRANULE/L2A_T21QTD_A050787_20261126T144646/IMG_DATA/R60m/T21QTD_20261126T144649_B01_60m.tif",
+      "proj:bbox": [
+       199980,
+       2290200,
+       309780,
+       2400000
+      ],
+      "proj:shape": [
+       1830,
+       1830
+      ],
+      "proj:transform": [
+       60,
+       0,
+       199980,
+       0,
+       -60,
+       2400000
+      ],
+      "gsd": 60,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band 1 - Coastal aerosol - 60m",
+      "eo:bands": [
+       {
+        "name": "B01",
+        "common_name": "coastal",
+        "description": "Band 1 - Coastal aerosol",
+        "center_wavelength": 0.443,
+        "full_width_half_max": 0.027
+       }
+      ]
+     },
+     "B02": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/21/Q/TD/2026/11/26/S2B_MSIL2A_20261126T144649_N0513_R139_T21QTD_20261126T152625.SAFE/GRANULE/L2A_T21QTD_A050787_20261126T144646/IMG_DATA/R10m/T21QTD_20261126T144649_B02_10m.tif",
+      "proj:bbox": [
+       199980,
+       2290200,
+       309780,
+       2400000
+      ],
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       199980,
+       0,
+       -10,
+       2400000
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band 2 - Blue - 10m",
+      "eo:bands": [
+       {
+        "name": "B02",
+        "common_name": "blue",
+        "description": "Band 2 - Blue",
+        "center_wavelength": 0.49,
+        "full_width_half_max": 0.098
+       }
+      ]
+     },
+     "B03": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/21/Q/TD/2026/11/26/S2B_MSIL2A_20261126T144649_N0513_R139_T21QTD_20261126T152625.SAFE/GRANULE/L2A_T21QTD_A050787_20261126T144646/IMG_DATA/R10m/T21QTD_20261126T144649_B03_10m.tif",
+      "proj:bbox": [
+       199980,
+       2290200,
+       309780,
+       2400000
+      ],
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       199980,
+       0,
+       -10,
+       2400000
+      ],
+      "gsd": 10,
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band 3 - Green - 10m",
+      "eo:bands": [
+       {
+        "name": "B03",
+        "common_name": "green",
+        "description": "Band 3 - Green",
+        "center_wavelength": 0.56,
+        "full_width_half_max": 0.045
+       }
+      ]
+     },
+     "safe-manifest": {
+      "href": "https://sentinel2l2a01.blob.core.windows.net/sentinel2-l2/21/Q/TD/2026/11/26/S2B_MSIL2A_20261126T144649_N0513_R139_T21QTD_20261126T152625.SAFE/manifest.safe",
+      "type": "application/xml",
+      "roles": [
+       "metadata"
+      ],
+      "title": "SAFE manifest"
+     },
+     "tilejson": {
+      "title": "TileJSON with default rendering",
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/tilejson.json?collection=sentinel-2-l2a&item=S2B_MSIL2A_20261126T144649_R139_T21QTD_20261126T152625&assets=visual&asset_bidx=visual%7C1,2,3&nodata=0&format=png",
+      "type": "application/json",
+      "roles": [
+       "tiles"
+      ]
+     },
+     "rendered_preview": {
+      "title": "Rendered preview",
+      "rel": "preview",
+      "href": "https://planetarycomputer.microsoft.com/api/data/v1/item/preview.png?collection=sentinel-2-l2a&item=S2B_MSIL2A_20261126T144649_R139_T21QTD_20261126T152625&assets=visual&asset_bidx=visual%7C1,2,3&nodata=0&format=png",
+      "roles": [
+       "overview"
+      ],
+      "type": "image/png"
+     }
+    },
+    "links": [
+     {
+      "rel": "collection",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a"
+     },
+     {
+      "rel": "parent",
+      "type": "application/json",
+      "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a"
+     }
+    ]
+   }
+  },
+  "swisstopo-alti3d": {
+   "source": "https://data.geo.admin.ch/api/stac/v1 ch.swisstopo.swissalti3d",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "swissalti3d_2019_2485-1109",
+    "collection": "ch.swisstopo.swissalti3d",
+    "geometry": null,
+    "properties": {
+     "datetime": "2019-01-01T00:00:00Z"
+    },
+    "assets": {
+     "swissalti3d_2019_2485-1109_0.5_2056_5728.tif": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_2485-1109/swissalti3d_2019_2485-1109_0.5_2056_5728.tif",
+      "created": "2021-02-10T10:04:43.764791Z",
+      "updated": "2025-01-14T16:50:16.528686Z",
+      "gsd": 0.5,
+      "proj:epsg": 2056,
+      "file:checksum": "12202727FE0977292F4E35B1E0B96F4A98D82770BB3E762ACC6BC2B9E315FA7D7C77"
+     },
+     "swissalti3d_2019_2485-1109_0.5_2056_5728.xyz.zip": {
+      "type": "application/x.ascii-xyz+zip",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_2485-1109/swissalti3d_2019_2485-1109_0.5_2056_5728.xyz.zip",
+      "created": "2021-02-10T21:11:01.589017Z",
+      "updated": "2025-01-16T02:42:15.143405Z",
+      "gsd": 0.5,
+      "proj:epsg": 2056,
+      "file:checksum": "122054A32E318E07DFCAC75D8FC6358C40C0584FB335014694349701ABEFC077400A"
+     },
+     "swissalti3d_2019_2485-1109_2_2056_5728.tif": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_2485-1109/swissalti3d_2019_2485-1109_2_2056_5728.tif",
+      "created": "2021-02-10T15:55:59.931844Z",
+      "updated": "2025-01-15T07:22:08.895018Z",
+      "gsd": 2,
+      "proj:epsg": 2056,
+      "file:checksum": "1220F71B0F548E42556E095017914F91509324D03AF5EDA212818A4A4B84DF355F2F"
+     },
+     "swissalti3d_2019_2485-1109_2_2056_5728.xyz.zip": {
+      "type": "application/x.ascii-xyz+zip",
+      "href": "https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_2485-1109/swissalti3d_2019_2485-1109_2_2056_5728.xyz.zip",
+      "created": "2021-02-11T21:30:04.695762Z",
+      "updated": "2025-01-16T13:09:07.938536Z",
+      "gsd": 2,
+      "proj:epsg": 2056,
+      "file:checksum": "1220928B57E5E8AB5347271846963668539471DB51284C5ADF2D867F396DCBAA5E18"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "href": "https://data.geo.admin.ch/api/stac/v1/collections/ch.swisstopo.swissalti3d/items/swissalti3d_2019_2485-1109"
+     }
+    ]
+   }
+  },
+  "swisstopo-several-crs": {
+   "source": "https://data.geo.admin.ch/api/stac/v1 ch.bafu.geochemischer-bodenatlas_schweiz_antimon",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "geochemischer-bodenatlas_schweiz_antimon",
+    "collection": "ch.bafu.geochemischer-bodenatlas_schweiz_antimon",
+    "geometry": null,
+    "properties": {
+     "datetime": "2023-06-30T00:00:00Z"
+    },
+    "assets": {
+     "geochemischer-bodenatlas_schweiz_antimon_2056.tif": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "href": "https://data.geo.admin.ch/ch.bafu.geochemischer-bodenatlas_schweiz_antimon/geochemischer-bodenatlas_schweiz_antimon/geochemischer-bodenatlas_schweiz_antimon_2056.tif",
+      "created": "2024-04-18T12:11:40.287366Z",
+      "updated": "2025-01-26T07:45:12.736259Z",
+      "proj:epsg": 2056,
+      "file:checksum": "1220df86817ddd1eb5c8aded813e62eb22c9e624dca1fe3e2906808f4ee5c9d57328"
+     },
+     "geochemischer-bodenatlas_schweiz_antimon_3857.tif.zip": {
+      "type": "application/x.geotiff+zip",
+      "href": "https://data.geo.admin.ch/ch.bafu.geochemischer-bodenatlas_schweiz_antimon/geochemischer-bodenatlas_schweiz_antimon/geochemischer-bodenatlas_schweiz_antimon_3857.tif.zip",
+      "created": "2024-04-18T12:10:59.491358Z",
+      "updated": "2025-01-26T07:45:12.607297Z",
+      "proj:epsg": 3857,
+      "file:checksum": "1220ef304e328c62d0491734aa7632cba9a1eeb420146f7c05ddbca39d075e64788f"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "href": "https://data.geo.admin.ch/api/stac/v1/collections/ch.bafu.geochemischer-bodenatlas_schweiz_antimon/items/geochemischer-bodenatlas_schweiz_antimon"
+     }
+    ]
+   }
+  },
+  "swisstopo-vector": {
+   "source": "https://data.geo.admin.ch/api/stac/v1 ch.are.alpenkonvention",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "id": "alpenkonvention",
+    "collection": "ch.are.alpenkonvention",
+    "geometry": null,
+    "properties": {
+     "datetime": "2009-01-01T00:00:00Z"
+    },
+    "assets": {
+     "alpenkonvention_2056.gpkg": {
+      "type": "application/geopackage+sqlite3",
+      "href": "https://data.geo.admin.ch/ch.are.alpenkonvention/alpenkonvention/alpenkonvention_2056.gpkg",
+      "created": "2021-10-14T07:06:18.786169Z",
+      "updated": "2025-01-18T02:58:19.256532Z",
+      "proj:epsg": 2056,
+      "file:checksum": "12203bba734ea47a026c3eabd307c4f413f30470895e914cc03b4f52bc931395ecd6"
+     },
+     "alpenkonvention_2056.xtf.zip": {
+      "type": "application/x.interlis+zip; version=2.3",
+      "href": "https://data.geo.admin.ch/ch.are.alpenkonvention/alpenkonvention/alpenkonvention_2056.xtf.zip",
+      "created": "2021-10-14T07:08:42.419096Z",
+      "updated": "2025-01-18T02:58:19.323249Z",
+      "proj:epsg": 2056,
+      "file:checksum": "12208352e6a09821c483ce8311801f87d194fbeec417639db19ee06502d534741946"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "href": "https://data.geo.admin.ch/api/stac/v1/collections/ch.are.alpenkonvention/items/alpenkonvention"
+     }
+    ]
+   }
+  },
+  "cdse-sentinel-1-grd": {
+   "source": "https://stac.dataspace.copernicus.eu/v1 sentinel-1-grd",
+   "collection": {
+    "type": "Collection",
+    "id": "sentinel-1-grd",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/authentication/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/product/v0.1.0/schema.json",
+     "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/alternate-assets/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/sat/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/sar/v1.3.0/schema.json",
+     "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json"
+    ],
+    "auth:schemes": {
+     "s3": {
+      "type": "s3"
+     },
+     "oidc": {
+      "type": "openIdConnect",
+      "openIdConnectUrl": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/.well-known/openid-configuration"
+     }
+    },
+    "storage:schemes": {
+     "cdse-s3": {
+      "type": "custom-s3",
+      "class": "hot",
+      "title": "Copernicus Data Space Ecosystem S3",
+      "platform": "https://eodata.dataspace.copernicus.eu",
+      "description": "This endpoint provides access to EO data which is stored on the object storage o",
+      "requester_pays": false
+     },
+     "creodias-s3": {
+      "type": "custom-s3",
+      "class": "hot",
+      "title": "CREODIAS S3",
+      "platform": "https://eodata.cloudferro.com",
+      "description": "Comprehensive Earth Observation Data (EODATA) archive offered by CREODIAS as a c",
+      "requester_pays": true
+     }
+    },
+    "summaries": {},
+    "item_assets": {
+     "hh": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "HH: Horizontal transmit, horizontal receive",
+      "nodata": 0,
+      "alternate": {
+       "https": {
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of horizontally polarized signal received horizontally.",
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "sar:polarizations": [
+       "HH"
+      ]
+     },
+     "hv": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "HV: Horizontal transmit, vertical receive",
+      "nodata": 0,
+      "alternate": {
+       "https": {
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of horizontally polarized signal received vertically.",
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "sar:polarizations": [
+       "HV"
+      ]
+     },
+     "vh": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "VH: Vertical transmit, horizontal receive",
+      "nodata": 0,
+      "alternate": {
+       "https": {
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of vertically polarized signal received horizontally.",
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "sar:polarizations": [
+       "VH"
+      ]
+     },
+     "vv": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "VV: Vertical transmit, vertical receive",
+      "nodata": 0,
+      "alternate": {
+       "https": {
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of vertically polarized signal received vertically.",
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "sar:polarizations": [
+       "VV"
+      ]
+     },
+     "Product": {
+      "type": "application/zip",
+      "roles": [
+       "data",
+       "metadata",
+       "archive"
+      ],
+      "title": "Zipped product",
+      "auth:refs": [
+       "oidc"
+      ]
+     },
+     "thumbnail": {
+      "type": "image/png",
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "alternate": {
+       "s3": {
+        "auth:refs": [
+         "s3"
+        ],
+        "storage:refs": [
+         "cdse-s3",
+         "creodias-s3"
+        ],
+        "alternate:name": "S3"
+       }
+      },
+      "proj:shape": [
+       343,
+       343
+      ],
+      "alternate:name": "HTTPS"
+     },
+     "safe_manifest": {
+      "type": "application/xml",
+      "roles": [
+       "metadata"
+      ],
+      "title": "manifest.safe",
+      "alternate": {
+       "https": {
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "alternate:name": "S3"
+     }
+    },
+    "assets": {
+     "thumbnail": {
+      "href": "https://s3.waw3-2.cloudferro.com/swift/v1/stac-png/S1_GRD.jpg",
+      "type": "image/jpeg",
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "Sentinel-1 Ground Range Detected (GRD)",
+      "proj:shape": [
+       360,
+       640
+      ]
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/json",
+      "href": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-1-grd"
+     }
+    ]
+   },
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.1.0",
+    "stac_extensions": [
+     "https://cs-si.github.io/eopf-stac-extension/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/alternate-assets/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/authentication/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/product/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/sar/v1.3.0/schema.json",
+     "https://stac-extensions.github.io/sat/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/timestamps/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/view/v1.1.0/schema.json"
+    ],
+    "id": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG",
+    "collection": "sentinel-1-grd",
+    "geometry": null,
+    "properties": {
+     "datetime": "2026-11-26T20:33:57.278431Z",
+     "auth:schemes": {
+      "s3": {
+       "type": "s3"
+      },
+      "oidc": {
+       "type": "openIdConnect",
+       "openIdConnectUrl": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/.well-known/openid-configuration"
+      }
+     },
+     "end_datetime": "2026-11-26T20:34:23.260126Z",
+     "start_datetime": "2026-11-26T20:33:57.278431Z",
+     "storage:schemes": {
+      "cdse-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "Copernicus Data Space Ecosystem S3",
+       "platform": "https://eodata.dataspace.copernicus.eu",
+       "description": "This endpoint provides access to EO data which is stored on the object storage o",
+       "requester_pays": false
+      },
+      "creodias-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "CREODIAS S3",
+       "platform": "https://eodata.cloudferro.com",
+       "description": "Comprehensive Earth Observation Data (EODATA) archive offered by CREODIAS as a c",
+       "requester_pays": true
+      }
+     }
+    },
+    "assets": {
+     "vh": {
+      "href": "s3://eodata/Sentinel-1/SAR/IW_GRDH_1S-COG/2026/11/26/S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/measurement/s1d-iw-grd-vh-20261126t203357-20261126t203423-005643-00ad42-002-cog.tiff",
+      "roles": [
+       "data"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(689cf20f-9637-443c-bd99-06c791e46e6f)/Nodes(S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE)/Nodes(measurement)/Nodes(s1d-iw-grd-vh-20261126t203357-20261126t203423-005643-00ad42-002-cog.tiff)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 528882757,
+      "proj:shape": [
+       17505,
+       26047
+      ],
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "d5011063cf1dd57e6bda6d6c5d03492b616eeb",
+      "alternate:name": "S3",
+      "file:local_path": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/measurement/s1d-iw-grd-vh-20261126t203357-20261126t203423-005643-00ad42-002-cog.tiff",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "VH: Vertical transmit, horizontal receive",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of vertically polarized signal received horizontally.",
+      "sar:polarizations": [
+       "VH"
+      ]
+     },
+     "vv": {
+      "href": "s3://eodata/Sentinel-1/SAR/IW_GRDH_1S-COG/2026/11/26/S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/measurement/s1d-iw-grd-vv-20261126t203357-20261126t203423-005643-00ad42-001-cog.tiff",
+      "roles": [
+       "data"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(689cf20f-9637-443c-bd99-06c791e46e6f)/Nodes(S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE)/Nodes(measurement)/Nodes(s1d-iw-grd-vv-20261126t203357-20261126t203423-005643-00ad42-001-cog.tiff)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 598797850,
+      "proj:shape": [
+       17505,
+       26047
+      ],
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "d501107772542a37530b5ed26e654c32a24383",
+      "alternate:name": "S3",
+      "file:local_path": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/measurement/s1d-iw-grd-vv-20261126t203357-20261126t203423-005643-00ad42-001-cog.tiff",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "VV: Vertical transmit, vertical receive",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:code": null,
+      "description": "Amplitude of vertically polarized signal received vertically.",
+      "sar:polarizations": [
+       "VV"
+      ]
+     },
+     "Product": {
+      "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(689cf20f-9637-443c-bd99-06c791e46e6f)/$value",
+      "roles": [
+       "data",
+       "metadata",
+       "archive"
+      ],
+      "auth:refs": [
+       "oidc"
+      ],
+      "file:size": 1135024722,
+      "file:checksum": "d50110e43a91f809875dc199e63bbe9293c400",
+      "file:local_path": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE.zip",
+      "type": "application/zip",
+      "title": "Zipped product"
+     },
+     "thumbnail": {
+      "href": "https://datahub.creodias.eu/odata/v1/Assets(6a4e662d-9e99-4255-b084-145129ab1f96)/$value",
+      "alternate": {
+       "s3": {
+        "href": "s3://eodata/Sentinel-1/SAR/IW_GRDH_1S-COG/2026/11/26/S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/preview/thumbnail.png",
+        "auth:refs": [
+         "s3"
+        ],
+        "storage:refs": [
+         "cdse-s3",
+         "creodias-s3"
+        ],
+        "alternate:name": "S3"
+       }
+      },
+      "file:size": 87191,
+      "file:checksum": "d50110b9a1e1768bd1766a375a934a1dd2250a",
+      "file:local_path": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/preview/thumbnail.png",
+      "type": "image/png",
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "Thumbnail",
+      "alternate:name": "HTTPS"
+     },
+     "safe_manifest": {
+      "href": "s3://eodata/Sentinel-1/SAR/IW_GRDH_1S-COG/2026/11/26/S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/manifest.safe",
+      "roles": [
+       "metadata"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(689cf20f-9637-443c-bd99-06c791e46e6f)/Nodes(S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE)/Nodes(manifest.safe)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 25377,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "d501107d8db1dd8b4944db799d394d02516a54",
+      "file:local_path": "S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG.SAFE/manifest.safe",
+      "type": "application/xml",
+      "title": "manifest.safe",
+      "alternate:name": "S3"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/geo+json",
+      "href": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-1-grd/items/S1D_IW_GRDH_1SDV_20261126T203357_20261126T203423_005643_00AD42_F1F7_COG"
+     }
+    ]
+   }
+  },
+  "cdse-sentinel-2": {
+   "source": "https://stac.dataspace.copernicus.eu/v1 sentinel-2-l2a",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.1.0",
+    "stac_extensions": [
+     "https://cs-si.github.io/eopf-stac-extension/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/alternate-assets/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/authentication/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/eo/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+     "https://stac-extensions.github.io/grid/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/product/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/raster/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/sat/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/timestamps/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/view/v1.1.0/schema.json"
+    ],
+    "id": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302",
+    "collection": "sentinel-2-l2a",
+    "geometry": null,
+    "properties": {
+     "datetime": "2026-11-26T20:28:01.025000Z",
+     "auth:schemes": {
+      "s3": {
+       "type": "s3"
+      },
+      "oidc": {
+       "type": "openIdConnect",
+       "openIdConnectUrl": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/.well-known/openid-configuration"
+      }
+     },
+     "end_datetime": "2026-11-26T20:28:01.025000Z",
+     "start_datetime": "2026-11-26T20:28:01.025000Z",
+     "storage:schemes": {
+      "cdse-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "Copernicus Data Space Ecosystem S3",
+       "platform": "https://eodata.dataspace.copernicus.eu",
+       "description": "This endpoint provides access to EO data which is stored on the object storage o",
+       "requester_pays": false
+      },
+      "creodias-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "CREODIAS S3",
+       "platform": "https://eodata.cloudferro.com",
+       "description": "Comprehensive Earth Observation Data (EODATA) archive offered by CREODIAS as a c",
+       "requester_pays": true
+      }
+     }
+    },
+    "assets": {
+     "AOT_10m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R10m/T09VUG_20261126T202801_AOT_10m.jp2",
+      "bands": [
+       {
+        "name": "AOT",
+        "description": "Aerosol optical thickness"
+       }
+      ],
+      "roles": [
+       "data",
+       "gsd:10m"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/Nodes(S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE)/Nodes(GRANULE)/Nodes(L2A_T09VUG_A011624_20261126T202802)/Nodes(IMG_DATA)/Nodes(R10m)/Nodes(T09VUG_20261126T202801_AOT_10m.jp2)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 309977,
+      "proj:bbox": [
+       300000,
+       6590220,
+       409800,
+       6700020
+      ],
+      "proj:code": "EPSG:32609",
+      "raster:scale": 0.001,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "1620801d6e1a3a9cfd3db9f296b0dbe7742d212fcf924032cab4fb1495c639c3bf32",
+      "raster:offset": 0,
+      "proj:transform": [
+       10,
+       0,
+       300000,
+       0,
+       -10,
+       6700020
+      ],
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R10m/T09VUG_20261126T202801_AOT_10m.jp2",
+      "gsd": 10,
+      "type": "image/jp2",
+      "title": "Aerosol optical thickness (AOT) - 10m",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "alternate:name": "S3"
+     },
+     "AOT_20m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R20m/T09VUG_20261126T202801_AOT_20m.jp2",
+      "bands": [
+       {
+        "name": "AOT",
+        "description": "Aerosol optical thickness"
+       }
+      ],
+      "roles": [
+       "data",
+       "gsd:20m"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/Nodes(S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE)/Nodes(GRANULE)/Nodes(L2A_T09VUG_A011624_20261126T202802)/Nodes(IMG_DATA)/Nodes(R20m)/Nodes(T09VUG_20261126T202801_AOT_20m.jp2)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 189773,
+      "proj:bbox": [
+       300000,
+       6590220,
+       409800,
+       6700020
+      ],
+      "proj:code": "EPSG:32609",
+      "raster:scale": 0.001,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "1620fdacc849909e6de63457f34ac0584e44a5e93a5f5652e72151594395d0e82458",
+      "raster:offset": 0,
+      "proj:transform": [
+       20,
+       0,
+       300000,
+       0,
+       -20,
+       6700020
+      ],
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R20m/T09VUG_20261126T202801_AOT_20m.jp2",
+      "gsd": 20,
+      "type": "image/jp2",
+      "title": "Aerosol optical thickness (AOT) - 20m",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:shape": [
+       5490,
+       5490
+      ],
+      "alternate:name": "S3"
+     },
+     "AOT_60m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R60m/T09VUG_20261126T202801_AOT_60m.jp2",
+      "bands": [
+       {
+        "name": "AOT",
+        "description": "Aerosol optical thickness"
+       }
+      ],
+      "roles": [
+       "data",
+       "gsd:60m"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/Nodes(S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE)/Nodes(GRANULE)/Nodes(L2A_T09VUG_A011624_20261126T202802)/Nodes(IMG_DATA)/Nodes(R60m)/Nodes(T09VUG_20261126T202801_AOT_60m.jp2)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 64029,
+      "proj:bbox": [
+       300000,
+       6590220,
+       409800,
+       6700020
+      ],
+      "proj:code": "EPSG:32609",
+      "raster:scale": 0.001,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "16200fd6af3eff12db2982721bbfe0e467624bd1c8cae07888e133c35637c95e740b",
+      "raster:offset": 0,
+      "proj:transform": [
+       60,
+       0,
+       300000,
+       0,
+       -60,
+       6700020
+      ],
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R60m/T09VUG_20261126T202801_AOT_60m.jp2",
+      "gsd": 60,
+      "type": "image/jp2",
+      "title": "Aerosol optical thickness (AOT) - 60m",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:shape": [
+       1830,
+       1830
+      ],
+      "alternate:name": "S3"
+     },
+     "B01_20m": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R20m/T09VUG_20261126T202801_B01_20m.jp2",
+      "bands": [
+       {
+        "name": "B01",
+        "description": "Coastal aerosol (band 1)",
+        "eo:common_name": "coastal",
+        "eo:center_wavelength": 0.4442,
+        "eo:full_width_half_max": 0.0203
+       }
+      ],
+      "roles": [
+       "data",
+       "reflectance",
+       "sampling:upsampled",
+       "gsd:20m"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/Nodes(S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE)/Nodes(GRANULE)/Nodes(L2A_T09VUG_A011624_20261126T202802)/Nodes(IMG_DATA)/Nodes(R20m)/Nodes(T09VUG_20261126T202801_B01_20m.jp2)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 5723783,
+      "proj:bbox": [
+       300000,
+       6590220,
+       409800,
+       6700020
+      ],
+      "proj:code": "EPSG:32609",
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "view:azimuth": 294.093951531248,
+      "file:checksum": "16200d448ae15624ea1f31640c5280f3c258eecf264b7591d37e7099d88e374f6c5e",
+      "proj:transform": [
+       20,
+       0,
+       300000,
+       0,
+       -20,
+       6700020
+      ],
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/GRANULE/L2A_T09VUG_A011624_20261126T202802/IMG_DATA/R20m/T09VUG_20261126T202801_B01_20m.jp2",
+      "view:incidence_angle": 10.0618726117513,
+      "gsd": 20,
+      "type": "image/jp2",
+      "title": "Coastal aerosol (band 1) - 20m",
+      "nodata": 0,
+      "data_type": "uint16",
+      "proj:shape": [
+       5490,
+       5490
+      ],
+      "raster:scale": 0.0001,
+      "raster:offset": -0.1,
+      "alternate:name": "S3"
+     },
+     "Product": {
+      "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/$value",
+      "roles": [
+       "data",
+       "metadata",
+       "archive"
+      ],
+      "auth:refs": [
+       "oidc"
+      ],
+      "file:size": 266693927,
+      "file:checksum": "d50110ef3916bb3a6932dee75f6a2abacef5f0",
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE.zip",
+      "type": "application/zip",
+      "title": "Zipped product"
+     },
+     "thumbnail": {
+      "href": "https://datahub.creodias.eu/odata/v1/Assets(a1ebc533-06ea-4653-a505-ddff086ec75e)/$value",
+      "roles": [
+       "thumbnail",
+       "overview"
+      ],
+      "alternate": {
+       "s3": {
+        "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302-ql.jpg",
+        "auth:refs": [
+         "s3"
+        ],
+        "storage:refs": [
+         "cdse-s3",
+         "creodias-s3"
+        ],
+        "alternate:name": "S3"
+       }
+      },
+      "file:size": 6250,
+      "proj:shape": [
+       343,
+       343
+      ],
+      "file:checksum": "d5011054f48cfddc81e3c66f35216f98d76d89",
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302-ql.jpg",
+      "type": "image/jpeg",
+      "title": "Quicklook",
+      "data_type": "uint8",
+      "proj:code": null,
+      "alternate:name": "HTTPS"
+     },
+     "safe_manifest": {
+      "href": "s3://eodata/Sentinel-2/MSI/L2A/2026/11/26/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/manifest.safe",
+      "roles": [
+       "metadata"
+      ],
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(dc6d4c59-9f8b-4142-ae99-d773d79cc4d5)/Nodes(S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE)/Nodes(manifest.safe)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 69194,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "d50110f477c64fb547471e4a007c853812a46d",
+      "file:local_path": "S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302.SAFE/manifest.safe",
+      "type": "application/xml",
+      "title": "manifest.safe",
+      "alternate:name": "S3"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/geo+json",
+      "href": "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/S2C_MSIL2A_20261126T202801_N0513_R071_T09VUG_20261126T211302"
+     }
+    ]
+   }
+  },
+  "inpe-s2-cube": {
+   "source": "https://data.inpe.br/bdc/stac/v1 S2-16D-2",
+   "collection": {
+    "type": "Collection",
+    "id": "S2-16D-2",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/version/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/item-assets/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/eo/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/datacube/v1.0.0/schema.json"
+    ],
+    "cube:dimensions": {
+     "x": {
+      "type": "spatial",
+      "axis": "x",
+      "extent": [
+       -74.871069,
+       -34.02712700117632
+      ],
+      "reference_system": "+proj=aea +lat_0=-12 +lon_0=-54 +lat_1=-2 +lat_2=-22 +x_0=5000000 +y_0=10000000 +ellps=GRS80 +units=m +no_defs "
+     },
+     "y": {
+      "type": "spatial",
+      "axis": "y",
+      "extent": [
+       -34.67556459214432,
+       5.763264005526926
+      ],
+      "reference_system": "+proj=aea +lat_0=-12 +lon_0=-54 +lat_1=-2 +lat_2=-22 +x_0=5000000 +y_0=10000000 +ellps=GRS80 +units=m +no_defs "
+     },
+     "temporal": {
+      "type": "temporal",
+      "extent": [
+       "2017-01-01T00:00:00.000000Z",
+       "2026-11-16T00:00:00.000000Z"
+      ]
+     },
+     "bands": {
+      "type": "bands",
+      "values": [
+       "CLEAROB",
+       "TOTALOB",
+       "PROVENANCE",
+       "SCL",
+       "B01",
+       "B02",
+       "B04",
+       "B08",
+       "B8A",
+       "B09",
+       "B03",
+       "B11",
+       "B12",
+       "EVI",
+       "NDVI",
+       "NBR",
+       "B05",
+       "B06",
+       "B07"
+      ]
+     }
+    },
+    "summaries": {},
+    "item_assets": {
+     "B01": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band coastal"
+     },
+     "B02": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band blue"
+     },
+     "B03": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band green"
+     },
+     "B04": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "title": "Band red"
+     },
+     "thumbnail": {
+      "type": "image/png",
+      "bands": {
+       "red": "B04",
+       "blue": "B02",
+       "green": "B03"
+      },
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "Thumbnail"
+     }
+    },
+    "assets": {},
+    "links": [
+     {
+      "href": "https://data.inpe.br/bdc/stac/v1/collections/S2-16D-2",
+      "rel": "self",
+      "type": "application/json",
+      "title": "Link to this document"
+     }
+    ]
+   },
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/eo/v1.0.0/schema.json"
+    ],
+    "id": "S2-16D_V2_001014_20261101",
+    "collection": "S2-16D-2",
+    "geometry": null,
+    "properties": {
+     "datetime": "2026-11-01T00:00:00.000000Z",
+     "start_datetime": "2026-11-01T00:00:00.000000Z",
+     "end_datetime": "2026-11-16T00:00:00.000000Z"
+    },
+    "assets": {
+     "B01": {
+      "href": "https://data.inpe.br/bdc/data/s2-16d/v2/001/014/2026/11/01/S2-16D_V2_001014_20261101_B01.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "created": "2026-11-18T17:31:34",
+      "updated": "2026-11-18T17:31:34",
+      "bdc:size": 20302348,
+      "bdc:chunk_size": {
+       "x": 512,
+       "y": 512
+      },
+      "bdc:raster_size": {
+       "x": 10560,
+       "y": 10560
+      },
+      "checksum:multihash": "1220b63573a93f2d241078df964f964651dd7bbcb23f023cb810fda6e0c03e076541",
+      "eo:bands": [
+       {
+        "name": "B01",
+        "common_name": "coastal",
+        "description": "Coastal aerosol (band 1)",
+        "min": 0,
+        "max": 10000,
+        "nodata": 0,
+        "scale": 0.0001,
+        "scale_add": null,
+        "data_type": "uint16",
+        "resolution_x": 10,
+        "resolution_y": 10,
+        "center_wavelength": 0.4427,
+        "full_width_half_max": 0.021
+       }
+      ]
+     },
+     "B02": {
+      "href": "https://data.inpe.br/bdc/data/s2-16d/v2/001/014/2026/11/01/S2-16D_V2_001014_20261101_B02.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "created": "2026-11-18T17:31:34",
+      "updated": "2026-11-18T17:31:34",
+      "bdc:size": 38435890,
+      "bdc:chunk_size": {
+       "x": 512,
+       "y": 512
+      },
+      "bdc:raster_size": {
+       "x": 10560,
+       "y": 10560
+      },
+      "checksum:multihash": "122015a75234218b8147876c284fe57b35780c329ee8cf38853c3b37730c9506020e",
+      "eo:bands": [
+       {
+        "name": "B02",
+        "common_name": "blue",
+        "description": "Blue (band 2)",
+        "min": 0,
+        "max": 10000,
+        "nodata": 0,
+        "scale": 0.0001,
+        "scale_add": null,
+        "data_type": "uint16",
+        "resolution_x": 10,
+        "resolution_y": 10,
+        "center_wavelength": 0.4924,
+        "full_width_half_max": 0.066
+       }
+      ]
+     },
+     "B03": {
+      "href": "https://data.inpe.br/bdc/data/s2-16d/v2/001/014/2026/11/01/S2-16D_V2_001014_20261101_B03.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "created": "2026-11-18T17:31:34",
+      "updated": "2026-11-18T17:31:34",
+      "bdc:size": 43661577,
+      "bdc:chunk_size": {
+       "x": 512,
+       "y": 512
+      },
+      "bdc:raster_size": {
+       "x": 10560,
+       "y": 10560
+      },
+      "checksum:multihash": "1220ec61ef763acaaf8c48c2339f768f5476676cca58aa8e2993d71a60fb966abedf",
+      "eo:bands": [
+       {
+        "name": "B03",
+        "common_name": "green",
+        "description": "Green (band 3)",
+        "min": 0,
+        "max": 10000,
+        "nodata": 0,
+        "scale": 0.0001,
+        "scale_add": null,
+        "data_type": "uint16",
+        "resolution_x": 10,
+        "resolution_y": 10,
+        "center_wavelength": 0.5598,
+        "full_width_half_max": 0.036
+       }
+      ]
+     },
+     "B04": {
+      "href": "https://data.inpe.br/bdc/data/s2-16d/v2/001/014/2026/11/01/S2-16D_V2_001014_20261101_B04.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+       "data"
+      ],
+      "created": "2026-11-18T17:31:34",
+      "updated": "2026-11-18T17:31:34",
+      "bdc:size": 39643486,
+      "bdc:chunk_size": {
+       "x": 512,
+       "y": 512
+      },
+      "bdc:raster_size": {
+       "x": 10560,
+       "y": 10560
+      },
+      "checksum:multihash": "122026a2ccda7e3c61a79a3bfa4be6f7753ccebcea1d4ce3da302dc783ee6deb14e4",
+      "eo:bands": [
+       {
+        "name": "B04",
+        "common_name": "red",
+        "description": "Red (band 4)",
+        "min": 0,
+        "max": 10000,
+        "nodata": 0,
+        "scale": 0.0001,
+        "scale_add": null,
+        "data_type": "uint16",
+        "resolution_x": 10,
+        "resolution_y": 10,
+        "center_wavelength": 0.6646,
+        "full_width_half_max": 0.031
+       }
+      ]
+     },
+     "thumbnail": {
+      "href": "https://data.inpe.br/bdc/data/s2-16d/v2/001/014/2026/11/01/S2-16D_V2_001014_20261101.png",
+      "type": "image/png",
+      "roles": [
+       "thumbnail"
+      ],
+      "created": "2026-11-18T17:31:31",
+      "updated": "2026-11-18T17:31:31",
+      "bdc:size": 194783,
+      "checksum:multihash": "1220e5e7cc02c3307379b2648f11ba42b0d302929cc9dce0e0399a6163be406a3bdd"
+     }
+    },
+    "links": [
+     {
+      "href": "https://data.inpe.br/bdc/stac/v1/collections/S2-16D-2/items/S2-16D_V2_001014_20261101",
+      "rel": "self"
+     }
+    ]
+   }
+  },
+  "earth-search-sentinel-2": {
+   "source": "https://earth-search.aws.element84.com/v1 sentinel-2-c1-l2a",
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.0.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+     "https://stac-extensions.github.io/grid/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/mgrs/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/projection/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/raster/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/sentinel-2/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/storage/v1.0.0/schema.json",
+     "https://stac-extensions.github.io/view/v1.0.0/schema.json"
+    ],
+    "id": "S2C_T08ULG_20261126T202802_L2A",
+    "collection": "sentinel-2-c1-l2a",
+    "geometry": null,
+    "properties": {
+     "proj:epsg": 32608,
+     "proj:centroid": {
+      "lat": 55.87494,
+      "lon": -136.73066
+     },
+     "datetime": "2026-11-26T20:29:27.683000Z",
+     "storage:platform": "AWS",
+     "storage:region": "us-west-2",
+     "storage:requester_pays": false
+    },
+    "assets": {
+     "red": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/B04.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Red - 10m",
+      "eo:bands": [
+       {
+        "name": "B04",
+        "common_name": "red",
+        "center_wavelength": 0.665,
+        "full_width_half_max": 0.038
+       }
+      ],
+      "gsd": 10,
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       300000,
+       0,
+       -10,
+       6200040
+      ],
+      "raster:bands": [
+       {
+        "nodata": 0,
+        "data_type": "uint16",
+        "spatial_resolution": 10,
+        "scale": 0.0001,
+        "offset": -0.1
+       }
+      ],
+      "file:checksum": "122001a6e278072cea0f574c844f33c06beb0fe122842df1dfe363408160be2b1b96",
+      "file:size": 9492171,
+      "roles": [
+       "data",
+       "reflectance"
+      ]
+     },
+     "green": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/B03.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Green - 10m",
+      "eo:bands": [
+       {
+        "name": "B03",
+        "common_name": "green",
+        "center_wavelength": 0.56,
+        "full_width_half_max": 0.045
+       }
+      ],
+      "gsd": 10,
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       300000,
+       0,
+       -10,
+       6200040
+      ],
+      "raster:bands": [
+       {
+        "nodata": 0,
+        "data_type": "uint16",
+        "spatial_resolution": 10,
+        "scale": 0.0001,
+        "offset": -0.1
+       }
+      ],
+      "file:checksum": "1220aa67b5a08a546c33101641feef7c4eca9f875e96bfc492d9c65ec93c07cef399",
+      "file:size": 9548584,
+      "roles": [
+       "data",
+       "reflectance"
+      ]
+     },
+     "blue": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/B02.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "Blue - 10m",
+      "eo:bands": [
+       {
+        "name": "B02",
+        "common_name": "blue",
+        "center_wavelength": 0.49,
+        "full_width_half_max": 0.098
+       }
+      ],
+      "gsd": 10,
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       300000,
+       0,
+       -10,
+       6200040
+      ],
+      "raster:bands": [
+       {
+        "nodata": 0,
+        "data_type": "uint16",
+        "spatial_resolution": 10,
+        "scale": 0.0001,
+        "offset": -0.1
+       }
+      ],
+      "file:checksum": "1220e7c3b416e399ff40076c6aa917a1a83c3f2dca127575b7e54a387be5b89462b1",
+      "file:size": 9509235,
+      "roles": [
+       "data",
+       "reflectance"
+      ]
+     },
+     "visual": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/TCI.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "title": "True color image",
+      "eo:bands": [
+       {
+        "name": "B04",
+        "common_name": "red",
+        "center_wavelength": 0.665,
+        "full_width_half_max": 0.038
+       },
+       {
+        "name": "B03",
+        "common_name": "green",
+        "center_wavelength": 0.56,
+        "full_width_half_max": 0.045
+       },
+       {
+        "name": "B02",
+        "common_name": "blue",
+        "center_wavelength": 0.49,
+        "full_width_half_max": 0.098
+       }
+      ],
+      "raster:bands": [
+       {
+        "nodata": 0,
+        "data_type": "uint8",
+        "spatial_resolution": 10
+       },
+       {
+        "nodata": 0,
+        "data_type": "uint8",
+        "spatial_resolution": 10
+       },
+       {
+        "nodata": 0,
+        "data_type": "uint8",
+        "spatial_resolution": 10
+       }
+      ],
+      "gsd": 10,
+      "proj:shape": [
+       10980,
+       10980
+      ],
+      "proj:transform": [
+       10,
+       0,
+       300000,
+       0,
+       -10,
+       6200040
+      ],
+      "file:checksum": "12202cd04a6eb5851dab8de81aa685cf52254476d0f063605bf35b17fdaf9989ac0b",
+      "file:size": 3618853,
+      "roles": [
+       "visual"
+      ]
+     },
+     "granule_metadata": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/metadata.xml",
+      "type": "application/xml",
+      "file:checksum": "12202abc03a93c25808f41433b3c7186a521ab638bf877e726284f8c2b2dcbf4edd9",
+      "file:size": 259336,
+      "roles": [
+       "metadata"
+      ]
+     },
+     "tileinfo_metadata": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/tileInfo.json",
+      "type": "application/json",
+      "file:checksum": "12204affd159a6ce833a5547dfd6baca9bc57f24497e48671b9cc039324b9dbcd19a",
+      "file:size": 1536,
+      "roles": [
+       "metadata"
+      ]
+     },
+     "thumbnail": {
+      "href": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/8/U/LG/2026/11/S2C_T08ULG_20261126T202802_L2A/L2A_PVI.jpg",
+      "type": "image/jpeg",
+      "title": "Thumbnail of preview image",
+      "file:checksum": "122050d05a7a71ec5d6eeea622174cb66f5071b7478639e21114b6f1b3ccdd26ee94",
+      "file:size": 3938,
+      "roles": [
+       "thumbnail"
+      ]
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/geo+json",
+      "href": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T08ULG_20261126T202802_L2A"
+     }
+    ]
+   }
+  }
+ }
+}

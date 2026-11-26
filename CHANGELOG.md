@@ -2,6 +2,26 @@
 
 ## 0.1.0 (unreleased)
 
+### Asset descriptions for any format (2026-11-26)
+
+- `describeAsset(holder, key)` and `describeAssets(holder)`, for the assets of an item or of a collection: plain
+  JSON with the media type, a `kind` (`raster`, `datacube`, `vector`, `point-cloud`, `3d`, `archive`, `item-index`,
+  `image`, `document`, `unknown`), whether a browser can reach it (with a reason code and the signer's id), the
+  size (`file:size`), what an archive holds, the coordinate reference and the contents. Nothing is requested.
+- `assetCrs(asset, {item, collection, key})`: `proj:code`, `proj:epsg`, `proj:wkt2` and `proj:projjson`, each from
+  the asset, else the item, else the collection (its `item_assets` entry, then a summary with one value), with the
+  `source` of the statement and `noCode` when the catalog says there is none. Read whether or not the extension is
+  declared (swisstopo uses the fields without declaring it).
+- Contents from the Datacube (`cube:dimensions`, `cube:variables`), Table (`table:columns`) and Point Cloud
+  (`pc:*`) extensions, and bands for rasters. Item and collection statements are inherited only by assets of that
+  kind of data.
+- Archives: `application/x.shapefile+zip` holds `application/vnd.shp`; `scene.tif.zip` holds `image/tiff`; a plain
+  zip says nothing.
+- `probeAssetSize(description)`: one HEAD request for the size the catalog does not give, without credentials.
+- `ResolvedAsset.reasonCode`: the reason an asset cannot be read, as a code with its values.
+- Tested on real items and collections of five servers (`test/fixtures/describe.json`, recorded by
+  `spikes/record-describe-fixtures.spike.ts`).
+
 ### The test servers, recorded and replayed (2026-11-26)
 
 - `test/servers.test.ts` replays one scenario (connect, list collections, describe one, a filtered search of two

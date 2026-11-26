@@ -48,6 +48,34 @@ const found = await client.select({
   (`crawl.linkBbox` gives extents the catalog does not declare).
 - **Pick** chooses the best items: covering the area, the least cloudy, one per period for a time series.
 
+## Describing assets
+
+`describeAsset(item, key)` and `describeAssets(item)` say, as plain JSON, what an asset is and what a reader needs
+to open it. They work for any format and for the assets of a collection too, and request nothing:
+
+```ts
+import {describeAssets, probeAssetSize} from "stac-finder";
+
+for (const a of describeAssets(item, {collection})) {
+    a.kind;        // "raster" | "datacube" | "vector" | "point-cloud" | "3d" | "archive" | "item-index" | "image" | "document" | "unknown"
+    a.mediaType;   // canonically spelled; mediaTypeInferred when it comes from the file extension
+    a.access;      // {readable: "yes" | "signed" | "needs-auth" | "no", reason?: {code, params}, signer?: "planetary-computer"}
+    a.size;        // {bytes, source: "file:size"} when the catalog gives it; probeAssetSize(a) asks the server
+    a.archive;     // {format: "zip", holds: "application/vnd.shp"} for application/x.shapefile+zip
+    a.crs;         // {code: "EPSG:2056", source: "asset"} | {wkt2, source: "item"} | {noCode: true, ...} | {source: "none"}
+    a.content;     // raster bands, datacube dimensions and variables, table columns, point cloud schema
+}
+```
+
+- **Kind** is for choosing a reader, not a name for people: which formats to call "COG" or "GeoPackage" is the
+  application's choice.
+- **Coordinate reference:** what the catalog states and where (asset, then item, then collection), read whether or
+  not the Projection extension is declared. `source: "none"` means the reference is only in the file. Whether a map
+  library knows a code or can parse the WKT is for the reader to say.
+- **Contents** come from the Datacube, Table and Point Cloud extensions, and from the band fields for rasters. What
+  an item or a collection states is inherited by the assets that hold that kind of data, not by thumbnails,
+  documents or item indexes.
+
 ## Errors and problems
 
 Every error the library throws is a `StacFinderError` (`StacError` for requests and selections), and `check` and
@@ -78,6 +106,9 @@ try {
 | `selection.invalid` | `collection` | The selection has errors: see `problems`. |
 | `select.no-item` | `collection`, `found`, `skipped`, `scanned`, `truncated` | No item is left after picking: see `problems`. |
 | `stac.error` | | Any other error of the library. |
+
+`AssetDescription.access.reason` uses `access.requester-pays`, `access.no-http-url` (`scheme`),
+`access.mixed-content` and `access.authentication-required` (`refs`).
 
 Problem codes:
 
