@@ -1,7 +1,9 @@
 // Records trimmed real items and collections for test/describe.test.ts (test/fixtures/describe.json): one case per
 // way a catalog describes an asset (coordinate reference, size, archive, datacube, table, point cloud, access).
 // Run: npx vitest run --config spikes/vitest.config.ts spikes/record-describe-fixtures.spike.ts
-import {writeFileSync} from "node:fs";
+// Recording again reads the newest item of each collection, so values in the tests change: to add a case, name it,
+// and the others are kept as they are: CASE=cdse-clms-wms npx vitest run --config ... (several: comma separated).
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {it} from "vitest";
 import {StacClient, type StacCollectionJson, type StacItemJson} from "../src/index.js";
 
@@ -20,7 +22,9 @@ const CASES: { name: string; url: string; collection: string; what: "item" | "co
     {name: "cdse-sentinel-2", url: CDSE, collection: "sentinel-2-l2a", what: "item"},
     {name: "inpe-s2-cube", url: INPE, collection: "S2-16D-2", what: "both"},
     {name: "earth-search-sentinel-2", url: ES, collection: "sentinel-2-c1-l2a", what: "item"},
+    {name: "cdse-clms-wms", url: CDSE, collection: "clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01", what: "both"},
 ];
+const SERVICE = /^(wms|wmts|xyz|tilejson|pmtiles|3d-tiles)$/;
 const KEEP = /^(proj:|cube:|table:|pc:|storage:|auth:|file:|datetime$|start_datetime$|end_datetime$)/;
 const short = (v: unknown): unknown => (Array.isArray(v) ? v.slice(0, 40).map(short) : v && typeof v === "object"
     ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "description" && typeof x === "string" ? x.slice(0, 80) : short(x)])) : v);
@@ -36,9 +40,11 @@ function fewAssets(assets: Record<string, { type?: string }> | undefined, max = 
 const fields = (o: Record<string, unknown> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => KEEP.test(k)).map(([k, v]) => [k, short(v)]));
 
 it("records describe fixtures", async () => {
-    const out: Record<string, { source: string; item?: unknown; collection?: unknown }> = {};
+    const file = new URL("../test/fixtures/describe.json", import.meta.url);
+    const only = process.env.CASE?.split(",");
+    const out: Record<string, { source: string; item?: unknown; collection?: unknown }> = only && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).cases : {};
     const clients = new Map<string, StacClient>();
-    for (const c of CASES) {
+    for (const c of CASES.filter((x) => !only || only.includes(x.name))) {
         try {
             if (!clients.has(c.url)) clients.set(c.url, await StacClient.connect(c.url));
             const client = clients.get(c.url)!;
@@ -47,14 +53,15 @@ it("records describe fixtures", async () => {
                 const doc = (await client.describeCollection(c.collection)).raw as StacCollectionJson & { assets?: Record<string, { type?: string }> };
                 entry.collection = {type: "Collection", id: doc.id, stac_extensions: doc.stac_extensions, ...fields(doc as Record<string, unknown>),
                     summaries: fields(doc.summaries), item_assets: fewAssets(doc.item_assets as Record<string, { type?: string }>), assets: fewAssets(doc.assets),
-                    links: (doc.links ?? []).filter((l) => l.rel === "self")};
+                    links: (doc.links ?? []).filter((l) => l.rel === "self" || SERVICE.test(l.rel))};
             }
             if (c.what !== "collection") {
                 const item = await client.sampleItem(c.collection) as StacItemJson | null;
                 if (item) {
                     entry.item = {type: "Feature", stac_version: item.stac_version, stac_extensions: item.stac_extensions, id: item.id, collection: item.collection,
                         geometry: null, properties: fields(item.properties), assets: fewAssets(item.assets),
-                        links: (item.links ?? []).filter((l) => l.rel === "self" || /planetarycomputer/.test(l.href)).slice(0, 2)};
+                        links: [...(item.links ?? []).filter((l) => l.rel === "self" || /planetarycomputer/.test(l.href)).slice(0, 2),
+                            ...(item.links ?? []).filter((l) => SERVICE.test(l.rel))]};
                 }
             }
             out[c.name] = entry;
@@ -63,7 +70,7 @@ it("records describe fixtures", async () => {
             console.log(`${c.name}: FAILED ${(e as Error).message.slice(0, 120)}`);
         }
     }
-    writeFileSync(new URL("../test/fixtures/describe.json", import.meta.url), JSON.stringify({
-        description: `Real items and collections (trimmed) for describeAsset. Recorded by spikes/record-describe-fixtures.spike.ts on ${new Date().toISOString().slice(0, 10)}.`,
+    writeFileSync(file, JSON.stringify({
+        description: "Real items and collections (trimmed) for describeAsset and serviceLinks. Recorded by spikes/record-describe-fixtures.spike.ts (2026-11-26; cases added later keep the others).",
         cases: out}, null, 1));
 });

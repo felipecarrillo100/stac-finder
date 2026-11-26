@@ -12,6 +12,7 @@ import type {Cql2Json, WhereComparison} from "./cql2.js";
 import {bboxOf, bboxesIntersect, coverageOf} from "./geometry.js";
 import type {Bbox, GeoJsonArea, StacCollectionJson, StacItemJson} from "./json.js";
 import {normaliseDatetime, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import {serviceLinks, type ServiceKind} from "./services.js";
 import {bestPerPeriod, coverArea, defaultScore, groupItems, itemsCovering, periodOf, solarLongitude, type Period} from "./select.js";
 import type {StacProgress} from "./client.js";
 
@@ -53,6 +54,11 @@ export interface CollectionSummary {
     mediaTypes: string[];
     /** Where `mediaTypes` comes from: the collection's `item_assets`, or nowhere. */
     mediaTypeSource: "item_assets" | "none";
+    /**
+     * The kinds of map service the collection itself points to (its links and assets, see {@link serviceLinks}),
+     * each once; empty when it has none. Its items may point to services of their own.
+     */
+    services: ServiceKind[];
 }
 
 /** A collection in detail, see {@link StacClient.collection}: the summary plus queryables, assets and the JSON.
@@ -400,6 +406,7 @@ export function summarise(d: CollectionDescription): CollectionSummary {
         keywords: d.keywords, description: d.description,
         mediaTypes: [...new Set(d.assets.map((a) => a.mediaType).filter((t): t is string => t !== null))],
         mediaTypeSource: d.assets.length ? "item_assets" : "none",
+        services: [...new Set(serviceLinks(d.raw).map((s) => s.kind))],
     };
 }
 

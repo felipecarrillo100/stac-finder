@@ -76,6 +76,24 @@ for (const a of describeAssets(item, {collection})) {
   an item or a collection states is inherited by the assets that hold that kind of data, not by thumbnails,
   documents or item indexes.
 
+## Map services
+
+`serviceLinks(holder)` lists the map services a catalog, a collection or an item points to: the links of the Web
+Map Links extension (`wms`, `wmts`, `xyz`, `tilejson`, `pmtiles`, `3d-tiles`) and the assets that are services
+(a TileJSON asset, a tile template). Each is plain JSON with what a map library needs:
+
+```ts
+import {serviceLinks} from "stac-finder";
+
+for (const s of serviceLinks(collection)) {
+    // {kind: "wms", href, layers: ["CLMS_UA_LCU_S2021_V025ha"], transparent: true, mediaType: "image/png", from: "link"}
+    // {kind: "tilejson", href, from: "asset", key: "tilejson"}
+}
+```
+
+`CollectionSummary.services` gives the kinds a collection points to, for a list that shows or filters them. A
+picture whose URL happens to be a WMS request (a thumbnail) is not a service.
+
 ## Errors and problems
 
 Every error the library throws is a `StacFinderError` (`StacError` for requests and selections), and `check` and

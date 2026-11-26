@@ -1,5 +1,5 @@
 {
- "description": "Real items and collections (trimmed) for describeAsset. Recorded by spikes/record-describe-fixtures.spike.ts on 2026-11-26.",
+ "description": "Real items and collections (trimmed) for describeAsset and serviceLinks. Recorded by spikes/record-describe-fixtures.spike.ts (2026-11-26; cases added later keep the others).",
  "cases": {
   "pc-chesapeake": {
    "source": "https://planetarycomputer.microsoft.com/api/stac/v1 chesapeake-lc-13",
@@ -3320,6 +3320,323 @@
       "rel": "self",
       "type": "application/geo+json",
       "href": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T08ULG_20261126T202802_L2A"
+     }
+    ]
+   }
+  },
+  "cdse-clms-wms": {
+   "source": "https://stac.dataspace.copernicus.eu/v1 clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01",
+   "collection": {
+    "type": "Collection",
+    "id": "clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/authentication/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+     "https://stac-extensions.github.io/processing/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/region/v0.1.0/schema.json",
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/timestamps/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/web-map-links/v1.2.0/schema.json"
+    ],
+    "auth:schemes": {
+     "s3": {
+      "type": "s3"
+     },
+     "oidc": {
+      "type": "openIdConnect",
+      "openIdConnectUrl": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/.well-known/openid-configuration"
+     }
+    },
+    "storage:schemes": {
+     "cdse-s3": {
+      "type": "custom-s3",
+      "class": "hot",
+      "title": "Copernicus Data Space Ecosystem S3",
+      "platform": "https://eodata.dataspace.copernicus.eu",
+      "description": "This endpoint provides access to EO data which is stored on the object storage.",
+      "requester_pays": false
+     },
+     "creodias-s3": {
+      "type": "custom-s3",
+      "class": "hot",
+      "title": "CREODIAS S3",
+      "platform": "https://eodata.cloudferro.com",
+      "description": "Comprehensive Earth Observation Data (EODATA) archive offered by CREODIAS.",
+      "requester_pays": true
+     }
+    },
+    "summaries": {
+     "proj:code": [
+      "EPSG:3035"
+     ]
+    },
+    "item_assets": {},
+    "assets": {
+     "thumbnail": {
+      "href": "https://s3.waw3-2.cloudferro.com/swift/v1/stac-png/clms_ua_lc.jpg",
+      "type": "image/jpeg",
+      "roles": [
+       "thumbnail"
+      ],
+      "title": "CLMS Urban Atlas Land Cover and Land Use (0.25ha MMU) - Europe",
+      "proj:code": null,
+      "proj:shape": [
+       360,
+       640
+      ]
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/json",
+      "href": "https://stac.dataspace.copernicus.eu/v1/collections/clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01"
+     },
+     {
+      "rel": "wms",
+      "href": "https://mapserver.dataspace.copernicus.eu/ogc",
+      "type": "image/png",
+      "title": "WMS - Land Cover Land Use 2021",
+      "wms:layers": [
+       "CLMS_UA_LCU_S2021_V025ha"
+      ],
+      "wms:transparent": true
+     },
+     {
+      "rel": "wms",
+      "href": "https://mapserver.dataspace.copernicus.eu/ogc",
+      "type": "image/png",
+      "title": "WMS - Land Cover Land Use 2018",
+      "wms:layers": [
+       "CLMS_UA_LCU_S2018_V025ha"
+      ],
+      "wms:transparent": true
+     }
+    ]
+   },
+   "item": {
+    "type": "Feature",
+    "stac_version": "1.1.0",
+    "stac_extensions": [
+     "https://stac-extensions.github.io/alternate-assets/v1.2.0/schema.json",
+     "https://stac-extensions.github.io/authentication/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/storage/v2.0.0/schema.json",
+     "https://stac-extensions.github.io/timestamps/v1.1.0/schema.json",
+     "https://stac-extensions.github.io/web-map-links/v1.2.0/schema.json"
+    ],
+    "id": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831",
+    "collection": "clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01",
+    "geometry": null,
+    "properties": {
+     "datetime": "2021-01-01T00:00:00Z",
+     "proj:code": "EPSG:3035",
+     "auth:schemes": {
+      "s3": {
+       "type": "s3"
+      }
+     },
+     "end_datetime": "2021-12-31T23:59:59.999999Z",
+     "start_datetime": "2021-01-01T00:00:00Z",
+     "storage:schemes": {
+      "cdse-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "Copernicus Data Space Ecosystem S3",
+       "platform": "https://eodata.dataspace.copernicus.eu",
+       "description": "This endpoint provides access to EO data which is stored on the object storage.",
+       "requester_pays": false
+      },
+      "creodias-s3": {
+       "type": "custom-s3",
+       "class": "hot",
+       "title": "CREODIAS S3",
+       "platform": "https://eodata.cloudferro.com",
+       "description": "Comprehensive Earth Observation Data (EODATA) archive offered by CREODIAS.",
+       "requester_pays": true
+      }
+     }
+    },
+    "assets": {
+     "data": {
+      "href": "s3://eodata/CLMS/land_cover_use_in_priority_areas/urban_atlas/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1/2021/01/01/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.fgb",
+      "type": "application/flatgeobuf",
+      "roles": [
+       "data"
+      ],
+      "title": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.fgb",
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.fgb)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 29537976,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "122058fe315d31c64b679b1d097f2d5bf923d4660d38c45e18804949481c548d95c7",
+      "alternate:name": "S3",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.fgb"
+     },
+     "Product": {
+      "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/$value",
+      "type": "application/zip",
+      "roles": [
+       "data",
+       "metadata",
+       "archive"
+      ],
+      "title": "Zipped product",
+      "auth:refs": [
+       "oidc"
+      ],
+      "file:size": 29716199,
+      "file:checksum": "d501108fd7d3a9ba4dcf6eed27de3a0ae7745b",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.zip"
+     },
+     "metadata": {
+      "href": "s3://eodata/CLMS/land_cover_use_in_priority_areas/urban_atlas/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1/2021/01/01/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.xml",
+      "type": "application/xml",
+      "roles": [
+       "metadata"
+      ],
+      "title": "Metadata",
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.xml)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 13153,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "12207e2a2589c89d7400dffd2ae61cc83b893c29186e69a751ffe5b0737dba01bf33",
+      "alternate:name": "S3",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831.xml"
+     },
+     "style-qml": {
+      "href": "s3://eodata/CLMS/land_cover_use_in_priority_areas/urban_atlas/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1/2021/01/01/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.qml",
+      "type": "application/x-qgis-style",
+      "roles": [
+       "style"
+      ],
+      "title": "QGIS Style",
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831)/Nodes(legend)/Nodes(clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.qml)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 85013,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "12208513acbb1b7bfc6b64a394fcc6110dda005c72ec8fba670059dd876cf3087c7c",
+      "alternate:name": "S3",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.qml"
+     },
+     "style-sld": {
+      "href": "s3://eodata/CLMS/land_cover_use_in_priority_areas/urban_atlas/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1/2021/01/01/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.sld",
+      "type": "application/vnd.ogc.sld+xml",
+      "roles": [
+       "style"
+      ],
+      "title": "SLD Style",
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831)/Nodes(legend)/Nodes(clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.sld)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 21206,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "1220c2bef417beb4984ef0c238a659df451961821b8e57f8ca35a592c33b133cc79f",
+      "alternate:name": "S3",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.sld"
+     },
+     "style-lyrx": {
+      "href": "s3://eodata/CLMS/land_cover_use_in_priority_areas/urban_atlas/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1/2021/01/01/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.lyrx",
+      "type": "application/json",
+      "roles": [
+       "style"
+      ],
+      "title": "ArcGIS Pro Style",
+      "alternate": {
+       "https": {
+        "href": "https://download.dataspace.copernicus.eu/odata/v1/Products(848accf9-645e-4b77-86f4-1fa47c895771)/Nodes(CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831)/Nodes(legend)/Nodes(clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.lyrx)/$value",
+        "auth:refs": [
+         "oidc"
+        ],
+        "storage:refs": [],
+        "alternate:name": "HTTPS"
+       }
+      },
+      "auth:refs": [
+       "s3"
+      ],
+      "file:size": 57023,
+      "storage:refs": [
+       "cdse-s3",
+       "creodias-s3"
+      ],
+      "file:checksum": "122004ad77c3bff77e432dc9b9e35ad7d370117a71ee8395021980197702567ca10d",
+      "alternate:name": "S3",
+      "file:local_path": "CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831/legend/clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1_2021.lyrx"
+     }
+    },
+    "links": [
+     {
+      "rel": "self",
+      "type": "application/geo+json",
+      "href": "https://stac.dataspace.copernicus.eu/v1/collections/clms_urban-atlas_land-cover-use_europe_V025ha_vector_static_v01/items/CLMS_UA_LCU_S2021_V025ha_XK003L1_MITROVICE_03035_V01_R02_20260831"
+     },
+     {
+      "rel": "wms",
+      "href": "https://mapserver.dataspace.copernicus.eu/ogc?SERVICE=WMS",
+      "type": "image/png",
+      "title": "WMS",
+      "wms:layers": [
+       "CLMS_UA_LCU_S2021_V025ha"
+      ],
+      "wms:transparent": true
      }
     ]
    }

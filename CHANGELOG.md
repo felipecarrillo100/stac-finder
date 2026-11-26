@@ -2,6 +2,18 @@
 
 ## 0.1.0 (unreleased)
 
+### Map services (2026-11-27)
+
+- `serviceLinks(holder)`: the map services of a catalog, collection or item, as plain JSON: the links of the Web
+  Map Links extension (`wms`, `wmts`, `xyz`, `tilejson`, `pmtiles`, `3d-tiles`) with their fields (`wms:layers`,
+  `wms:styles`, `wms:transparent`, `wms:dimensions`, `wmts:layer`, `wmts:dimensions`, `pmtiles:layers`,
+  `href:servers`), and the assets that are services. Read whether or not the extension is declared.
+- `assetServiceKind(key, asset)`: a TileJSON asset (role `tiles`, as Planetary Computer's), a tile template, a
+  PMTiles archive, a 3D Tiles tileset, WMS or WMTS capabilities. `describeAsset` gives such assets the kind
+  `"service"`. A thumbnail whose URL is a WMS request is a picture.
+- `CollectionSummary.services`: the kinds of service a collection points to.
+- `spikes/catalog-contents.spike.ts` now counts with `describeAssets` and `serviceLinks`.
+
 ### Asset descriptions for any format (2026-11-26)
 
 - `describeAsset(holder, key)` and `describeAssets(holder)`, for the assets of an item or of a collection: plain

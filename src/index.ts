@@ -35,6 +35,8 @@ export type {BandDescriptor} from "./bands.js";
 export {bboxesIntersect, bboxOf, coverageOf, footprintOf, intersectsArea, isGlobalBbox} from "./geometry.js";
 export {assetCrs, describeAsset, describeAssets, probeAssetSize} from "./describe.js";
 export type {AssetContent, AssetCrs, AssetDescription, AssetKind, CubeDimension, CubeVariable, TableColumn} from "./describe.js";
+export {assetServiceKind, serviceLinks} from "./services.js";
+export type {ServiceDescription, ServiceKind} from "./services.js";
 export {identifyStacDocument} from "./identify.js";
 export type {IdentifiedStac} from "./identify.js";
 export {StacFinderError} from "./errors.js";

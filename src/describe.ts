@@ -7,6 +7,7 @@
 import {resolveAsset, DEFAULT_SIGNERS, type AssetSigner} from "./assets.js";
 import {assetBands, assetMediaType, EXTENSION_TYPES, type BandDescriptor} from "./bands.js";
 import type {StacAssetJson, StacCollectionJson, StacItemJson} from "./json.js";
+import {assetServiceKind} from "./services.js";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : undefined);
@@ -21,6 +22,8 @@ const number = (v: unknown): number | undefined => (typeof v === "number" && Num
  * - `"point-cloud"`: LAS, LAZ, COPC, EPT.
  * - `"3d"`: meshes and 3D models (3D Tiles, glTF, I3S, CityJSON).
  * - `"archive"`: a zip, tar or gzip file; {@link AssetDescription.archive} says what it holds when the catalog tells.
+ * - `"service"`: not a file but a map service (TileJSON, a tile template, PMTiles, 3D Tiles): {@link serviceLinks}
+ *   describes it.
  * - `"item-index"`: the collection's own items as a file (stac-geoparquet), not data.
  * - `"image"`: a picture for people (thumbnail, overview, preview).
  * - `"document"`: metadata and documents (JSON, XML, text, PDF, CSV, HTML).
@@ -28,7 +31,7 @@ const number = (v: unknown): number | undefined => (typeof v === "number" && Num
  *
  * @category Assets and bands
  */
-export type AssetKind = "raster" | "datacube" | "vector" | "point-cloud" | "3d" | "archive" | "item-index" | "image" | "document" | "unknown";
+export type AssetKind = "raster" | "datacube" | "vector" | "point-cloud" | "3d" | "archive" | "service" | "item-index" | "image" | "document" | "unknown";
 
 /**
  * The coordinate reference of an asset, as the catalog states it (the Projection extension), and where.
@@ -254,8 +257,9 @@ function archiveOf(mediaType: string | null, href: string): AssetDescription["ar
 
 const IMAGE_ROLES = new Set(["thumbnail", "overview", "visual", "preview"]);
 
-function kindOf(key: string, mediaType: string | null, roles: string[]): AssetKind {
+function kindOf(key: string, asset: Partial<StacAssetJson>, mediaType: string | null, roles: string[]): AssetKind {
     if (roles.includes("stac-items") || roles.includes("collection-mirror")) return "item-index";
+    if (assetServiceKind(key, asset)) return "service";
     if (!mediaType) return "unknown";
     const t = mediaType.split(";")[0];
     if (/\+zip$|^application\/(zip|x-zip-compressed|x-tar|x-gtar|gzip|x-gzip)$/.test(t)) return "archive";
@@ -413,7 +417,7 @@ export function describeAsset(holder: StacItemJson | StacCollectionJson, key: st
     const resolved = resolveAsset(item ?? {type: "Feature", id: holder.id, geometry: null, properties: {}, assets: holder.assets as Record<string, StacAssetJson>,
         links: holder.links}, key, options.signers ?? DEFAULT_SIGNERS);
     const signer = (resolved.sign as { signer?: AssetSigner } | undefined)?.signer?.id;
-    const kind = kindOf(key, mediaType, roles);
+    const kind = kindOf(key, asset, mediaType, roles);
     const archive = archiveOf(mediaType, typeof asset.href === "string" ? asset.href : "");
     const bytes = number(asset["file:size"]);
     // What the asset states itself always counts. What the item or the collection states describes their data, so it
@@ -421,10 +425,11 @@ export function describeAsset(holder: StacItemJson | StacCollectionJson, key: st
     const own: Fields[] = [asset as Fields, collection?.item_assets?.[key] as Fields];
     const inherited: Fields[] = [...own, item?.properties as Fields, collection as Fields];
     const tabular = kind === "vector" || /parquet|^text\/csv/.test(mediaType ?? "");
-    const content = cubeOf(kind === "datacube" ? inherited : own) ?? tableOf(tabular ? inherited : own) ?? pointCloudOf(kind === "point-cloud" ? inherited : own)
+    const content = kind === "item-index" ? undefined
+        : cubeOf(kind === "datacube" ? inherited : own) ?? tableOf(tabular ? inherited : own) ?? pointCloudOf(kind === "point-cloud" ? inherited : own)
         ?? (kind === "raster" ? {type: "raster" as const, bands: assetBands(asset, item)} : undefined);
     // The same for the coordinate reference: pictures, documents and indexes have the one they state, if any.
-    const data = kind !== "image" && kind !== "document" && kind !== "item-index";
+    const data = kind !== "image" && kind !== "document" && kind !== "item-index" && kind !== "service";
     return {
         key, href: resolved.href, ...(text(asset.title) ? {title: asset.title as string} : {}), roles, mediaType, mediaTypeInferred: inferred, kind,
         access: {readable: resolved.readable, ...(resolved.reasonCode ? {reason: resolved.reasonCode} : {}), ...(signer ? {signer} : {})},
