@@ -1,16 +1,16 @@
 # STAC Explorer: design
 
-A demo of ria-stac, made for finding data. STAC only: catalogs, collections, items, assets and metadata, with
+A demo of stac-finder, made for finding data. STAC only: catalogs, collections, items, assets and metadata, with
 footprints and extents on a LuciadRIA map. It reads no data files. No format is preferred: the user chooses formats
 from what each collection offers.
 
-**Formats and media types.** ria-stac stays close to STAC and speaks media types (asset `type`, such as
+**Formats and media types.** stac-finder stays close to STAC and speaks media types (asset `type`, such as
 `image/tiff; application=geotiff; profile=cloud-optimized`). The explorer shows formats people know ("COG",
 "GeoTIFF", "JPEG 2000"), and `src/formats.ts` is the only place that maps one to the other:
 
 - "COG" only where the media type declares `profile=cloud-optimized`; any other TIFF is "GeoTIFF (COG not
   declared)". Catalogs often leave the profile out, so the user can tick both.
-- A format chosen by name is sent to ria-stac as every media type behind it: its usual spellings, and the ones seen
+- A format chosen by name is sent to stac-finder as every media type behind it: its usual spellings, and the ones seen
   in the catalog.
 - The media types behind each format are in its tooltip, for those who want them.
 
@@ -116,7 +116,7 @@ The form is built from what the server and the collection support (patterns 1, 2
   - The same choice is offered in Browse, for filtering collections.
 - **Period:** `TimeRangePicker` (`src/components/`), shared with Browse. It knows nothing about STAC: it takes a
   value (from, to, periods left out; null is an open end) and a domain (the times available), which the explorer
-  fills from ria-stac's `timeExtent` (Browse: every collection, declared and widened by the items read; Search: the
+  fills from stac-finder's `timeExtent` (Browse: every collection, declared and widened by the items read; Search: the
   collection's first and last items where the server sorts).
   - **Fields mode:** two date-time fields in UTC, empty for an open end, with presets.
   - **Slider mode:** the whole domain, with a handle for each limited end. A checkbox under each end says whether
@@ -134,7 +134,7 @@ The form is built from what the server and the collection support (patterns 1, 2
   - None is selected at first; selecting some keeps only items with one of them.
   - The source is shown: "from item_assets (complete)", or "from 1 of the items (may be incomplete)" with a "Look at
     more items" link (`collectionMediaTypes(id, {sampleItems: 25})`).
-  - The choice goes to ria-stac as media types (`mediaTypesFilter`), tested in the browser.
+  - The choice goes to stac-finder as media types (`mediaTypesFilter`), tested in the browser.
 - **Typed filters from the queryables:**
   - a number with a range becomes a slider with inputs (cloud cover: 0–100)
   - a list of values becomes a multiselect

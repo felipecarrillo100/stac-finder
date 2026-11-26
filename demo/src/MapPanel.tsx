@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {Box, Button, Paper, Tooltip, Typography} from "@mui/material";
 import HighlightAltIcon from "@mui/icons-material/HighlightAlt";
-import {bboxesIntersect} from "ria-stac";
+import {bboxesIntersect} from "stac-finder";
 import {itemBbox} from "./util.js";
 import {StacMap} from "./map/StacMap.js";
 import {areaOf, DISPLAY_PAGE, explorer, shownItems, useExplorer} from "./state/explorer.js";

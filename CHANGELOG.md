@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+### Renamed to stac-finder (2026-11-26)
+
+Breaking, before the first release: the package was named `ria-stac`, which suggested LuciadRIA inside; it has
+none. The `ria-` prefix is kept for LuciadRIA connectors, such as ria-geotiff.
+
+- Package `ria-stac` → `stac-finder` (`import {StacClient} from "stac-finder"`).
+- `RiaStacError` → `StacFinderError`, `RiaStacProblem` → `StacFinderProblem`, `RiaStacRequest` →
+  `StacFinderRequest`, `RiaStacRequestListener` → `StacFinderRequestListener`. `StacError` and `StacClient` keep
+  their names.
+- The entries below use the new names.
+
 ### Media types instead of formats (2026-11-21)
 
 Breaking, before the first release: the library names assets by their media type (STAC asset `type`), as the
@@ -46,7 +57,7 @@ standard does, and leaves names for people ("COG", "GeoTIFF") to applications.
 
 ### No format preference (2026-11-20)
 
-- ria-stac prefers no format; which formats matter is the application's or the user's choice:
+- stac-finder prefers no format; which formats matter is the application's or the user's choice:
   - `select()` keeps every item by default. `formats` takes any names `assetFormat` gives (`"COG"`, `"JPEG 2000"`,
     `"Zarr"`, `"XYZ (zipped)"`, ...).
   - `isDataAsset` is any asset that holds data (not thumbnails, overviews, previews or metadata), whatever its
@@ -56,7 +67,7 @@ standard does, and leaves names for people ("COG", "GeoTIFF") to applications.
 
 ### Band naming (2026-11-20)
 
-- Band naming (evidence: `spikes/BAND-NAMING.md` of ria-stac, nine real collections): names stay roles first (EO
+- Band naming (evidence: `spikes/BAND-NAMING.md` of stac-finder, nine real collections): names stay roles first (EO
   common name when unique, else the asset key), which keeps styles portable across catalogs. New:
   - Keys lose the item's id before naming (`stableAssetKey`): swisstopo's per-tile keys
     (`swissalti3d_2019_2598-1198_0.5_2056_5728.tif`) gave every tile its own band; now the tiles of a mosaic share
@@ -67,7 +78,7 @@ standard does, and leaves names for people ("COG", "GeoTIFF") to applications.
   - Each name says where it comes from (`BandNameSource`).
   - A multiband band whose name a single-band asset already has gets the asset key as a prefix (Planetary
     Computer's `visual` gives `visual_red`, not a second `red`).
-  - The rule is in `naming.ts`, identical in ria-stac and ria-geotiff, tested by both on the shared fixtures of real
+  - The rule is in `naming.ts`, identical in stac-finder and ria-geotiff, tested by both on the shared fixtures of real
     items `test/fixtures/band-naming.json`.
 
 ### Fixed and changed after the implementation review (2026-11-20)
@@ -104,7 +115,7 @@ Planetary Computer, Copernicus Data Space, INPE, swisstopo, the eoAPI demo and G
   Planetary Computer's `geoparquet-items` asset.
 - Free-text `q` is a list of terms for basic free-text search and one string for advanced
   (`StacCapabilities.freeTextAdvanced`); ranking and sorting fall back to `start_datetime`.
-- No dependency on LuciadRIA: `HttpRequestOptions`, `HttpRequestHeaders` and `HttpRequestParameters` are ria-stac's
+- No dependency on LuciadRIA: `HttpRequestOptions`, `HttpRequestHeaders` and `HttpRequestParameters` are stac-finder's
   own types, with the same shape as LuciadRIA's.
 
 Not done yet (each needs a spike or a live test first): the page-size policy (Copernicus refuses pages above 200),
@@ -116,6 +127,6 @@ extension in `select`, and reading stac-geoparquet indexes.
 - First version, extracted with its history from ria-geotiff's `ria-geotiff/stac` module: `StacClient` (APIs, static
   catalogs, collection URLs), collection filters (server first, then the client), search with CQL2 or the Query
   extension, item picking, asset resolution and Planetary Computer signing.
-- Own errors (`RiaStacError`, `RiaStacProblem`, `StacError`) and HTTP layer (`AccessHook`, `AccessKind`,
-  `RiaStacRequest`, `HttpRequestOptions`). No dependency on LuciadRIA: `HttpRequestOptions` has the same shape as
+- Own errors (`StacFinderError`, `StacFinderProblem`, `StacError`) and HTTP layer (`AccessHook`, `AccessKind`,
+  `StacFinderRequest`, `HttpRequestOptions`). No dependency on LuciadRIA: `HttpRequestOptions` has the same shape as
   LuciadRIA's, so the same objects serve both.

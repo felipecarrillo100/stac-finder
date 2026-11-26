@@ -2,7 +2,7 @@ import {useEffect, useRef} from "react";
 import {Alert, Box, Button, Card, CardActionArea, Chip, FormControlLabel, IconButton, InputAdornment, LinearProgress, Link, MenuItem, Stack, Switch, TextField, Tooltip, Typography} from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import {isGlobalBbox, type CollectionMediaTypes, type CollectionSummary, type MediaTypeMatch} from "ria-stac";
+import {isGlobalBbox, type CollectionMediaTypes, type CollectionSummary, type MediaTypeMatch} from "stac-finder";
 import PublicIcon from "@mui/icons-material/Public";
 import ZoomInMapIcon from "@mui/icons-material/ZoomInMap";
 import {explorer, useExplorer, type CollectionSort} from "../state/explorer.js";

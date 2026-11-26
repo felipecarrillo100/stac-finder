@@ -58,6 +58,6 @@ another band. Is that true on real data, and what do saved styles need?
 ## Where the code goes
 
 The rule lives where a model is built: ria-geotiff's `stacToManifest` (today `bridge.ts`), which writes the
-manifest's band names. ria-stac keeps `nameAssetBands` only to estimate a collection's bands for display
+manifest's band names. stac-finder keeps `nameAssetBands` only to estimate a collection's bands for display
 (`collectionBands`), so both apply the same rule. They should share one tested definition (a small table of
 fixtures, run by both test suites) rather than drift.

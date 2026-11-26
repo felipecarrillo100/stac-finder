@@ -4,7 +4,7 @@
  * 1. `collections(filter)` and `collection(id)`: what a catalog offers (extents, bands, filterable properties).
  * 2. `check(selection, collection)`: problems found before any search; `select(selection)`: search and pick items.
  */
-import type {RiaStacProblem} from "./errors.js";
+import type {StacFinderProblem} from "./errors.js";
 import {nameAssetBands, normaliseMediaType} from "./bands.js";
 import {cql2Predicate, mediaTypesFilter} from "./cql2.js";
 import {StacError, type CollectionDescription, type CollectionMediaTypes, type Queryable, type StacClient} from "./client.js";
@@ -229,7 +229,7 @@ export interface StacSelectionResult {
      * The warnings of {@link StacClient.check} (errors stop before the search), plus a warning with path `"pick"`
      * when candidates were dropped (see `dropped`).
      */
-    problems: RiaStacProblem[];
+    problems: StacFinderProblem[];
     /**
      * Candidates left out because a model needs one coordinate reference, one entry per other reference: empty
      * when nothing was left out. This happens only when the result can hold several items (with `pick.per`, or
@@ -410,8 +410,8 @@ export function summarise(d: CollectionDescription): CollectionSummary {
  *
  * @category Choosing data
  */
-export function checkSelection(selection: StacSelection, collection: CollectionDetails | undefined): RiaStacProblem[] {
-    const problems: RiaStacProblem[] = [];
+export function checkSelection(selection: StacSelection, collection: CollectionDetails | undefined): StacFinderProblem[] {
+    const problems: StacFinderProblem[] = [];
     if (!collection) return [{path: "collection", severity: "error", message: `the catalog has no collection "${selection.collection}"`}];
     const max = selection.maxItems;
     if (max !== undefined && !(Number.isInteger(max) && max >= 1 && max <= SELECT_MAX_ITEMS_LIMIT)) {
@@ -673,7 +673,7 @@ export async function selectItems(client: StacClient, selection: StacSelection &
 
 /** When no item is left: one warning per rule that excluded items, saying what to relax. */
 function emptyReasons(found: StacItemJson[], records: StacCandidate[], selection: StacSelection & { pick?: Pick },
-    rejected: Record<string, number>, scan: { skipped: number; truncated: boolean; mediaTypes: string[] }): RiaStacProblem[] {
+    rejected: Record<string, number>, scan: { skipped: number; truncated: boolean; mediaTypes: string[] }): StacFinderProblem[] {
     if (!found.length && scan.skipped) {
         // Items were found, with other media types: widening would only bring more of them.
         return [{path: "mediaTypes", severity: "warning", message: scan.truncated
@@ -695,7 +695,7 @@ function emptyReasons(found: StacItemJson[], records: StacCandidate[], selection
             selection.maxCloud !== undefined ? "maxCloud" : "", ...Object.keys(selection.where ?? {}).map((k) => `where.${k}`)].filter(Boolean);
         return [{path: "", severity: "warning", message: `the search found no item${filters.length ? `: widen ${filters.join(", ")}` : ""}`}];
     }
-    const out: RiaStacProblem[] = [];
+    const out: StacFinderProblem[] = [];
     const months = records.filter((r) => r.reason === "months").length;
     if (months) out.push({path: "pick.months", severity: "warning", message: `excluded ${months} of ${found.length} item(s) found: none of their months is in [${selection.pick!.months!.join(", ")}]`});
     const partial = records.filter((r) => r.reason === "coverage");

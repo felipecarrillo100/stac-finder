@@ -1,6 +1,6 @@
 import {useState} from "react";
 import type {TimeDomain, TimeRangeMode, TimeRangeValue} from "./TimeRangePicker.js";
-import type {TimeExtent} from "ria-stac";
+import type {TimeExtent} from "stac-finder";
 import type {ExceptSpan} from "../state/explorer.js";
 
 /** A form's period ("" for an open end) as the picker's value, and back. */
@@ -10,7 +10,7 @@ export const fromValue = (v: TimeRangeValue) => ({from: v.from ?? "", to: v.to ?
 
 const SOURCE = {items: "from the first and last items", declared: "as declared", seen: "widened by the items read"} as const;
 
-/** A ria-stac time extent as the picker's domain, saying where each end comes from. */
+/** A stac-finder time extent as the picker's domain, saying where each end comes from. */
 export function domainOf(e: TimeExtent | null, fallback: TimeDomain = {min: null, max: null, openEnd: true}): TimeDomain {
     if (!e) return fallback;
     const sources = [...new Set([e.minSource, e.maxSource].filter((s): s is NonNullable<typeof s> => !!s))].map((s) => SOURCE[s]);

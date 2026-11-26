@@ -1,5 +1,5 @@
 import {it} from "vitest";
-import {StacClient, type RiaStacRequest} from "../src/index.js";
+import {StacClient, type StacFinderRequest} from "../src/index.js";
 it("cdse", async () => {
     const real = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -7,7 +7,7 @@ it("cdse", async () => {
         if (init?.method === "POST" && r.status >= 400) console.log("BODY", String(init.body).slice(0, 700), "\nANSWER", (await r.clone().text()).slice(0, 400));
         return r;
     }) as typeof fetch;
-    const reqs: RiaStacRequest[] = [];
+    const reqs: StacFinderRequest[] = [];
     const c = await StacClient.connect("https://stac.dataspace.copernicus.eu/v1", {onRequest: (r) => reqs.push(r)});
     const t0 = Date.now();
     await c.listCollections().catch((e) => console.log("list", e.message));

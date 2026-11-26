@@ -93,7 +93,7 @@ export function TopBar() {
                     <TravelExploreIcon color="primary"/>
                     <Box>
                         <Typography variant="h6" sx={{lineHeight: 1.1}}>STAC Explorer</Typography>
-                        <Typography variant="caption" color="text.secondary">ria-stac demo</Typography>
+                        <Typography variant="caption" color="text.secondary">stac-finder demo</Typography>
                     </Box>
                 </Box>
                 <SourceBox/>

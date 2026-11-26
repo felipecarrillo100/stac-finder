@@ -19,7 +19,7 @@ import type {Handle} from "@luciad/ria/util/Evented.js";
 import {BasicCreateController} from "@luciad/ria/view/controller/BasicCreateController.js";
 import {ShapeType} from "@luciad/ria/shape/ShapeType.js";
 import type {RIAMap} from "@luciad/ria/view/RIAMap.js";
-import {itemFootprints, itemKey, type Bbox, type StacItemJson} from "ria-stac";
+import {itemFootprints, itemKey, type Bbox, type StacItemJson} from "stac-finder";
 
 const crs84 = getReference("CRS:84");
 const webMercator = getReference("EPSG:3857");

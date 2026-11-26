@@ -1,13 +1,13 @@
 /**
  * The explorer's state and actions, outside React: one store, read with useExplorer(). Everything goes through
- * ria-stac's public API; nothing reads a data file.
+ * stac-finder's public API; nothing reads a data file.
  */
 import {useSyncExternalStore} from "react";
 import {fromText} from "ogc-cql2/parse";
 import {
     itemKey, mediaTypesFilter, StacClient, toCql2Text, type Bbox, type CollectionDetails, type CollectionMediaTypes, type CollectionSummary, type Cql2Json,
-    type DateRange, type TimeExtent, type RiaStacRequest, type SearchPage, type SearchPlan, type ServerCollectionSearch, type StacItemJson, type StacSearchRequest,
-} from "ria-stac";
+    type DateRange, type TimeExtent, type StacFinderRequest, type SearchPage, type SearchPlan, type ServerCollectionSearch, type StacItemJson, type StacSearchRequest,
+} from "stac-finder";
 import {gem15LinkBbox} from "../endpoints.js";
 import {formatOf, mediaTypesOf} from "../formats.js";
 
@@ -82,7 +82,7 @@ export interface ExplorerState {
     hoveredCollection: string | null;
     /** A place the map should show (a collection's extent from Browse), with a counter so the same place can be asked again. */
     zoom: { bbox: Bbox; n: number } | null;
-    requests: RiaStacRequest[];
+    requests: StacFinderRequest[];
     viewBbox: Bbox | null;
     /** The bounding box of the "bbox" area mode (shared by Browse and Search). */
     bbox: Bbox | null;
@@ -299,7 +299,7 @@ class Explorer {
     private formatAbort: AbortController | null = null;
     /**
      * Reads the formats of every collection in the list (after area, period and text) that declares no item_assets
-     * and is not read yet: one item each, in list order, with ria-stac's collectionsMediaTypes. Failed ones are read
+     * and is not read yet: one item each, in list order, with stac-finder's collectionsMediaTypes. Failed ones are read
      * again. Stoppable with stopFormats.
      */
     readFormats() {
@@ -345,7 +345,7 @@ class Explorer {
         return [...seen];
     }
 
-    private logRequest = (r: RiaStacRequest) => {
+    private logRequest = (r: StacFinderRequest) => {
         const requests = [r, ...this.state.requests].slice(0, 500);
         this.set({requests});
     };

@@ -1,5 +1,5 @@
 /**
- * ria-stac: find data through STAC, for LuciadRIA applications.
+ * stac-finder: find data through STAC, for web map applications.
  *
  * Connect to a STAC API, a static catalog or a collection ({@link StacClient.connect}), learn what it offers
  * ({@link StacClient.collections}, {@link StacClient.collection}), check a selection ({@link StacClient.check}) and
@@ -9,10 +9,10 @@
  * the library that opens their assets, for example ria-geotiff for Cloud Optimized GeoTIFFs.
  *
  * Requests carry `credentials`, `requestHeaders` and `requestParameters` ({@link HttpRequestOptions}, the same shape
- * as LuciadRIA's), sent only to the origin they were given for. ria-stac has no dependency on LuciadRIA.
+ * as LuciadRIA's), sent only to the origin they were given for. stac-finder has no dependency on LuciadRIA.
  *
  * @packageDocumentation
- * @module ria-stac
+ * @module stac-finder
  */
 export {StacClient, StacSearch, StacError, describe as describeCollectionJson, followNext} from "./client.js";
 export {COLLECTION_PAGE_SIZE} from "./client.js";
@@ -33,9 +33,9 @@ export type {BandNameSource, NamedAsset, NamedBand, ResolvedBandName} from "./na
 export {assetBands, assetMediaType, isDataAsset, itemMediaTypes, isGeoTiffAsset, normaliseMediaType, type AssetMediaType} from "./bands.js";
 export type {BandDescriptor} from "./bands.js";
 export {bboxesIntersect, bboxOf, coverageOf, footprintOf, intersectsArea, isGlobalBbox} from "./geometry.js";
-export {RiaStacError} from "./errors.js";
-export type {RiaStacProblem} from "./errors.js";
-export type {AccessHook, AccessKind, HttpRequestHeaders, HttpRequestOptions, HttpRequestParameters, RiaStacRequest, RiaStacRequestListener} from "./http.js";
+export {StacFinderError} from "./errors.js";
+export type {StacFinderProblem} from "./errors.js";
+export type {AccessHook, AccessKind, HttpRequestHeaders, HttpRequestOptions, HttpRequestParameters, StacFinderRequest, StacFinderRequestListener} from "./http.js";
 export type {Bbox, GeoJsonArea, StacAssetJson, StacCatalogJson, StacCollectionJson, StacItemCollectionJson, StacItemJson, StacLink} from "./json.js";
 export {collectionBands, elevationHint, mediaTypeMatch, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, SELECT_SCAN_LIMIT, selectionToRequest} from "./catalog.js";
 export type {CollectionDetails, CollectionSummary, MediaTypeMatch, Pick, StacCandidate, StacSelection, StacSelectionResult} from "./catalog.js";

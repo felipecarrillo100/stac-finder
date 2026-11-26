@@ -1,5 +1,5 @@
 /** Example endpoints of the explorer: demo conveniences, grouped and labelled. */
-import type {Bbox, StacLink} from "ria-stac";
+import type {Bbox, StacLink} from "stac-finder";
 
 export interface Endpoint { group: string; label: string; url: string; note?: string }
 

@@ -1,25 +1,26 @@
-# ria-stac
+# stac-finder
 
-STAC client for web map applications, made for LuciadRIA: STAC APIs and static catalogs, collection filters, item
-search and picking with CQL2, with credentials sent only to the origins they belong to.
+STAC client for web map applications: STAC APIs and static catalogs, collection filters, item search and picking
+with CQL2, with credentials sent only to the origins they belong to. It works with any map library; its demo uses
+LuciadRIA.
 
-ria-stac finds data. It returns plain STAC JSON (collections, items, assets), and another library opens the assets:
+stac-finder finds data. It returns plain STAC JSON (collections, items, assets), and another library opens the assets:
 [ria-geotiff](https://github.com/felipecarrillo100/geotifftilesetmodel) for Cloud Optimized GeoTIFFs. The two do not
 depend on each other: the application passes items from one to the other.
 
 ## Install
 
 ```bash
-npm install ria-stac
+npm install stac-finder
 ```
 
-ria-stac has no dependency on LuciadRIA. Its `HttpRequestOptions` (`credentials`, `requestHeaders`,
+stac-finder has no dependency on LuciadRIA. Its `HttpRequestOptions` (`credentials`, `requestHeaders`,
 `requestParameters`) has the same shape as LuciadRIA's, so an application passes the same objects to both.
 
 ## Workflow
 
 ```ts
-import {StacClient} from "ria-stac";
+import {StacClient} from "stac-finder";
 
 // 1. Capabilities: connect to an API, a static catalog or a collection URL.
 const client = await StacClient.connect("https://earth-search.aws.element84.com/v1");

@@ -1,7 +1,7 @@
-// Live spike: ria-stac against the catalogs used in the studio, recording requests, time and failures per step.
+// Live spike: stac-finder against the catalogs used in the studio, recording requests, time and failures per step.
 import {writeFileSync} from "node:fs";
 import {it} from "vitest";
-import {StacClient, type Bbox, type RiaStacRequest, type StacLink} from "../src/index.js";
+import {StacClient, type Bbox, type StacFinderRequest, type StacLink} from "../src/index.js";
 
 /** GEM-15 extents from link names (the studio's rule). */
 function gem15LinkBbox(link: StacLink): Bbox | undefined {
@@ -31,7 +31,7 @@ const TARGETS = [
 it("runs against the studio's catalogs", async () => {
     const report: string[] = ["| Catalog | Step | Result | Requests | ms |", "|---|---|---|---|---|"];
     for (const t of TARGETS) {
-        const requests: RiaStacRequest[] = [];
+        const requests: StacFinderRequest[] = [];
         const step = async (what: string, run: () => Promise<string>) => {
             const before = requests.length, start = Date.now();
             let result: string;

@@ -1,7 +1,7 @@
 /**
  * A period picker that knows nothing about STAC: a range of times, open or bounded at each end, with periods left
  * out, in two modes (date-time fields, or a slider over the times the data covers). The caller gives the limits
- * (`domain`), for example from ria-stac's `timeExtent`.
+ * (`domain`), for example from stac-finder's `timeExtent`.
  */
 import {useRef, useState, type ReactNode} from "react";
 import dayjs, {type Dayjs} from "dayjs";

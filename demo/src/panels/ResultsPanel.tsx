@@ -4,7 +4,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import {itemKey, itemMediaTypes, type StacItemJson} from "ria-stac";
+import {itemKey, itemMediaTypes, type StacItemJson} from "stac-finder";
 import {formatOf} from "../formats.js";
 import {Thumbnail} from "../components/Thumbnail.js";
 import {MoreChip} from "../components/MoreChip.js";

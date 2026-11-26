@@ -172,7 +172,7 @@ export async function accessFetch(url: string, access: HttpRequestOptions | null
  *
  * @category Protected data
  */
-export interface RiaStacRequest {
+export interface StacFinderRequest {
     /** The URL, without secrets (see above). */
     url: string;
     /** What was requested: a STAC API document or a STAC asset. */
@@ -191,15 +191,15 @@ export interface RiaStacRequest {
 
 /**
  * Receives every request a {@link StacClient} makes; see
- * {@link RiaStacRequest}. Errors thrown by the listener are logged and ignored.
+ * {@link StacFinderRequest}. Errors thrown by the listener are logged and ignored.
  *
  * @category Protected data
  */
-export type RiaStacRequestListener = (request: RiaStacRequest) => void;
+export type StacFinderRequestListener = (request: StacFinderRequest) => void;
 
 /** What {@link accessFetch} reports, and to whom. @internal */
 export interface Observe {
-    onRequest?: RiaStacRequestListener;
+    onRequest?: StacFinderRequestListener;
     kind: AccessKind;
     /** The URL to report (without signing or rewriting); default the URL requested. */
     url?: string;

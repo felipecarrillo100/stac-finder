@@ -5,7 +5,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import ZoomInMapIcon from "@mui/icons-material/ZoomInMap";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import LockIcon from "@mui/icons-material/Lock";
-import {assetBands, assetMediaType, isDataAsset, itemKey, nameBands, resolveAsset, type StacItemJson} from "ria-stac";
+import {assetBands, assetMediaType, isDataAsset, itemKey, nameBands, resolveAsset, type StacItemJson} from "stac-finder";
 import {explorer, useExplorer} from "./state/explorer.js";
 import {formatOf} from "./formats.js";
 import {dateOf, fmtBbox, itemBbox, thumbnailOf} from "./util.js";

@@ -4,8 +4,8 @@
  */
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {
-    bboxesIntersect, itemFootprints, itemKey, RiaStacError, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, selectionToRequest, StacClient, StacError,
-    type RiaStacRequest, type StacCollectionJson, type StacItemJson, type StacProgress,
+    bboxesIntersect, itemFootprints, itemKey, StacFinderError, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, selectionToRequest, StacClient, StacError,
+    type StacFinderRequest, type StacCollectionJson, type StacItemJson, type StacProgress,
 } from "../src/index.js";
 import {checkSelection, type CollectionDetails} from "../src/catalog.js";
 import {startRangeServer} from "./helpers.js";
@@ -69,10 +69,10 @@ function stubApi(found: StacItemJson[], seen: { url: string; headers: Headers }[
 }
 
 describe("one error shape", () => {
-    it("makes StacError a RiaStacError with problems and JSON", () => {
+    it("makes StacError a StacFinderError with problems and JSON", () => {
         const stac = new StacError("HTTP 404", 404, "https://stac.test/x");
         expect(stac).toBeInstanceOf(StacError);
-        expect(stac).toBeInstanceOf(RiaStacError);
+        expect(stac).toBeInstanceOf(StacFinderError);
         expect(Array.isArray(stac.problems)).toBe(true);
         expect(JSON.parse(JSON.stringify(stac))).toEqual({name: "StacError", message: "HTTP 404", problems: [], status: 404, url: "https://stac.test/x"});
     });
@@ -316,7 +316,7 @@ describe("OGC API - Features without item search", () => {
 
 describe("onRequest, empty-selection reasons, band naming", () => {
     it("reports every request of a client", async () => {
-        const stac: RiaStacRequest[] = [];
+        const stac: StacFinderRequest[] = [];
         stubApi([]);
         await StacClient.connect("https://stac.test/v1", {onRequest: (r) => stac.push(r)});
         expect(stac[0]).toMatchObject({url: "https://stac.test/v1", kind: "stac-api", status: 200});

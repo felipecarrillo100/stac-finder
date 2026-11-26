@@ -23,7 +23,7 @@ type Asset = { key: string; bands: BandDescriptor[] };
 const dataAssets = (item: StacItemJson): Asset[] => Object.keys(item.assets).filter((k) => isDataAsset(k, item.assets[k]))
     .map((key) => ({key, bands: assetBands(item.assets[key], item)}));
 
-/** Today: one name per band, common name first (ria-stac nameAssetBands). */
+/** Today: one name per band, common name first (stac-finder nameAssetBands). */
 const today = (assets: Asset[]) => new Set(Object.values(nameAssetBands(assets)).flat());
 
 /** odc-stac style: canonical names from asset keys, common names and band names as aliases. */

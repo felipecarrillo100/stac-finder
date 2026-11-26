@@ -3,7 +3,7 @@ import {Box, Button, Stack, TextField, ToggleButton, ToggleButtonGroup, Typograp
 import PublicIcon from "@mui/icons-material/Public";
 import CropFreeIcon from "@mui/icons-material/CropFree";
 import HighlightAltIcon from "@mui/icons-material/HighlightAlt";
-import type {Bbox} from "ria-stac";
+import type {Bbox} from "stac-finder";
 import {explorer, useExplorer, type AreaMode} from "../state/explorer.js";
 import {bboxSize} from "../util.js";
 

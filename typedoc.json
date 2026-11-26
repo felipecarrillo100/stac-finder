@@ -5,7 +5,7 @@
   ],
   "out": "build/docs",
   "tsconfig": "tsconfig.json",
-  "name": "ria-stac",
+  "name": "stac-finder",
   "readme": "README.md",
   "excludePrivate": true,
   "excludeInternal": true,

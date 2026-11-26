@@ -6,12 +6,12 @@ import {defineConfig} from "vite";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const repo = resolve(here, "..");
 
-// The STAC explorer: React + MUI around a LuciadRIA map. It imports ria-stac from its sources (src/), so every
-// change to the library shows at once. LuciadRIA is a dev dependency of the demo only: ria-stac does not use it.
+// The STAC explorer: React + MUI around a LuciadRIA map. It imports stac-finder from its sources (src/), so every
+// change to the library shows at once. LuciadRIA is a dev dependency of the demo only: stac-finder does not use it.
 export default defineConfig({
     root: here,
     plugins: [react()],
-    resolve: {alias: {"ria-stac": resolve(repo, "src/index.ts")}, dedupe: ["@luciad/ria", "react", "react-dom"]},
+    resolve: {alias: {"stac-finder": resolve(repo, "src/index.ts")}, dedupe: ["@luciad/ria", "react", "react-dom"]},
     server: {port: 5310, strictPort: true, fs: {allow: [repo]}},
     // Local fixtures (a static catalog) for offline tries.
     publicDir: resolve(here, "public"),

@@ -1,5 +1,5 @@
 {
-  "name": "ria-stac",
+  "name": "stac-finder",
   "version": "0.1.0",
   "description": "STAC client for web map applications: STAC APIs and static catalogs, collection filters, item search and picking with CQL2, credentials sent only to the origins they belong to",
   "type": "module",
@@ -50,12 +50,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/felipecarrillo100/ria-stac.git"
+    "url": "git+https://github.com/felipecarrillo100/stac-finder.git"
   },
   "bugs": {
-    "url": "https://github.com/felipecarrillo100/ria-stac/issues"
+    "url": "https://github.com/felipecarrillo100/stac-finder/issues"
   },
-  "homepage": "https://github.com/felipecarrillo100/ria-stac#readme",
+  "homepage": "https://github.com/felipecarrillo100/stac-finder#readme",
   "engines": {
     "node": ">=18"
   },

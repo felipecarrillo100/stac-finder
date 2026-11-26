@@ -3,7 +3,7 @@
  * and the format filter. One computation, so the list and the extents on the map always agree.
  */
 import {useMemo} from "react";
-import {mediaTypeMatch, type CollectionSummary, type MediaTypeMatch} from "ria-stac";
+import {mediaTypeMatch, type CollectionSummary, type MediaTypeMatch} from "stac-finder";
 import {explorer, matchesText, useExplorer, type CollectionSort} from "./explorer.js";
 import {formatOf, groupFormats, mediaTypesOf, type FormatOption} from "../formats.js";
 

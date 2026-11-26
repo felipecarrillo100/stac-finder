@@ -33,7 +33,7 @@ it("records fixtures", async () => {
         }
     }
     writeFileSync("test/fixtures/band-naming.json", JSON.stringify({
-        description: "Band naming fixtures shared by ria-stac and ria-geotiff: real items (trimmed), with the band names, sources and aliases the naming rule must give. Recorded by spikes/record-naming-fixtures.spike.ts on " + new Date().toISOString().slice(0, 10) + ".",
+        description: "Band naming fixtures shared by stac-finder and ria-geotiff: real items (trimmed), with the band names, sources and aliases the naming rule must give. Recorded by spikes/record-naming-fixtures.spike.ts on " + new Date().toISOString().slice(0, 10) + ".",
         cases,
     }, null, 1) + "\n");
 });

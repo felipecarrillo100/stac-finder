@@ -1,5 +1,5 @@
 /** Formatting helpers of the explorer. */
-import {bboxOf, type Bbox, type StacItemJson} from "ria-stac";
+import {bboxOf, type Bbox, type StacItemJson} from "stac-finder";
 
 export const dateOf = (i: StacItemJson) => String(i.properties.datetime ?? i.properties.start_datetime ?? "");
 export const shortDate = (s: string | null | undefined) => (s ? s.slice(0, 10) : "…");

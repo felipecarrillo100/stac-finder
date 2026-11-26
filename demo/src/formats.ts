@@ -1,9 +1,9 @@
 /**
- * Formats: the explorer's names for media types. ria-stac speaks STAC (asset `type`, a media type such as
+ * Formats: the explorer's names for media types. stac-finder speaks STAC (asset `type`, a media type such as
  * `image/tiff; application=geotiff; profile=cloud-optimized`); people know formats ("COG", "GeoTIFF", "JPEG 2000").
  * This file is the only place that maps one to the other.
  */
-import {normaliseMediaType} from "ria-stac";
+import {normaliseMediaType} from "stac-finder";
 
 /** Media type patterns to format names, first match wins (tested on the media type before any `+zip`). */
 const NAMES: [RegExp, string][] = [
@@ -83,8 +83,8 @@ export function groupFormats(entries: Iterable<{ mediaType: string; count: numbe
 }
 
 /**
- * The media types to ask ria-stac for, for formats chosen by name: the usual spellings of each format, plus every
- * media type seen so far that has that name. ria-stac compares media types exactly, so a spelling never seen and not
+ * The media types to ask stac-finder for, for formats chosen by name: the usual spellings of each format, plus every
+ * media type seen so far that has that name. stac-finder compares media types exactly, so a spelling never seen and not
  * usual would not match: that is the limit of naming formats.
  */
 export function mediaTypesOf(formats: readonly string[], seen: Iterable<string> = []): string[] {
