@@ -127,7 +127,7 @@ export function itemsCovering(items: StacItemJson[], area: Bbox | GeoJsonArea, g
  * `"quarter"`, `"year"`, or `"solar-day"` (the local day at the item's own centre longitude, see
  * {@link solarLongitude}, so that one satellite pass that crosses midnight UTC stays in one day). Every function
  * of the library that groups by solar day uses that same rule: {@link groupItems}, {@link bestPerPeriod},
- * `StacClient.select` with `pick.per` and `GeoTiffTileSetModel.create({stac: {items, per}})`.
+ * and `StacClient.select` with `pick.per`.
  *
  * Each period has a label, as returned by {@link periodOf}: `"2024"` (year), `"2024-Q3"` (quarter), `"2024-07"`
  * (month), `"2024-W29"` (week), `"2024-07-15"` (day and solar day). Labels sort in time order as strings.

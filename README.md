@@ -11,8 +11,11 @@ depend on each other: the application passes items from one to the other.
 ## Install
 
 ```bash
-npm install stac-finder
+npm install stac-finder ogc-cql2
 ```
+
+[`ogc-cql2`](https://www.npmjs.com/package/ogc-cql2) (1.6.2 or later) is a peer dependency: the application
+installs it, so that it has one copy of it, shared with everything else that uses CQL2 filters.
 
 stac-finder has no dependency on LuciadRIA. Its `HttpRequestOptions` (`credentials`, `requestHeaders`,
 `requestParameters`) has the same shape as LuciadRIA's, so an application passes the same objects to both.
@@ -34,8 +37,7 @@ const found = await client.select({
     pick: {coverage: "full", per: "month"},
 });
 
-// 3. Open: hand the items to the library that reads their assets, for example ria-geotiff.
-// const model = await GeoTiffTileSetModel.create({stac: {items: found.items, per: "month"}});
+// 3. Open: found.items go to the library that reads their assets, for example ria-geotiff for COGs.
 ```
 
 - **Collections** are filtered on the server when it declares STAC Collection Search (map view and period), then
@@ -45,6 +47,63 @@ const found = await client.select({
 - **Static catalogs** are crawled through their links; an area search skips children whose extent misses the area
   (`crawl.linkBbox` gives extents the catalog does not declare).
 - **Pick** chooses the best items: covering the area, the least cloudy, one per period for a time series.
+
+## Errors and problems
+
+Every error the library throws is a `StacFinderError` (`StacError` for requests and selections), and `check` and
+`select` report `problems`. Both carry a stable `code` and `params` beside the English `message`, so an application
+shows its own translated text:
+
+```ts
+try {
+    await client.select(selection);
+} catch (e) {
+    if (!(e instanceof StacFinderError)) throw e;
+    show(translate(e.code, e.params));                         // "select.no-item", {collection, found, ...}
+    for (const p of e.problems) show(translate(p.code, p.params), p.path, p.severity);
+}
+```
+
+| Code | Params | Meaning |
+|---|---|---|
+| `http.status` | `status`, `url` | The server answered with an error status. |
+| `http.network` | `url`, `reason` | No answer: network, CORS or timeout. |
+| `http.not-json` | `status`, `url` | A success that is not JSON: an error page or a bot check. |
+| `http.retry-after-too-long` | `status`, `url`, `waitMs` | The server asks to wait longer than `retry.maxWaitMs`. |
+| `connect.failed` | `url`, `reason`, `status?` | The landing page could not be read. |
+| `catalog.collection-not-found` | `collection`, `url` | A static catalog has no such collection within the crawl limits. |
+| `items.not-found` | `items` | Items asked for by id do not exist. |
+| `search.unsupported` | `url` | The API has no item search. |
+| `search.one-collection-required` | | An API without item search is searched one collection at a time. |
+| `selection.invalid` | `collection` | The selection has errors: see `problems`. |
+| `select.no-item` | `collection`, `found`, `skipped`, `scanned`, `truncated` | No item is left after picking: see `problems`. |
+| `stac.error` | | Any other error of the library. |
+
+Problem codes:
+
+| Code | Severity | Params |
+|---|---|---|
+| `selection.collection-unknown` | error | `collection` |
+| `selection.max-items-invalid` | error | `maxItems`, `limit` |
+| `selection.area-outside-extent` | error | `bbox` |
+| `selection.datetime-outside-interval` | error | `interval` |
+| `selection.except-excludes-everything` | error | `index` |
+| `selection.except-covers-datetime` | error | `index` |
+| `selection.bands-not-offered` | error | `missing`, `bands` |
+| `selection.bands-unchecked` | warning | `missing`, `bands` |
+| `selection.property-not-described` | warning | `property` |
+| `selection.media-types-invalid` | error | `mediaTypes` |
+| `select.interrupted` | warning | `page`, `status?`, `scanned` |
+| `select.mosaic-picked` | warning | |
+| `select.other-references-dropped` | warning | `items`, `references` |
+| `select.media-types-absent`, `select.media-types-not-reached` | warning | `read`, `mediaTypes` |
+| `select.excluded-by-filter` | warning | `requirement`, `excluded`, `read` |
+| `select.excluded-by-months` | warning | `excluded`, `found`, `months` |
+| `select.excluded-by-coverage` | warning | `excluded`, `found`, `bestCoverage` |
+| `select.nothing-found` | warning | `filters` |
+
+A code keeps its meaning and its params within a major version. `search().plan.degradations` are identified by
+their `kind` in the same way.
 
 ## Protected data
 

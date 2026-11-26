@@ -12,7 +12,7 @@ import type {Cql2Json} from "./cql2.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {itemFootprints} from "./select.js";
 import type {Bbox as AreaBbox, GeoJsonArea} from "./json.js";
-import {absolutize, linkHref} from "./links.js";
+import {absolutize, linkHref, tidyDocument} from "./links.js";
 import {stableAssetKey} from "./naming.js";
 import {collectionItemsPlan, crawlCollections, crawlItems, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type Pick,
@@ -53,8 +53,7 @@ export interface StacClientOptions {
     /**
      * Rewrites the URL of every request of the client before it is sent (landing page, conformance, collections,
      * queryables, searches and their next pages, items), for example through a CORS proxy. The client never
-     * requests assets, so they are not rewritten by it: pass `rewriteUrl` to `GeoTiffTileSetModel.create` (or to
-     * `toBandInputs`) for those, which has the same signature.
+     * requests assets, so they are not rewritten by it: rewrite those in the library that reads them.
      */
     rewriteUrl?: (url: string) => string;
     /**
@@ -345,7 +344,7 @@ export interface StacProgress {
  * An error of a STAC API request, with the HTTP status, URL and response body when known; or of a selection that
  * cannot succeed, with its problems.
  *
- * Errors of {@link StacClient.select} (and of `GeoTiffTileSetModel.create({stac: {catalog, ...}})`) about the selection
+ * Errors of {@link StacClient.select} about the selection
  * itself have {@link StacFinderError.problems | problems}: those of {@link StacClient.check}, and, when
  * no item is left, one warning per requirement that excluded items. Those errors have no `status`. Request errors
  * have an empty `problems` list.
@@ -367,10 +366,15 @@ export class StacError extends StacFinderError {
      * @param body The response body: parsed JSON, or text when it is not JSON.
      * @param problems The problems of the selection, for errors of {@link StacClient.select} about the selection.
      *   Default none.
+     * @param info The error's `code` and `params` (see {@link StacFinderError.code}). Default: `"http.status"` when
+     *   there is a status, else `"stac.error"`; `status` and `url` are always added to the params.
      */
     constructor(message: string, readonly status?: number, readonly url?: string, readonly body?: unknown,
-        problems: StacFinderProblem[] = []) {
-        super(message, problems);
+        problems: StacFinderProblem[] = [], info: { code?: string; params?: Record<string, unknown> } = {}) {
+        super(message, problems, {
+            code: info.code ?? (status !== undefined ? "http.status" : "stac.error"),
+            params: {...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...info.params},
+        });
         this.name = "StacError";
     }
 }
@@ -596,7 +600,8 @@ export class StacClient {
         }
         if (!landing) {
             throw new StacError(`Cannot read the STAC API at ${url}: ${(lastError as Error)?.message ?? lastError}. `
-                + "When the API works in a plain browser tab, the server probably sends no CORS headers: use rewriteUrl with a proxy.", undefined, url);
+                + "When the API works in a plain browser tab, the server probably sends no CORS headers: use rewriteUrl with a proxy.", undefined, url, undefined, [],
+                {code: "connect.failed", params: {reason: String((lastError as Error)?.message ?? lastError), ...(lastError instanceof StacError && lastError.status !== undefined ? {status: lastError.status} : {})}});
         }
         let conformance: string[] | undefined;
         const rels = new Set((landing.links ?? []).map((l) => l.rel));
@@ -983,7 +988,7 @@ export class StacClient {
     async describeCollection(id: string): Promise<CollectionDescription> {
         if (this.capabilities.staticCatalog) {
             const found = (await this.listCollections()).find((c) => c.id === id);
-            if (!found) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url);
+            if (!found) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
             return describe(found);
         }
         const cached = (await this._collections?.catch(() => undefined))?.find((c) => c.id === id);
@@ -1114,7 +1119,7 @@ export class StacClient {
         const {urls} = await this.staticCatalog();
         return collections.map((id) => {
             const url = urls.get(id);
-            if (!url) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url);
+            if (!url) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
             return {url, collection: id};
         });
     }
@@ -1233,8 +1238,7 @@ export class StacClient {
      * const found = await catalog.select({collection: id, area, datetime: ["2018", null], maxCloud: 10,
      *     pick: {per: "year"}});
      * for (const c of found.candidates) console.log(c.item.id, c.period, c.picked ? "picked" : c.reason);
-     * const model = await GeoTiffTileSetModel.create({stac: {items: found.items, per: "year"}});
-     * map.layerTree.addChild(new RasterTileSetLayer(model, {label: id}));   // map: your LuciadRIA WebGLMap
+     * const items = found.items;   // for the library that reads their assets
      * ```
      */
     select(selection: StacSelection & {
@@ -1279,7 +1283,7 @@ export class StacClient {
         if (!url && this.capabilities.search === "collection-items") {
             return collectionItemsPlan(this.url, request, this._options.pageSize ?? 50, Object.keys(this._options.requestHeaders ?? {}));
         }
-        if (!url) throw new StacError("This STAC API has no item search");
+        if (!url) throw new StacError("This STAC API has no item search", undefined, this.url, undefined, [], {code: "search.unsupported"});
         const one = request.collections?.length === 1 ? this._queryableSchemas.get(request.collections[0]) : undefined;
         const plan = planSearch(url, request, this.capabilities, this._profile, {method: this._options.method, pageSize: this._options.pageSize, exclude,
             ...(one ? {queryables: one} : {})});
@@ -1411,7 +1415,7 @@ export class StacClient {
             const found = (await Promise.all([...byCollection].map(([collection, ids]) =>
                 this.search({collections: [collection], ids, limit: Math.min(ids.length, 100)}).collect()))).flat();
             const missing = refs.filter((r) => !found.some((i) => i.id === r.id));
-            if (missing.length) throw new StacError(`Items not found: ${missing.map((r) => `${r.collection}/${r.id}`).join(", ")}`, 404, this.searchUrl);
+            if (missing.length) throw new StacError(`Items not found: ${missing.map((r) => `${r.collection}/${r.id}`).join(", ")}`, 404, this.searchUrl, undefined, [], {code: "items.not-found", params: {items: missing.map((r) => `${r.collection}/${r.id}`)}});
             return refs.map((r) => found.find((i) => i.id === r.id && (!i.collection || i.collection === r.collection))!);
         }
         return Promise.all(refs.map(async (r) => {
@@ -1598,7 +1602,7 @@ export class StacClient {
             } catch (e) {
                 if (signal?.aborted) throw signal.reason;
                 // Failures without a status (network, CORS) may get fewer attempts than HTTP errors (networkAttempts).
-                if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url);
+                if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
                 await sleep(retry.backoffMs * 2 ** attempt++);
                 if (signal?.aborted) throw signal.reason;
                 continue;
@@ -1612,15 +1616,16 @@ export class StacClient {
                 if (json === null || typeof json !== "object") {
                     const start = typeof json === "string" && json.trim() ? JSON.stringify(json.trim().slice(0, 60).replace(/\s+/g, " ")) : "an empty body";
                     throw new StacError(`HTTP ${response.status} from ${spec.url} is not JSON (it starts with ${start}): a bot check or an error page?`,
-                        response.status, spec.url, json);
+                        response.status, spec.url, json, [], {code: "http.not-json"});
                 }
-                return {status: response.status, json};
+                // Malformed parts (links, assets or item_assets that are not what STAC says) are dropped here, once.
+                return {status: response.status, json: tidyDocument(json)};
             }
             if (retry.statuses.includes(response.status) && attempt + 1 < retry.attempts) {
                 const wait = retryAfterMs(response.headers.get("Retry-After"));
                 if (wait !== undefined && wait > (retry.maxWaitMs ?? 60000)) {
                     throw new StacError(`HTTP ${response.status} from ${spec.url}: the server asks to wait ${Math.round(wait / 1000)} s before trying again`,
-                        response.status, spec.url, json);
+                        response.status, spec.url, json, [], {code: "http.retry-after-too-long", params: {waitMs: wait}});
                 }
                 await sleep(wait ?? retry.backoffMs * 2 ** attempt);
                 attempt++;

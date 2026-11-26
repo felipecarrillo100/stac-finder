@@ -5,8 +5,8 @@
 /**
  * HTTP headers sent with a request, by name.
  *
- * The same shape as LuciadRIA's `HttpRequestHeaders`, so the objects an application gives LuciadRIA (or
- * ria-geotiff) can be given here as they are.
+ * The same shape as LuciadRIA's `HttpRequestHeaders`, so the objects an application gives LuciadRIA can be
+ * given here as they are.
  *
  * @category Protected data
  */
@@ -45,8 +45,8 @@ export interface HttpRequestOptions {
 
 /**
  * What a request is for, as passed to an {@link AccessHook}: `"stac-api"` (STAC API, catalog, collection and item
- * documents) or `"stac-asset"` (a STAC asset). A hook written for a library with more kinds (ria-geotiff's also has
- * `"file"`, `"manifest"` and `"source"`) can be passed as it is.
+ * documents) or `"stac-asset"` (a STAC asset). A hook written for a library with more kinds can be passed as it is:
+ * it is only called with these two.
  *
  * @category Protected data */
 export type AccessKind = "stac-api" | "stac-asset";

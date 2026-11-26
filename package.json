@@ -59,10 +59,11 @@
   "engines": {
     "node": ">=18"
   },
-  "dependencies": {
-    "ogc-cql2": "^1.7.0"
+  "peerDependencies": {
+    "ogc-cql2": "^1.6.2"
   },
   "devDependencies": {
+    "ogc-cql2": "^1.7.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@luciad/ria": "^2026.1.2",

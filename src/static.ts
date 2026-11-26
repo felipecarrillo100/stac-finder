@@ -208,7 +208,7 @@ export function staticPlan(landingUrl: string, request: StacSearchRequest, secre
 export function collectionItemsPlan(apiUrl: string, request: StacSearchRequest, pageSize: number, secretHeaders: string[]): SearchPlan {
     const collection = request.collections?.[0];
     if (!collection || request.collections!.length > 1) {
-        throw new StacError("This API has no STAC item search: its collections are searched one at a time; give exactly one collection");
+        throw new StacError("This API has no STAC item search: its collections are searched one at a time; give exactly one collection", undefined, undefined, undefined, [], {code: "search.one-collection-required"});
     }
     const url = new URL(`${apiUrl}/collections/${encodeURIComponent(collection)}/items`);
     const serverApplies = ["collections"];

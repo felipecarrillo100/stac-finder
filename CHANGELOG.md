@@ -2,6 +2,23 @@
 
 ## 0.1.0 (unreleased)
 
+### A building block: codes, a peer dependency, tolerant reading (2026-11-26)
+
+- `ogc-cql2` is a peer dependency (`^1.6.2`, tested with 1.6.2 and 1.7.0), no longer a dependency: the application
+  installs it and has one copy.
+- Errors and problems have a stable `code` and `params` beside the English `message`, for applications that show
+  their own translated texts: `StacFinderError.code` / `.params` (`"http.status"`, `"http.network"`,
+  `"connect.failed"`, `"selection.invalid"`, `"select.no-item"`, ...) and `StacFinderProblem.code` / `.params`
+  (`"selection.area-outside-extent"`, `"select.excluded-by-coverage"`, ...). The README lists them.
+  `StacError` takes them as a sixth argument; `toJSON` includes them.
+- Malformed parts of a document are dropped where it is read, instead of failing later: `links` that are no array
+  of objects with an `href`, entries of `assets` and `item_assets` that are no objects (Copernicus Data Space sends
+  strings in `item_assets`), `summaries` that is no object.
+- `identifyStacDocument(json, url?)`: what a parsed document is (`"api"`, `"catalog"`, `"collection"`, `"item"`,
+  `"item-collection"` or `"not-stac"` with a reason code), without a request.
+- The documentation no longer shows calls of a particular reader: the items found go to the library that reads
+  their assets.
+
 ### Renamed to stac-finder (2026-11-26)
 
 Breaking, before the first release: the package was named `ria-stac`, which suggested LuciadRIA inside; it has

@@ -33,6 +33,8 @@ export type {BandNameSource, NamedAsset, NamedBand, ResolvedBandName} from "./na
 export {assetBands, assetMediaType, isDataAsset, itemMediaTypes, isGeoTiffAsset, normaliseMediaType, type AssetMediaType} from "./bands.js";
 export type {BandDescriptor} from "./bands.js";
 export {bboxesIntersect, bboxOf, coverageOf, footprintOf, intersectsArea, isGlobalBbox} from "./geometry.js";
+export {identifyStacDocument} from "./identify.js";
+export type {IdentifiedStac} from "./identify.js";
 export {StacFinderError} from "./errors.js";
 export type {StacFinderProblem} from "./errors.js";
 export type {AccessHook, AccessKind, HttpRequestHeaders, HttpRequestOptions, HttpRequestParameters, StacFinderRequest, StacFinderRequestListener} from "./http.js";

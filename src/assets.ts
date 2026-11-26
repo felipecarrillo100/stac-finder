@@ -138,8 +138,8 @@ export function planetaryComputerSigner(endpoint = "https://planetarycomputer.mi
 }
 
 /**
- * The default signers: Planetary Computer. Used by {@link resolveAsset} and `GeoTiffTileSetModel.create` when no
- * signers are given.
+ * The default signers: Planetary Computer. Used by {@link resolveAsset} when no signers are given; a library that
+ * reads assets can take the same list.
  *
  * @category Assets and bands
  */
