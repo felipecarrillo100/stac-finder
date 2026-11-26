@@ -4,7 +4,7 @@
  */
 import {useMemo} from "react";
 import {mediaTypeMatch, type CollectionSummary, type MediaTypeMatch} from "ria-stac";
-import {explorer, useExplorer, type CollectionSort} from "./explorer.js";
+import {explorer, matchesText, useExplorer, type CollectionSort} from "./explorer.js";
 import {formatOf, groupFormats, mediaTypesOf, type FormatOption} from "../formats.js";
 
 /** The list in the order asked: names by title (else id), dates by the declared period (ongoing counts as today). */
@@ -22,12 +22,6 @@ function sorted(list: CollectionSummary[], sort: CollectionSort): CollectionSumm
     return [...list].sort(by[sort]);
 }
 
-function matchesText(c: CollectionSummary, text: string): boolean {
-    if (!text) return true;
-    const t = text.toLowerCase();
-    return [c.id, c.title, c.description, ...(c.keywords ?? [])].some((v) => v?.toLowerCase().includes(t));
-}
-
 export interface BrowseList {
     /** What is shown, in order: the matches, then (when asked) the unsure ones. */
     shown: CollectionSummary[];
@@ -37,10 +31,15 @@ export interface BrowseList {
     showUnsure: boolean;
     /** Each listed collection's verdict for the chosen formats; null without a format filter. */
     verdicts: Map<string, MediaTypeMatch | null>;
-    /** How many match, are unsure, or are known to lack the chosen formats. */
-    tally: { match: number; unsure: number; hidden: number };
-    /** The formats to choose from, with how many collections have each. */
+    /**
+     * With a format filter, the listed collections by what is known: with one of the formats, read without them (the
+     * item read has none), not read yet, or declared without them (item_assets).
+     */
+    tally: { match: number; readWithout: number; notRead: number; declaredWithout: number };
+    /** The formats to choose from, with how many collections have each (of those whose formats are known). */
     options: FormatOption[];
+    /** How the formats of the collections read are known: declared (item_assets), from one item, or not yet. */
+    known: { declared: number; sampled: number; unknown: number; total: number };
 }
 
 export function useBrowseList(): BrowseList {
@@ -63,13 +62,26 @@ export function useBrowseList(): BrowseList {
     }, [known]);
     const wanted = useMemo(() => (f.formats.length ? mediaTypesOf(f.formats, explorer.seenMediaTypes()) : []), [f.formats, known]);
     const verdicts = useMemo(() => new Map(listed.map((c) => [c.id, wanted.length ? mediaTypeMatch(known.get(c.id), wanted) : null])), [listed, known, wanted]);
+    const counts = useMemo(() => {
+        let declared = 0, sampled = 0;
+        for (const c of s.collections) {
+            if (c.mediaTypeSource === "item_assets") declared++;
+            else if (typeof s.sampled[c.id] === "object") sampled++;
+        }
+        return {declared, sampled, unknown: s.collections.length - declared - sampled, total: s.collections.length};
+    }, [s.collections, s.sampled]);
     return useMemo(() => {
-        const tally = {match: 0, unsure: 0, hidden: 0};
-        for (const v of verdicts.values()) if (v) { if (v === "match") tally.match++; else if (v === "no-match") tally.hidden++; else tally.unsure++; }
-        if (!wanted.length) return {shown: listed, unsure: [], showUnsure: f.showUnsure, verdicts, tally, options};
+        const tally = {match: 0, readWithout: 0, notRead: 0, declaredWithout: 0};
+        for (const v of verdicts.values()) {
+            if (v === "match") tally.match++;
+            else if (v === "no-match") tally.declaredWithout++;
+            else if (v === "not-in-sample") tally.readWithout++;
+            else if (v === "unknown") tally.notRead++;
+        }
+        if (!wanted.length) return {shown: listed, unsure: [], showUnsure: f.showUnsure, verdicts, tally, options, known: counts};
         // Known no-matches are hidden; the unsure ones only when asked, after the matches.
         const matched = listed.filter((c) => verdicts.get(c.id) === "match");
         const unsure = listed.filter((c) => { const v = verdicts.get(c.id); return v === "not-in-sample" || v === "unknown"; });
-        return {shown: f.showUnsure ? [...matched, ...unsure] : matched, unsure, showUnsure: f.showUnsure, verdicts, tally, options};
-    }, [listed, verdicts, wanted, f.showUnsure, options]);
+        return {shown: f.showUnsure ? [...matched, ...unsure] : matched, unsure, showUnsure: f.showUnsure, verdicts, tally, options, known: counts};
+    }, [listed, verdicts, wanted, f.showUnsure, options, counts]);
 }

@@ -56,6 +56,11 @@ export interface ExplorerState {
      * result, or that it is being read or failed.
      */
     sampled: Record<string, CollectionMediaTypes | "reading" | "failed">;
+    /**
+     * Reading the formats of the whole list (Browse, once the Formats menu is opened or a format ticked): how far it
+     * got, or null before it ever started.
+     */
+    formatScan: { total: number; done: number; failed: number; running: boolean } | null;
     form: SearchForm;
     plan: SearchPlan | null;
     cql2Error: string | null;
@@ -108,7 +113,7 @@ const initial: ExplorerState = {
     step: "catalog", url: "", connecting: false, error: null, client: null,
     collections: [], allCollections: 0, collectionsLoading: false, serverStep: null,
     collectionFilters: {area: "view", regional: false, from: "", to: "", except: [], text: "", sort: "server", formats: [], showUnsure: false},
-    collection: null, collectionLoading: false, mediaTypes: null, sampled: {},
+    collection: null, collectionLoading: false, mediaTypes: null, sampled: {}, formatScan: null,
     form: {area: "view", from: "", to: "", except: [], maxCloud: null, formats: [], cql2: "", sort: "", maxItems: 5000},
     plan: null, cql2Error: null,
     items: [], pages: [], searching: false, searchError: null, hasMore: false,
@@ -131,6 +136,13 @@ export function shownItems(s: Pick<ExplorerState, "items" | "view">): StacItemJs
 
 /** Items asked for per search page. Servers that accept fewer say so; the client lowers it and remembers. */
 export const PAGE_SIZE = 500;
+
+/** Whether a collection matches Browse's text search: id, title, description or a keyword (case-insensitive). */
+export function matchesText(c: CollectionSummary, text: string): boolean {
+    if (!text) return true;
+    const t = text.toLowerCase();
+    return [c.id, c.title, c.description, ...(c.keywords ?? [])].some((v) => v?.toLowerCase().includes(t));
+}
 
 /** How many collections Browse reads an item of at once, to learn their formats. */
 const SAMPLE_CONCURRENCY = 4;
@@ -261,7 +273,8 @@ class Explorer {
     /** Reads one item of each of these collections (those without item_assets), at most SAMPLE_CONCURRENCY at once. */
     sampleCollections(ids: string[]) {
         const client = this.state.client;
-        if (!client) return;
+        // While the whole list is being read, that run covers the cards in view too (in list order).
+        if (!client || this.state.formatScan?.running) return;
         const todo = ids.filter((id) => !this.state.sampled[id] && !this.sampleQueue.includes(id)
             && this.state.collections.find((c) => c.id === id)?.mediaTypeSource === "none");
         if (!todo.length) return;
@@ -280,6 +293,43 @@ class Explorer {
                 this.pumpSamples(client);
             });
         }
+    }
+    /** The formats are wanted (menu opened, format ticked): the list is read again when it changes. */
+    private formatInterest = false;
+    private formatAbort: AbortController | null = null;
+    /**
+     * Reads the formats of every collection in the list (after area, period and text) that declares no item_assets
+     * and is not read yet: one item each, in list order, with ria-stac's collectionsMediaTypes. Failed ones are read
+     * again. Stoppable with stopFormats.
+     */
+    readFormats() {
+        const client = this.state.client;
+        if (!client) return;
+        this.formatInterest = true;
+        const f = this.state.collectionFilters;
+        const ids = this.state.collections.filter((c) => c.mediaTypeSource === "none" && matchesText(c, f.text))
+            .filter((c) => { const r = this.state.sampled[c.id]; return !r || r === "failed"; }).map((c) => c.id);
+        this.formatAbort?.abort();
+        if (!ids.length) {
+            if (this.state.formatScan?.running) this.set({formatScan: {...this.state.formatScan, running: false}});
+            return;
+        }
+        const abort = this.formatAbort = new AbortController();
+        this.set({formatScan: {total: ids.length, done: 0, failed: 0, running: true}});
+        void client.collectionsMediaTypes(ids, {
+            concurrency: SAMPLE_CONCURRENCY, signal: abort.signal,
+            onResult: (id, r) => { if (this.state.client === client) this.set({sampled: {...this.state.sampled, [id]: r ?? "failed"}}); },
+            onProgress: (p) => { if (this.formatAbort === abort) this.set({formatScan: {...p, running: p.done < p.total && !abort.signal.aborted}}); },
+        }).then(() => {
+            if (this.formatAbort === abort && this.state.formatScan) this.set({formatScan: {...this.state.formatScan, running: false}});
+        });
+    }
+    /** Stops reading formats (what was read stays). */
+    stopFormats() {
+        this.formatInterest = false;
+        this.formatAbort?.abort();
+        this.formatAbort = null;
+        if (this.state.formatScan) this.set({formatScan: {...this.state.formatScan, running: false}});
     }
     /** What is known of a collection's media types: item_assets, else the item read, else nothing yet. */
     knownMediaTypes(c: CollectionSummary): CollectionSummary | CollectionMediaTypes | null {
@@ -303,6 +353,9 @@ class Explorer {
 
     async connect(url: string) {
         this.searchAbort?.abort();
+        this.formatAbort?.abort();
+        this.formatAbort = null;
+        this.formatInterest = false;
         this.set({...initial, url, connecting: true, requests: this.state.requests, viewBbox: this.state.viewBbox, step: "catalog"});
         try {
             const client = await StacClient.connect(url.trim(), {onRequest: this.logRequest, crawl: {linkBbox: gem15LinkBbox}});
@@ -318,12 +371,18 @@ class Explorer {
         this.set({collectionFilters: {...this.state.collectionFilters, ...update}});
         // Text, sort and formats run on the list already read: no request (formats: only the items Browse samples).
         if (Object.keys(update).some((k) => !["text", "sort", "formats", "showUnsure"].includes(k))) void this.fillCollections();
+        // A new text, or a format ticked: read what the list now holds.
+        else if (this.formatInterest && "text" in update) this.readFormats();
+        if (update.formats?.length) this.readFormats();
     }
 
     /** The same collection filters again, read fresh from the server (it may have added or changed collections). */
     async reloadCollections() {
         this.state.client?.reloadCollections();
-        this.set({collectionsAt: null, sourceExtent: null});
+        // The formats read are forgotten too: the server may have changed them.
+        this.formatAbort?.abort();
+        this.formatAbort = null;
+        this.set({collectionsAt: null, sourceExtent: null, sampled: {}, formatScan: null});
         await this.fillCollections();
     }
 
@@ -347,6 +406,7 @@ class Explorer {
             this.sampleQueue = this.sampleQueue.filter((id) => list.some((c) => c.id === id));
             this.set({collections: list, allCollections: all.length, serverStep, collectionsLoading: false, collectionsAt: this.state.collectionsAt ?? Date.now()});
             if (!this.state.sourceExtent) this.refreshSourceExtent();
+            if (this.formatInterest) this.readFormats();
         } catch (e) {
             if (mine === this.filling) this.set({collectionsLoading: false, error: message(e)});
         }

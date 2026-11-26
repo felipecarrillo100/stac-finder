@@ -222,6 +222,18 @@ export interface CollectionMediaTypes {
     sampleItem?: string;
 }
 
+/** Progress of {@link StacClient.collectionsMediaTypes}.
+ *
+ * @category Client */
+export interface MediaTypesProgress {
+    /** Collections to read. */
+    total: number;
+    /** Collections done (read or failed). */
+    done: number;
+    /** Collections that could not be read. */
+    failed: number;
+}
+
 /** A collection in a form ready for display and for planning searches; see {@link StacClient.describeCollection}.
  *
  * @category Client */
@@ -1472,6 +1484,58 @@ export class StacClient {
             p.catch(() => { if (this._mediaTypes.get(cacheKey) === p) this._mediaTypes.delete(cacheKey); });
         }
         return pending;
+    }
+
+    /**
+     * The media types of many collections, as {@link StacClient.collectionMediaTypes} gives each: from `item_assets`
+     * where declared (no request), else from one item. For an overview of a whole catalog, or a filter by media type
+     * over a list of collections, where many declare no `item_assets` (one request each).
+     *
+     * At most `concurrency` collections are read at once, in the order given (put the ones the user sees first).
+     * Rate limits are handled by the client's retries (`Retry-After`). Results are cached per collection like
+     * `collectionMediaTypes`, so asking again costs nothing. `signal` stops it: no collection is started after an
+     * abort, the ones being read finish, and the promise resolves with what was read (stopping is not an error).
+     * A collection that cannot be read gives `null`, with the error in `onResult`.
+     *
+     * @param collections The collection ids.
+     * @param options `concurrency` (default 4, at most 16), `signal`, `onResult` (each collection as it is done) and
+     *   `onProgress` (counts after each).
+     * @returns A promise of the media types per collection id (`null` for a failure); collections not read because
+     *   of an abort are absent.
+     * @example
+     * ```ts
+     * const stop = new AbortController();
+     * const ids = (await client.collections()).map((c) => c.id);
+     * await client.collectionsMediaTypes(ids, {
+     *     signal: stop.signal,
+     *     onProgress: (p) => console.log(`${p.done} of ${p.total} read, ${p.failed} failed`),
+     * });
+     * ```
+     */
+    async collectionsMediaTypes(collections: string[], options: {
+        concurrency?: number;
+        signal?: AbortSignal;
+        onResult?: (collection: string, mediaTypes: CollectionMediaTypes | null, error?: unknown) => void;
+        onProgress?: (progress: MediaTypesProgress) => void;
+    } = {}): Promise<Map<string, CollectionMediaTypes | null>> {
+        const ids = [...new Set(collections)];
+        const concurrency = Math.max(1, Math.min(16, Math.floor(options.concurrency ?? 4)));
+        const results = new Map<string, CollectionMediaTypes | null>();
+        const progress: MediaTypesProgress = {total: ids.length, done: 0, failed: 0};
+        let next = 0;
+        const worker = async () => {
+            while (next < ids.length && !options.signal?.aborted) {
+                const id = ids[next++];
+                let value: CollectionMediaTypes | null = null, error: unknown;
+                try { value = await this.collectionMediaTypes(id); } catch (e) { error = e; }
+                results.set(id, value);
+                progress.done++;
+                if (value === null) progress.failed++;
+                try { options.onResult?.(id, value, error); options.onProgress?.({...progress}); } catch (e) { console.error("collectionsMediaTypes listener failed", e); }
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(concurrency, ids.length)}, worker));
+        return results;
     }
 
     /** The items endpoint of a collection: its `items` link, else `{collections endpoint}/{id}/items`. */

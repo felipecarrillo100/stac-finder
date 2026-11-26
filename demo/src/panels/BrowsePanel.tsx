@@ -12,6 +12,7 @@ import {AreaChooser} from "./AreaChooser.js";
 import {TimeRangePicker} from "../components/TimeRangePicker.js";
 import {domainOf, fromValue, toValue, usePeriodMode} from "../components/periodValue.js";
 import {FormatPicker} from "./FormatPicker.js";
+import {MoreChip} from "../components/MoreChip.js";
 import {formatOf} from "../formats.js";
 
 /** The formats of a collection, as far as known: from item_assets (declared) or from an item read (sampled). */
@@ -27,7 +28,7 @@ function CardFormats({c, verdict}: { c: CollectionSummary; verdict: MediaTypeMat
     const s = useExplorer();
     const sample = s.sampled[c.id];
     const known = formatsOfKnown(explorer.knownMediaTypes(c));
-    const note = verdict === "not-in-sample" ? "none of the chosen formats in the item read" : verdict === "unknown" ? "formats not known: kept" : null;
+    const note = verdict === "not-in-sample" ? "none of the chosen formats in the item read" : verdict === "unknown" ? "formats not read yet" : null;
     return (
         <Box sx={{display: "flex", gap: 0.5, flexWrap: "wrap", alignItems: "center", mt: 1}}>
             {known ? known.formats.map((f) => (
@@ -90,6 +91,7 @@ function CollectionCard({c, verdict}: { c: CollectionSummary; verdict: MediaType
                 <CardFormats c={c} verdict={verdict}/>
                 {!!c.keywords?.length && <Box sx={{display: "flex", gap: 0.5, flexWrap: "wrap", mt: 1}}>
                     {c.keywords.slice(0, 5).map((k) => <Chip key={k} label={k} variant="outlined" sx={{height: 20, fontSize: 11}}/>)}
+                    <MoreChip rest={c.keywords.slice(5)} fontSize={11}/>
                 </Box>}
             </CardActionArea>
             {/* Where it is, without choosing it: outside the card's own button. */}
@@ -108,12 +110,13 @@ function CollectionCard({c, verdict}: { c: CollectionSummary; verdict: MediaType
 export function BrowsePanel() {
     const s = useExplorer();
     const f = s.collectionFilters;
-    const {shown, unsure, showUnsure, verdicts, tally, options} = useBrowseList();
+    const {shown, unsure, showUnsure, verdicts, tally, options, known} = useBrowseList();
     const matched = showUnsure ? shown.slice(0, shown.length - unsure.length) : shown;
-    const declared = s.collections.filter((c) => c.mediaTypeSource === "item_assets").length;
-    const sampledOk = s.collections.filter((c) => c.mediaTypeSource === "none" && typeof s.sampled[c.id] === "object").length;
-    const unread = s.collections.filter((c) => c.mediaTypeSource === "none" && !s.sampled[c.id]).map((c) => c.id);
-    const reading = Object.values(s.sampled).filter((r) => r === "reading").length;
+    const scan = s.formatScan;
+    const failed = s.collections.filter((c) => s.sampled[c.id] === "failed").length;
+    const names = f.formats.join(" or ");
+    const partial = known.unknown > 0;
+    const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
     const [mode, setMode] = usePeriodMode();
     if (!s.client) {
         return (
@@ -131,10 +134,15 @@ export function BrowsePanel() {
             <AreaChooser value={f.area} onChange={(area) => explorer.setCollectionFilters({area})} worldNote="Every collection, wherever its data is."/>
             <TimeRangePicker value={toValue(f)} onChange={(v) => explorer.setCollectionFilters(fromValue(v))} labels={["Data from", "Data to"]}
                 domain={domainOf(s.sourceExtent)} mode={mode} onModeChange={setMode}/>
-            <FormatPicker options={options} unit="collection" scope={`in ${s.collections.length} collection${s.collections.length === 1 ? "" : "s"}`} value={f.formats} onChange={(formats) => explorer.setCollectionFilters({formats})} caption={<>
-                Formats known for {declared + sampledOk} of {s.collections.length} collections ({declared} declared, {sampledOk} from one item{reading ? `, ${reading} being read` : ""}).
-                {unread.length > 0 && <>{" "}<Link component="button" variant="caption" onClick={() => explorer.sampleCollections(unread)}>Check the other {unread.length}</Link> (one request each)</>}
-                {f.formats.length > 0 && " Only collections known to lack them are hidden."}
+            <FormatPicker options={options} unit="collection" partial={partial} onOpen={() => explorer.readFormats()}
+                scope={`in ${plural(s.collections.length, "collection")}`} value={f.formats} onChange={(formats) => explorer.setCollectionFilters({formats})} caption={<>
+                {scan?.running
+                    ? <>Reading formats: {scan.done} of {scan.total} collections ·{" "}<Link component="button" variant="caption" onClick={() => explorer.stopFormats()}>Stop</Link></>
+                    : partial
+                        ? <>Formats known for {known.declared + known.sampled} of {plural(known.total, "collection")} ({known.declared} declared, {known.sampled} from one item).{" "}
+                            <Link component="button" variant="caption" onClick={() => explorer.readFormats()}>Read the other {known.unknown}</Link> (one request each)</>
+                        : <>Formats of all {plural(known.total, "collection")} ({known.declared} declared, {known.sampled} from one item).</>}
+                {failed > 0 && !scan?.running && <>{" "}{failed} could not be read:{" "}<Link component="button" variant="caption" onClick={() => explorer.readFormats()}>Retry</Link></>}
             </>}/>
             <FormControlLabel control={<Switch size="small" checked={f.regional} onChange={(e) => explorer.setCollectionFilters({regional: e.target.checked})}/>}
                 label={<Typography variant="body2">Hide global collections</Typography>}/>
@@ -144,7 +152,13 @@ export function BrowsePanel() {
                 <strong>{shown.length}</strong> of {s.allCollections} collections
                 {step && !step.error && ` · the server kept ${step.count} (${step.sent.join(" and ")}), then the filters ran here`}
                 {step?.error && " · the server could not filter: all filtered here"}
-                {f.formats.length > 0 && ` · ${tally.unsure} not sure (${showUnsure ? "shown, dimmed" : "hidden"}) · ${tally.hidden} without ${f.formats.join(" or ")}`}
+                {f.formats.length > 0 && <>
+                    {` · ${tally.match} with ${names}`}
+                    {tally.readWithout > 0 && ` · ${tally.readWithout} read without it`}
+                    {tally.notRead > 0 && ` · ${tally.notRead} not read yet`}
+                    {tally.readWithout + tally.notRead > 0 && ` (${showUnsure ? "shown, dimmed" : "hidden"})`}
+                    {tally.declaredWithout > 0 && ` · ${tally.declaredWithout} declared without it`}
+                </>}
                 {s.client.capabilities.staticCatalog && " · static catalog: crawled"}
                 {s.collectionsAt && ` · read ${new Date(s.collectionsAt).toLocaleTimeString()}`}
             </Typography>
@@ -180,16 +194,17 @@ export function BrowsePanel() {
                 {matched.slice(0, 300).map((c) => <CollectionCard key={c.id} c={c} verdict={verdicts.get(c.id) ?? null}/>)}
                 {unsure.length > 0 && (
                     <Box sx={{border: 1, borderStyle: "dashed", borderColor: "divider", borderRadius: 1, p: 1.25}}>
-                        <Typography variant="body2">{unsure.length} more might have {f.formats.join(" or ")}</Typography>
+                        <Typography variant="body2">{unsure.length} more might have {names}</Typography>
                         <Typography variant="caption" color="text.secondary" component="div">
-                            Not seen in the one item read, or not read yet: their other items may differ.{" "}
+                            {[tally.notRead > 0 && `${tally.notRead} not read yet`, tally.readWithout > 0 && `${tally.readWithout} whose item read has none (other items may differ)`].filter(Boolean).join(", ")}.{" "}
                             <Link component="button" variant="caption" onClick={() => explorer.setCollectionFilters({showUnsure: !showUnsure})}>{showUnsure ? "Hide them" : "Show them"}</Link>
                         </Typography>
                     </Box>
                 )}
                 {showUnsure && unsure.slice(0, 300).map((c) => <CollectionCard key={c.id} c={c} verdict={verdicts.get(c.id) ?? null}/>)}
             </Stack>
-            {shown.length > 300 && <Typography variant="caption" color="text.secondary" component="div" sx={{mt: 1}}>Showing 300: narrow the list with the text search.</Typography>}
+            {(matched.length > 300 || (showUnsure && unsure.length > 300)) && <Typography variant="caption" color="text.secondary" component="div" sx={{mt: 1}}>
+                Showing {Math.min(matched.length, 300) + (showUnsure ? Math.min(unsure.length, 300) : 0)} of {shown.length} cards: narrow the list with the text search.</Typography>}
         </Box>
         </Box>
     );

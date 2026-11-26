@@ -7,6 +7,7 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import {itemKey, itemMediaTypes, type StacItemJson} from "ria-stac";
 import {formatOf} from "../formats.js";
 import {Thumbnail} from "../components/Thumbnail.js";
+import {MoreChip} from "../components/MoreChip.js";
 import {DISPLAY_PAGE, explorer, shownItems, useExplorer} from "../state/explorer.js";
 import {cloudOf, dateOf, explainError, thumbnailOf} from "../util.js";
 
@@ -37,6 +38,7 @@ function Row({item}: { item: StacItemJson }) {
                 <Box sx={{display: "flex", gap: 0.5, flexWrap: "wrap", mt: 0.5}}>
                     {cloud !== undefined && <Chip label={`☁ ${cloud.toFixed(0)} %`} sx={{height: 20}}/>}
                     {formatsOf(item).slice(0, 4).map((f) => <Chip key={f} label={f} variant="outlined" sx={{height: 20}}/>)}
+                    <MoreChip rest={formatsOf(item).slice(4)}/>
                 </Box>
             </Box>
         </ListItemButton>

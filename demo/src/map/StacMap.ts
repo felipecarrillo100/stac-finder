@@ -27,8 +27,11 @@ const ESRI_IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World
 
 export interface Palette { accent: string; hover: string; extent: string; area: string }
 
-/** A collection extent to draw; `faint` for collections listed as unsure (they might not have what was asked). */
-export interface Extent { id: string; title: string; bbox: Bbox; faint?: boolean }
+/**
+ * A collection extent to draw: its overall box and the areas within it that it declares (`subBboxes`, drawn thinner);
+ * `faint` for collections listed as unsure (they might not have what was asked).
+ */
+export interface Extent { id: string; title: string; bbox: Bbox; subBboxes?: Bbox[]; faint?: boolean }
 
 /** A vector layer of keyed features with hover and selection, drawn by a style function. */
 class KeyedLayer {
@@ -67,6 +70,12 @@ class KeyedLayer {
     invalidate() { this.painter.invalidateAll(); }
 }
 
+/** The collection id of an extent's key ("{id}" or "{id}#{n}" for a sub-area). */
+function collectionOfKey(key: string): string {
+    const at = key.lastIndexOf("#");
+    return at > 0 && /^\d+$/.test(key.slice(at + 1)) ? key.slice(0, at) : key;
+}
+
 /** The explorer's map. */
 export class StacMap {
     readonly map: WebGLMap;
@@ -102,10 +111,16 @@ export class StacMap {
         });
         this.map.layerTree.addChild(new RasterTileSetLayer(basemap, {label: "Esri World Imagery", layerType: LayerType.BASE}), "bottom");
         this.area = new KeyedLayer(this.map, "Search area", () => ({stroke: palette.area, fill: "rgba(0,0,0,0)", width: 2}));
-        this.extents = new KeyedLayer(this.map, "Collection extents", (k, s) => ({
-            stroke: s.hot ? palette.hover : this.faint.has(k) ? "rgba(148,163,184,0.45)" : palette.extent, width: s.hot ? 2.5 : 1,
-            fill: s.hot ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0)",
-        }));
+        // Keys are the collection id, or "{id}#{n}" for its n-th declared sub-area (thinner).
+        this.extents = new KeyedLayer(this.map, "Collection extents", (k, s) => {
+            const id = collectionOfKey(k), sub = k !== id;
+            const hot = s.hot || this.extents.hot === id;
+            return {
+                stroke: hot ? palette.hover : this.faint.has(id) ? "rgba(148,163,184,0.45)" : palette.extent,
+                width: hot ? (sub ? 1.5 : 2.5) : sub ? 0.75 : 1,
+                fill: hot ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0)",
+            };
+        });
         // Items: chosen in the accent colour, the focused one (its details shown) thicker, hover in amber.
         this.footprints = new KeyedLayer(this.map, "Item footprints", (_k, s) => ({
             stroke: s.hot ? palette.hover : s.chosen || s.focus ? palette.accent : "rgba(255,255,255,0.6)",
@@ -117,7 +132,7 @@ export class StacMap {
             if (this.syncing) return;
             const items = this.map.selectedObjects.filter((p) => p.layer === this.footprints.layer).flatMap((p) => p.selected.map((f) => String(f.id)));
             const coll = this.map.selectedObjects.find((p) => p.layer === this.extents.layer)?.selected[0];
-            if (coll) this.onCollectionClick(String(coll.id));
+            if (coll) this.onCollectionClick(collectionOfKey(String(coll.id)));
             this.onSelectionChange(items);
         }));
         // The view settles: tell the explorer once, after a short pause (panning fires many changes).
@@ -165,7 +180,13 @@ export class StacMap {
     /** Draws collection extents (the overall bbox of each). */
     setExtents(extents: Extent[]) {
         this.faint = new Set(extents.filter((e) => e.faint).map((e) => e.id));
-        this.extents.set(extents.filter((e) => e.bbox[2] - e.bbox[0] < 359).map((e) => ({key: e.id, shape: this.boxShape(e.bbox), properties: {title: e.title}})));
+        // Global boxes are not drawn (the list marks those collections Global); declared sub-areas are, even of a
+        // global collection, since they say where its data is.
+        const regional = (b: Bbox) => b[2] - b[0] < 359;
+        this.extents.set(extents.flatMap((e) => [
+            ...(regional(e.bbox) ? [{key: e.id, shape: this.boxShape(e.bbox), properties: {title: e.title}}] : []),
+            ...(e.subBboxes ?? []).filter(regional).map((b, i) => ({key: `${e.id}#${i + 1}`, shape: this.boxShape(b), properties: {title: e.title}})),
+        ]));
     }
 
     /** Draws item footprints, keyed by itemKey. */

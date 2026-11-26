@@ -25,6 +25,8 @@ export interface CollectionSummary {
     title?: string;
     /** Spatial extent `[west, south, east, north]` in degrees, when declared. */
     bbox?: Bbox;
+    /** The bboxes after the first: the areas the data covers within `bbox` (empty when there are none). */
+    subBboxes: Bbox[];
     /** Temporal extent `[start, end]` as RFC 3339 strings; `null` for an open end. */
     interval: [string | null, string | null];
     /** Band names a model would get (EO common names, else asset keys), from the collection's item_assets. */
@@ -392,7 +394,7 @@ export function mediaTypeMatch(known: CollectionSummary | CollectionMediaTypes |
  */
 export function summarise(d: CollectionDescription): CollectionSummary {
     return {
-        id: d.id, title: d.title, bbox: d.bbox, interval: d.interval, bands: collectionBands(d), properties: Object.keys(d.summaries),
+        id: d.id, title: d.title, bbox: d.bbox, subBboxes: d.subBboxes, interval: d.interval, bands: collectionBands(d), properties: Object.keys(d.summaries),
         bandNaming: d.assets.some((a) => a.bands.some((b) => b.commonName !== undefined)) ? "common-names"
             : d.assets.length ? "asset-keys" : "none",
         keywords: d.keywords, description: d.description,

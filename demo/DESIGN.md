@@ -68,14 +68,24 @@ QGIS, Earthdata Search and EarthExplorer. The pattern numbers below refer to its
 - **Filter chips:** Area (The world / Map view, the default / Bounding box, as in Search), "Hide global", "Period"
   (from–to), and "Formats": the same searchable, grouped multi-select as in Search, over the formats of all listed
   collections, with how many collections offer each.
-  - A collection's formats come from its `item_assets` (no request), else from one of its items, read when its card
-    comes into view (at most 4 at once). "Check the other n" reads the rest, one request each.
+  - A collection's formats come from its `item_assets` (no request), else from one of its items. The menu is also an
+    overview of what the catalog holds, so the first time it is opened (or a format is ticked) every listed
+    collection without `item_assets` is read, one item each, 4 at a time (`collectionsMediaTypes`), with
+    "Reading formats: 120 of 509 · Stop" under the menu. A new text search reads what the list then holds. Until all
+    are read, counts say "so far" and the placeholder "N formats seen so far". Nothing is remembered between
+    visits (servers change, some daily); the reload button forgets what was read.
+  - The summary line says what is known: "25 with COG · 19 read without it · 509 not read yet (hidden)", and
+    "declared without it" only where `item_assets` say so.
   - The list shows the matches. A collection known not to match (its `item_assets` have none of the chosen formats)
     is left out. One that might match (its item read has none of them, or it is not read yet) is behind a line
     "n more might have …: Show them"; shown, it follows the matches, dimmed. A sample shows which formats exist,
     not which do not, so these are never called non-matching.
   - The map draws the extents of exactly the collections listed (text search and formats included), the unsure
     ones faint.
+  - The declared sub-areas of a collection (the bboxes after its overall one) are drawn as thinner boxes, also for
+    global collections, whose overall box is not drawn (their card says Global).
+- **Nothing is left out silently.** Where a list is shortened, it says so: "+3" chips with the rest in a tooltip
+  (keywords on cards, formats on result rows), "Showing 300 of 412 cards", "Showing 40 of 63 queryables · Show all".
   - The formats ticked here are carried into Search, where the chosen collection offers them.
 - **A summary line under them:** "381 of 428 collections · server filtered by area and period, then here", in the
   words of `ServerCollectionSearch` (pattern 8).

@@ -42,7 +42,7 @@ export function MapPanel({onMap}: { onMap: (m: StacMap) => void }) {
     useEffect(() => {
         const unsure = new Set(browse.unsure.map((c) => c.id));
         ref.current?.setExtents(s.step === "collections" || s.step === "catalog"
-            ? browse.shown.filter((c) => c.bbox).map((c) => ({id: c.id, title: c.title ?? c.id, bbox: c.bbox!, faint: unsure.has(c.id)})) : []);
+            ? browse.shown.filter((c) => c.bbox).map((c) => ({id: c.id, title: c.title ?? c.id, bbox: c.bbox!, subBboxes: c.subBboxes, faint: unsure.has(c.id)})) : []);
     }, [browse.shown, browse.unsure, s.step]);
     // The footprints of the display page shown, as in the list.
     const shown = shownItems(s);

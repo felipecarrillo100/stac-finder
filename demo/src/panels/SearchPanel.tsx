@@ -9,6 +9,9 @@ import {domainOf, fromValue, toValue, usePeriodMode} from "../components/periodV
 import {FormatPicker} from "./FormatPicker.js";
 import {groupFormats} from "../formats.js";
 
+/** Queryables shown as chips before "Show all". */
+const QUERYABLES_SHOWN = 40;
+
 /** Degradations, in plain words. */
 const DEGRADATION: Record<string, string> = {
     "datetime-normalised": "dates written as the server expects",
@@ -72,6 +75,7 @@ function DataRange() {
 export function SearchPanel() {
     const s = useExplorer();
     const [advanced, setAdvanced] = useState(false);
+    const [allQueryables, setAllQueryables] = useState(false);
     const [mode, setMode] = usePeriodMode();
     const c = s.collection;
     if (s.collectionLoading) return <Box sx={{p: 2}}><LinearProgress/></Box>;
@@ -140,12 +144,17 @@ export function SearchPanel() {
                         placeholder="platform = 'sentinel-2a' AND eo:cloud_cover < 10" error={!!s.cql2Error} helperText={s.cql2Error ?? undefined}
                         slotProps={{htmlInput: {style: {fontFamily: "JetBrains Mono, monospace", fontSize: 12}}}}/>
                     {!!c.queryables.length && <Box sx={{display: "flex", gap: 0.5, flexWrap: "wrap", mt: 1}}>
-                        {c.queryables.slice(0, 40).map((q) => (
-                            <Tooltip key={q.name} title={[q.title, q.type, q.enum ? `one of ${q.enum.slice(0, 8).join(", ")}` : "", q.minimum !== undefined ? `${q.minimum}..${q.maximum}` : ""].filter(Boolean).join(" · ")}>
+                        {c.queryables.slice(0, allQueryables ? undefined : QUERYABLES_SHOWN).map((q) => (
+                            <Tooltip key={q.name} title={[q.title, q.type, q.enum ? `one of ${q.enum.slice(0, 8).join(", ")}${q.enum.length > 8 ? ` and ${q.enum.length - 8} more` : ""}` : "",
+                                q.minimum !== undefined ? `${q.minimum}..${q.maximum}` : ""].filter(Boolean).join(" · ")}>
                                 <Chip label={q.name} variant="outlined" onClick={() => explorer.setForm({cql2: `${form.cql2}${form.cql2 ? " AND " : ""}${q.name} `})} sx={{fontFamily: "JetBrains Mono, monospace", fontSize: 11}}/>
                             </Tooltip>
                         ))}
                     </Box>}
+                    {c.queryables.length > QUERYABLES_SHOWN && <Typography variant="caption" color="text.secondary" component="div" sx={{mt: 0.5}}>
+                        {allQueryables ? `All ${c.queryables.length} queryables.` : `Showing ${QUERYABLES_SHOWN} of ${c.queryables.length} queryables.`}{" "}
+                        <Link component="button" variant="caption" onClick={() => setAllQueryables(!allQueryables)}>{allQueryables ? `Show ${QUERYABLES_SHOWN}` : "Show all"}</Link>
+                    </Typography>}
                 </Collapse>
             </Box>
             <Plan/>

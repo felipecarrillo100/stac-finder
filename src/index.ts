@@ -16,7 +16,7 @@
  */
 export {StacClient, StacSearch, StacError, describe as describeCollectionJson, followNext} from "./client.js";
 export {COLLECTION_PAGE_SIZE} from "./client.js";
-export type {CollectionDescription, CollectionMediaTypes, DateRange, TimeExtent, SeenTimes, CollectionFilter, ServerCollectionSearch, PageCursor, Queryable, SearchPage, StacClientOptions, StacProgress} from "./client.js";
+export type {CollectionDescription, CollectionMediaTypes, MediaTypesProgress, DateRange, TimeExtent, SeenTimes, CollectionFilter, ServerCollectionSearch, PageCursor, Queryable, SearchPage, StacClientOptions, StacProgress} from "./client.js";
 export {parseCapabilities, emptyProfile} from "./capabilities.js";
 export type {ServerProfile, StacCapabilities} from "./capabilities.js";
 export {planSearch, normaliseDatetime, itemMatches, requestFilter, exceptFilter, splitFilter} from "./plan.js";

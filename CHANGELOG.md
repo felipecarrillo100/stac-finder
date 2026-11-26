@@ -21,6 +21,9 @@ standard does, and leaves names for people ("COG", "GeoTIFF") to applications.
   (the items read have none, others may) or `"unknown"`.
 - `CollectionFilter.mediaTypes` (with `mediaTypesUnsure: "keep" | "drop"`, default keep): drops only the
   collections known not to match. Tested in the client; no server filters collections on asset media types.
+- `collectionsMediaTypes(ids, {concurrency, signal, onResult, onProgress})`: the media types of many collections,
+  4 at a time by default, in the order given; stopping resolves with what was read; failures are `null`.
+- `CollectionSummary.subBboxes`: the areas a collection declares after its overall bbox.
 
 ### Excluded periods and time extents (2026-11-21)
 

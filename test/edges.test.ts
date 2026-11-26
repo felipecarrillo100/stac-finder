@@ -193,6 +193,16 @@ describe("media types a collection offers", () => {
         expect(mediaTypeMatch(plain, [COG])).toBe("not-in-sample");
         expect(mediaTypeMatch(null, [COG])).toBe("unknown");
         expect(mediaTypeMatch(plain, [])).toBe("match");
+        // Many at once: in order, failures as null, counted; nothing starts after an abort.
+        const progress: { done: number; failed: number }[] = [];
+        const many = await client.collectionsMediaTypes(["declared", "plain", "missing", "plain"], {concurrency: 2, onProgress: (p) => progress.push(p)});
+        expect([...many.keys()]).toEqual(expect.arrayContaining(["declared", "plain", "missing"]));
+        expect(many.get("missing")).toBeNull();
+        expect(many.get("plain")).toEqual(plain);
+        expect(progress.at(-1)).toEqual({total: 3, done: 3, failed: 1});
+        const stopped = new AbortController();
+        stopped.abort();
+        expect((await client.collectionsMediaTypes(["declared"], {signal: stopped.signal})).size).toBe(0);
         const before = urls.length;
         await client.collectionMediaTypes("plain");
         expect(urls.length).toBe(before);   // cached
@@ -227,6 +237,7 @@ describe("filtering collections by media type", () => {
         expect(summaries.map((c) => [c.id, c.mediaTypeSource, c.mediaTypes])).toEqual([
             ["cog", "item_assets", [COG]], ["zip", "item_assets", ["application/x.ascii-xyz+zip"]], ["bare", "none", []]]);
         expect(summaries.map((c) => mediaTypeMatch(c, [COG]))).toEqual(["match", "no-match", "unknown"]);
+        expect(summaries.map((c) => c.subBboxes)).toEqual([[], [], []]);
     });
 });
 
