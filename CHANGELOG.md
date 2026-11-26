@@ -2,6 +2,17 @@
 
 ## 0.1.0 (unreleased)
 
+### The test servers, recorded and replayed (2026-11-26)
+
+- `test/servers.test.ts` replays one scenario (connect, list collections, describe one, a filtered search of two
+  pages, picking the least cloudy item, one sample item) against the recorded responses of eight real servers:
+  Earth Search, Planetary Computer, Copernicus Data Space, INPE BDC, swisstopo, NRCan CCMEO, the eoAPI demo and
+  the static GEM-15 catalog. What the client plans, learns and finds must stay as recorded; a request the
+  recording does not have fails the test. No network.
+- `spikes/record-servers.spike.ts` records them (about 12 s), trimming every response before the client sees it,
+  and writes `spikes/COMPATIBILITY.md`: what each server declares, how the filter was sent, what the client
+  learned and which requests failed.
+
 ### A building block: codes, a peer dependency, tolerant reading (2026-11-26)
 
 - `ogc-cql2` is a peer dependency (`^1.6.2`, tested with 1.6.2 and 1.7.0), no longer a dependency: the application
