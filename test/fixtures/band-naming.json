@@ -1,5 +1,5 @@
 {
- "description": "Band naming fixtures shared by stac-finder and ria-geotiff: real items (trimmed), with the band names, sources and aliases the naming rule must give. Recorded by spikes/record-naming-fixtures.spike.ts on 2026-11-20.",
+ "description": "Real items and the names, roles and aliases the naming rule (src/naming.ts) must give their GeoTIFF data assets. Items recorded by spikes/record-naming-fixtures.spike.ts on 2026-11-20; expectations re-recorded on 2026-11-27.",
  "cases": [
   {
    "source": "Planetary Computer Sentinel-2",
@@ -356,11 +356,10 @@
      "stableKey": "B01",
      "bands": [
       {
-       "name": "coastal",
-       "source": "common-name",
-       "aliases": [
-        "B01"
-       ]
+       "name": "B01",
+       "source": "key",
+       "aliases": [],
+       "role": "coastal"
       }
      ]
     },
@@ -369,11 +368,10 @@
      "stableKey": "B02",
      "bands": [
       {
-       "name": "blue",
-       "source": "common-name",
-       "aliases": [
-        "B02"
-       ]
+       "name": "B02",
+       "source": "key",
+       "aliases": [],
+       "role": "blue"
       }
      ]
     },
@@ -382,11 +380,10 @@
      "stableKey": "B03",
      "bands": [
       {
-       "name": "green",
-       "source": "common-name",
-       "aliases": [
-        "B03"
-       ]
+       "name": "B03",
+       "source": "key",
+       "aliases": [],
+       "role": "green"
       }
      ]
     },
@@ -395,11 +392,10 @@
      "stableKey": "B04",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
-       "aliases": [
-        "B04"
-       ]
+       "name": "B04",
+       "source": "key",
+       "aliases": [],
+       "role": "red"
       }
      ]
     },
@@ -441,11 +437,10 @@
      "stableKey": "B08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
-       "aliases": [
-        "B08"
-       ]
+       "name": "B08",
+       "source": "key",
+       "aliases": [],
+       "role": "nir"
       }
      ]
     },
@@ -465,11 +460,10 @@
      "stableKey": "B11",
      "bands": [
       {
-       "name": "swir16",
-       "source": "common-name",
-       "aliases": [
-        "B11"
-       ]
+       "name": "B11",
+       "source": "key",
+       "aliases": [],
+       "role": "swir16"
       }
      ]
     },
@@ -478,11 +472,10 @@
      "stableKey": "B12",
      "bands": [
       {
-       "name": "swir22",
-       "source": "common-name",
-       "aliases": [
-        "B12"
-       ]
+       "name": "B12",
+       "source": "key",
+       "aliases": [],
+       "role": "swir22"
       }
      ]
     },
@@ -524,18 +517,18 @@
      "stableKey": "visual",
      "bands": [
       {
-       "name": "visual_red",
-       "source": "common-name",
+       "name": "visual_B04",
+       "source": "band-name",
        "aliases": []
       },
       {
-       "name": "visual_green",
-       "source": "common-name",
+       "name": "visual_B03",
+       "source": "band-name",
        "aliases": []
       },
       {
-       "name": "visual_blue",
-       "source": "common-name",
+       "name": "visual_B02",
+       "source": "band-name",
        "aliases": []
       }
      ]
@@ -897,11 +890,10 @@
      "stableKey": "B01",
      "bands": [
       {
-       "name": "coastal",
-       "source": "common-name",
-       "aliases": [
-        "B01"
-       ]
+       "name": "B01",
+       "source": "key",
+       "aliases": [],
+       "role": "coastal"
       }
      ]
     },
@@ -910,11 +902,10 @@
      "stableKey": "B02",
      "bands": [
       {
-       "name": "blue",
-       "source": "common-name",
-       "aliases": [
-        "B02"
-       ]
+       "name": "B02",
+       "source": "key",
+       "aliases": [],
+       "role": "blue"
       }
      ]
     },
@@ -923,11 +914,10 @@
      "stableKey": "B03",
      "bands": [
       {
-       "name": "green",
-       "source": "common-name",
-       "aliases": [
-        "B03"
-       ]
+       "name": "B03",
+       "source": "key",
+       "aliases": [],
+       "role": "green"
       }
      ]
     },
@@ -936,11 +926,10 @@
      "stableKey": "B04",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
-       "aliases": [
-        "B04"
-       ]
+       "name": "B04",
+       "source": "key",
+       "aliases": [],
+       "role": "red"
       }
      ]
     },
@@ -982,11 +971,10 @@
      "stableKey": "B08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
-       "aliases": [
-        "B08"
-       ]
+       "name": "B08",
+       "source": "key",
+       "aliases": [],
+       "role": "nir"
       }
      ]
     },
@@ -1006,11 +994,10 @@
      "stableKey": "B11",
      "bands": [
       {
-       "name": "swir16",
-       "source": "common-name",
-       "aliases": [
-        "B11"
-       ]
+       "name": "B11",
+       "source": "key",
+       "aliases": [],
+       "role": "swir16"
       }
      ]
     },
@@ -1019,11 +1006,10 @@
      "stableKey": "B12",
      "bands": [
       {
-       "name": "swir22",
-       "source": "common-name",
-       "aliases": [
-        "B12"
-       ]
+       "name": "B12",
+       "source": "key",
+       "aliases": [],
+       "role": "swir22"
       }
      ]
     },
@@ -1065,18 +1051,18 @@
      "stableKey": "visual",
      "bands": [
       {
-       "name": "visual_red",
-       "source": "common-name",
+       "name": "visual_B04",
+       "source": "band-name",
        "aliases": []
       },
       {
-       "name": "visual_green",
-       "source": "common-name",
+       "name": "visual_B03",
+       "source": "band-name",
        "aliases": []
       },
       {
-       "name": "visual_blue",
-       "source": "common-name",
+       "name": "visual_B02",
+       "source": "band-name",
        "aliases": []
       }
      ]
@@ -1611,10 +1597,11 @@
      "bands": [
       {
        "name": "red",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B04"
-       ]
+       ],
+       "role": "red"
       }
      ]
     },
@@ -1624,10 +1611,11 @@
      "bands": [
       {
        "name": "green",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B03"
-       ]
+       ],
+       "role": "green"
       }
      ]
     },
@@ -1637,10 +1625,11 @@
      "bands": [
       {
        "name": "blue",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B02"
-       ]
+       ],
+       "role": "blue"
       }
      ]
     },
@@ -1650,10 +1639,11 @@
      "bands": [
       {
        "name": "nir",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B08"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     },
@@ -1663,10 +1653,11 @@
      "bands": [
       {
        "name": "swir22",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B12"
-       ]
+       ],
+       "role": "swir22"
       }
      ]
     },
@@ -1715,10 +1706,11 @@
      "bands": [
       {
        "name": "swir16",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B11"
-       ]
+       ],
+       "role": "swir16"
       }
      ]
     },
@@ -1739,10 +1731,11 @@
      "bands": [
       {
        "name": "nir08",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B8A"
-       ]
+       ],
+       "role": "nir08"
       }
      ]
     },
@@ -1774,10 +1767,11 @@
      "bands": [
       {
        "name": "coastal",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B01"
-       ]
+       ],
+       "role": "coastal"
       }
      ]
     },
@@ -1787,10 +1781,11 @@
      "bands": [
       {
        "name": "nir09",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B09"
-       ]
+       ],
+       "role": "nir09"
       }
      ]
     },
@@ -2346,10 +2341,11 @@
      "bands": [
       {
        "name": "red",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B04"
-       ]
+       ],
+       "role": "red"
       }
      ]
     },
@@ -2359,10 +2355,11 @@
      "bands": [
       {
        "name": "green",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B03"
-       ]
+       ],
+       "role": "green"
       }
      ]
     },
@@ -2372,10 +2369,11 @@
      "bands": [
       {
        "name": "blue",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B02"
-       ]
+       ],
+       "role": "blue"
       }
      ]
     },
@@ -2385,10 +2383,11 @@
      "bands": [
       {
        "name": "nir",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B08"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     },
@@ -2398,10 +2397,11 @@
      "bands": [
       {
        "name": "swir22",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B12"
-       ]
+       ],
+       "role": "swir22"
       }
      ]
     },
@@ -2450,10 +2450,11 @@
      "bands": [
       {
        "name": "swir16",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B11"
-       ]
+       ],
+       "role": "swir16"
       }
      ]
     },
@@ -2474,10 +2475,11 @@
      "bands": [
       {
        "name": "nir08",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B8A"
-       ]
+       ],
+       "role": "nir08"
       }
      ]
     },
@@ -2509,10 +2511,11 @@
      "bands": [
       {
        "name": "coastal",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B01"
-       ]
+       ],
+       "role": "coastal"
       }
      ]
     },
@@ -2522,10 +2525,11 @@
      "bands": [
       {
        "name": "nir09",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "B09"
-       ]
+       ],
+       "role": "nir09"
       }
      ]
     },
@@ -3030,11 +3034,10 @@
      "stableKey": "B01",
      "bands": [
       {
-       "name": "coastal",
-       "source": "common-name",
-       "aliases": [
-        "B01"
-       ]
+       "name": "B01",
+       "source": "key",
+       "aliases": [],
+       "role": "coastal"
       }
      ]
     },
@@ -3043,11 +3046,10 @@
      "stableKey": "B02",
      "bands": [
       {
-       "name": "blue",
-       "source": "common-name",
-       "aliases": [
-        "B02"
-       ]
+       "name": "B02",
+       "source": "key",
+       "aliases": [],
+       "role": "blue"
       }
      ]
     },
@@ -3056,11 +3058,10 @@
      "stableKey": "B03",
      "bands": [
       {
-       "name": "green",
-       "source": "common-name",
-       "aliases": [
-        "B03"
-       ]
+       "name": "B03",
+       "source": "key",
+       "aliases": [],
+       "role": "green"
       }
      ]
     },
@@ -3069,11 +3070,10 @@
      "stableKey": "B04",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
-       "aliases": [
-        "B04"
-       ]
+       "name": "B04",
+       "source": "key",
+       "aliases": [],
+       "role": "red"
       }
      ]
     },
@@ -3115,11 +3115,10 @@
      "stableKey": "B08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
-       "aliases": [
-        "B08"
-       ]
+       "name": "B08",
+       "source": "key",
+       "aliases": [],
+       "role": "nir"
       }
      ]
     },
@@ -3128,11 +3127,10 @@
      "stableKey": "B09",
      "bands": [
       {
-       "name": "nir09",
-       "source": "common-name",
-       "aliases": [
-        "B09"
-       ]
+       "name": "B09",
+       "source": "key",
+       "aliases": [],
+       "role": "nir09"
       }
      ]
     },
@@ -3141,11 +3139,10 @@
      "stableKey": "B11",
      "bands": [
       {
-       "name": "swir16",
-       "source": "common-name",
-       "aliases": [
-        "B11"
-       ]
+       "name": "B11",
+       "source": "key",
+       "aliases": [],
+       "role": "swir16"
       }
      ]
     },
@@ -3154,11 +3151,10 @@
      "stableKey": "B12",
      "bands": [
       {
-       "name": "swir22",
-       "source": "common-name",
-       "aliases": [
-        "B12"
-       ]
+       "name": "B12",
+       "source": "key",
+       "aliases": [],
+       "role": "swir22"
       }
      ]
     },
@@ -3167,11 +3163,10 @@
      "stableKey": "B8A",
      "bands": [
       {
-       "name": "nir08",
-       "source": "common-name",
-       "aliases": [
-        "B8A"
-       ]
+       "name": "B8A",
+       "source": "key",
+       "aliases": [],
+       "role": "nir08"
       }
      ]
     },
@@ -3731,11 +3726,10 @@
      "stableKey": "B01",
      "bands": [
       {
-       "name": "coastal",
-       "source": "common-name",
-       "aliases": [
-        "B01"
-       ]
+       "name": "B01",
+       "source": "key",
+       "aliases": [],
+       "role": "coastal"
       }
      ]
     },
@@ -3744,11 +3738,10 @@
      "stableKey": "B02",
      "bands": [
       {
-       "name": "blue",
-       "source": "common-name",
-       "aliases": [
-        "B02"
-       ]
+       "name": "B02",
+       "source": "key",
+       "aliases": [],
+       "role": "blue"
       }
      ]
     },
@@ -3757,11 +3750,10 @@
      "stableKey": "B03",
      "bands": [
       {
-       "name": "green",
-       "source": "common-name",
-       "aliases": [
-        "B03"
-       ]
+       "name": "B03",
+       "source": "key",
+       "aliases": [],
+       "role": "green"
       }
      ]
     },
@@ -3770,11 +3762,10 @@
      "stableKey": "B04",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
-       "aliases": [
-        "B04"
-       ]
+       "name": "B04",
+       "source": "key",
+       "aliases": [],
+       "role": "red"
       }
      ]
     },
@@ -3816,11 +3807,10 @@
      "stableKey": "B08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
-       "aliases": [
-        "B08"
-       ]
+       "name": "B08",
+       "source": "key",
+       "aliases": [],
+       "role": "nir"
       }
      ]
     },
@@ -3829,11 +3819,10 @@
      "stableKey": "B09",
      "bands": [
       {
-       "name": "nir09",
-       "source": "common-name",
-       "aliases": [
-        "B09"
-       ]
+       "name": "B09",
+       "source": "key",
+       "aliases": [],
+       "role": "nir09"
       }
      ]
     },
@@ -3842,11 +3831,10 @@
      "stableKey": "B11",
      "bands": [
       {
-       "name": "swir16",
-       "source": "common-name",
-       "aliases": [
-        "B11"
-       ]
+       "name": "B11",
+       "source": "key",
+       "aliases": [],
+       "role": "swir16"
       }
      ]
     },
@@ -3855,11 +3843,10 @@
      "stableKey": "B12",
      "bands": [
       {
-       "name": "swir22",
-       "source": "common-name",
-       "aliases": [
-        "B12"
-       ]
+       "name": "B12",
+       "source": "key",
+       "aliases": [],
+       "role": "swir22"
       }
      ]
     },
@@ -3868,11 +3855,10 @@
      "stableKey": "B8A",
      "bands": [
       {
-       "name": "nir08",
-       "source": "common-name",
-       "aliases": [
-        "B8A"
-       ]
+       "name": "B8A",
+       "source": "key",
+       "aliases": [],
+       "role": "nir08"
       }
      ]
     },
@@ -4433,10 +4419,11 @@
      "bands": [
       {
        "name": "red",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B4"
-       ]
+       ],
+       "role": "red"
       }
      ]
     },
@@ -4446,10 +4433,11 @@
      "bands": [
       {
        "name": "blue",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B2"
-       ]
+       ],
+       "role": "blue"
       }
      ]
     },
@@ -4536,10 +4524,11 @@
      "bands": [
       {
        "name": "green",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B3"
-       ]
+       ],
+       "role": "green"
       }
      ]
     },
@@ -4548,12 +4537,12 @@
      "stableKey": "nir08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
+       "name": "nir08",
+       "source": "key",
        "aliases": [
-        "nir08",
         "OLI_B5"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     },
@@ -4562,12 +4551,12 @@
      "stableKey": "lwir11",
      "bands": [
       {
-       "name": "lwir",
-       "source": "common-name",
+       "name": "lwir11",
+       "source": "key",
        "aliases": [
-        "lwir11",
         "TIRS_B10"
-       ]
+       ],
+       "role": "lwir"
       }
      ]
     },
@@ -4577,10 +4566,11 @@
      "bands": [
       {
        "name": "swir16",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B6"
-       ]
+       ],
+       "role": "swir16"
       }
      ]
     },
@@ -4590,10 +4580,11 @@
      "bands": [
       {
        "name": "swir22",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B7"
-       ]
+       ],
+       "role": "swir22"
       }
      ]
     },
@@ -4603,10 +4594,11 @@
      "bands": [
       {
        "name": "coastal",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B1"
-       ]
+       ],
+       "role": "coastal"
       }
      ]
     },
@@ -5123,10 +5115,11 @@
      "bands": [
       {
        "name": "red",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B4"
-       ]
+       ],
+       "role": "red"
       }
      ]
     },
@@ -5136,10 +5129,11 @@
      "bands": [
       {
        "name": "blue",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B2"
-       ]
+       ],
+       "role": "blue"
       }
      ]
     },
@@ -5226,10 +5220,11 @@
      "bands": [
       {
        "name": "green",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B3"
-       ]
+       ],
+       "role": "green"
       }
      ]
     },
@@ -5238,12 +5233,12 @@
      "stableKey": "nir08",
      "bands": [
       {
-       "name": "nir",
-       "source": "common-name",
+       "name": "nir08",
+       "source": "key",
        "aliases": [
-        "nir08",
         "OLI_B5"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     },
@@ -5252,12 +5247,12 @@
      "stableKey": "lwir11",
      "bands": [
       {
-       "name": "lwir",
-       "source": "common-name",
+       "name": "lwir11",
+       "source": "key",
        "aliases": [
-        "lwir11",
         "TIRS_B10"
-       ]
+       ],
+       "role": "lwir"
       }
      ]
     },
@@ -5267,10 +5262,11 @@
      "bands": [
       {
        "name": "swir16",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B6"
-       ]
+       ],
+       "role": "swir16"
       }
      ]
     },
@@ -5280,10 +5276,11 @@
      "bands": [
       {
        "name": "swir22",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B7"
-       ]
+       ],
+       "role": "swir22"
       }
      ]
     },
@@ -5293,10 +5290,11 @@
      "bands": [
       {
        "name": "coastal",
-       "source": "common-name",
+       "source": "key",
        "aliases": [
         "OLI_B1"
-       ]
+       ],
+       "role": "coastal"
       }
      ]
     },
@@ -5400,32 +5398,36 @@
      "stableKey": "image",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
+       "name": "image_Red",
+       "source": "band-name",
        "aliases": [
         "Red"
-       ]
+       ],
+       "role": "red"
       },
       {
-       "name": "green",
-       "source": "common-name",
+       "name": "image_Green",
+       "source": "band-name",
        "aliases": [
         "Green"
-       ]
+       ],
+       "role": "green"
       },
       {
-       "name": "blue",
-       "source": "common-name",
+       "name": "image_Blue",
+       "source": "band-name",
        "aliases": [
         "Blue"
-       ]
+       ],
+       "role": "blue"
       },
       {
-       "name": "nir",
-       "source": "common-name",
+       "name": "image_NIR",
+       "source": "band-name",
        "aliases": [
         "NIR"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     }
@@ -5496,32 +5498,36 @@
      "stableKey": "image",
      "bands": [
       {
-       "name": "red",
-       "source": "common-name",
+       "name": "image_Red",
+       "source": "band-name",
        "aliases": [
         "Red"
-       ]
+       ],
+       "role": "red"
       },
       {
-       "name": "green",
-       "source": "common-name",
+       "name": "image_Green",
+       "source": "band-name",
        "aliases": [
         "Green"
-       ]
+       ],
+       "role": "green"
       },
       {
-       "name": "blue",
-       "source": "common-name",
+       "name": "image_Blue",
+       "source": "band-name",
        "aliases": [
         "Blue"
-       ]
+       ],
+       "role": "blue"
       },
       {
-       "name": "nir",
-       "source": "common-name",
+       "name": "image_NIR",
+       "source": "band-name",
        "aliases": [
         "NIR"
-       ]
+       ],
+       "role": "nir"
       }
      ]
     }
@@ -5563,9 +5569,7 @@
       {
        "name": "_0_5_2056_5728_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissalti3d_2019_2598_1198_0_5_2056_5728_tif"
-       ]
+       "aliases": []
       }
      ]
     },
@@ -5576,9 +5580,7 @@
       {
        "name": "_2_2056_5728_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissalti3d_2019_2598_1198_2_2056_5728_tif"
-       ]
+       "aliases": []
       }
      ]
     }
@@ -5620,9 +5622,7 @@
       {
        "name": "_0_5_2056_5728_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissalti3d_2019_2599_1198_0_5_2056_5728_tif"
-       ]
+       "aliases": []
       }
      ]
     },
@@ -5633,9 +5633,7 @@
       {
        "name": "_2_2056_5728_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissalti3d_2019_2599_1198_2_2056_5728_tif"
-       ]
+       "aliases": []
       }
      ]
     }
@@ -5667,9 +5665,7 @@
       {
        "name": "_2_2056_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissimage_dop10_2018_2602_1197_2_2056_tif"
-       ]
+       "aliases": []
       }
      ]
     },
@@ -5680,9 +5676,7 @@
       {
        "name": "_0_1_2056_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissimage_dop10_2018_2602_1197_0_1_2056_tif"
-       ]
+       "aliases": []
       }
      ]
     }
@@ -5714,9 +5708,7 @@
       {
        "name": "_2_2056_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissimage_dop10_2018_2602_1198_2_2056_tif"
-       ]
+       "aliases": []
       }
      ]
     },
@@ -5727,9 +5719,7 @@
       {
        "name": "_0_1_2056_tif",
        "source": "key-without-item-id",
-       "aliases": [
-        "swissimage_dop10_2018_2602_1198_0_1_2056_tif"
-       ]
+       "aliases": []
       }
      ]
     }

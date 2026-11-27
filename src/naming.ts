@@ -1,40 +1,42 @@
 /**
- * How the bands of STAC assets are named: one rule, the same in stac-finder and ria-geotiff (this file is identical in
- * both, and both run the shared fixtures of `test/fixtures/band-naming.json`).
+ * How the bands of STAC assets are named and what they mean: one rule, used by `cogSources` (`stac-finder/cog`)
+ * and by anything that lists a collection's bands.
  *
- * Names are roles first: an asset's EO common name (`red`, `nir`) when no other asset of the list has it, else its
- * key. Styles store these names, so a style written on one catalog works on another. Two things make the names
- * stable and the styles portable:
- * - **Stable keys**: an asset key that starts with the item's id loses it. swisstopo names assets after the tile
- *   (`swissalti3d_2019_2598-1198_0.5_2056_5728.tif`), so every tile would get its own band name; without the id,
- *   30 tiles give 4 keys, one per resolution and format.
- * - **Aliases**: each band also answers to its asset key, its band `name` and its common name, so a style that
- *   names `B04` (Planetary Computer) or `OLI_B4` (Landsat) finds the band named `red`. An alias never replaces a
- *   name; resolving through one is reported (see {@link resolveBandName}).
+ * A band has three things, each said once:
+ * - a **name**: its identity, taken from the asset key (`B04` on Planetary Computer, `red` on Earth Search). It
+ *   depends on that asset alone, never on which other assets are listed. Per-tile keys first lose the item's id
+ *   ({@link stableAssetKey}), so the tiles of a mosaic share their names.
+ * - a **role**: what it means, the EO common name (`red`, `nir`, `swir16`). At most one band of a list has a role,
+ *   so a style written with roles (`(nir - red) / (nir + red)`) finds one band on every catalog.
+ * - **aliases**: other names that find it, such as the band's own name in the catalog (`B04` for Earth Search's
+ *   `red`, `OLI_B4` for Landsat's).
  *
- * Evidence: the band naming spike of stac-finder (`spikes/BAND-NAMING.md`), on nine real collections.
+ * Evidence: the band naming spike (`spikes/BAND-NAMING.md`), on nine real collections: styles written by meaning
+ * are the portable ones, and keys are the stable ones.
  */
 import type {BandDescriptor} from "./bands.js";
 
 /**
  * Where a band name comes from:
- * - `"common-name"`: the EO common name (`red`), or a role alias of it (`nir08` named `nir`);
  * - `"key"`: the asset key;
  * - `"key-without-item-id"`: the asset key without the item's id (per-tile keys);
- * - `"band-name"`: the band's `name`, in a multiband asset;
- * - `"band-index"`: `{key}_b{n}`, a multiband band without a name.
+ * - `"band-name"`: `{key}_{name}`, a band of a multiband asset that has a name;
+ * - `"band-index"`: `{key}_b{n}`, a band of a multiband asset without a name;
+ * - `"given"`: the application gave it (`names`).
  *
  * @category Assets and bands
  */
-export type BandNameSource = "common-name" | "key" | "key-without-item-id" | "band-name" | "band-index";
+export type BandNameSource = "key" | "key-without-item-id" | "band-name" | "band-index" | "given";
 
 /** One named band. @category Assets and bands */
 export interface NamedBand {
-    /** The band name (a valid identifier). */
+    /** The band name (a valid identifier): its identity. */
     name: string;
     /** Where the name comes from. */
     source: BandNameSource;
-    /** Other names that resolve to this band: its asset key, band name and common name, as identifiers. */
+    /** What the band means (`"red"`, `"nir"`): its EO common name, when it is the one band of the list with it. */
+    role?: string;
+    /** Other names that find this band: its band name in the catalog and its common name, as identifiers. */
     aliases: string[];
 }
 
@@ -78,89 +80,125 @@ export function stableAssetKey(key: string, itemId?: string): string {
     return rest || key;
 }
 
-/** Common names that differ between sensors for the same role; used when the plain name is free. */
-const ROLE_ALIASES: Record<string, string> = {nir08: "nir", lwir11: "lwir"};
+/** Common names that stand in for a role when no band has the role itself: Landsat has `nir08`, no `nir`. */
+const STAND_INS: Record<string, string> = {nir08: "nir", lwir11: "lwir"};
 
 /**
- * The bands of a list of assets, named by the one naming rule.
+ * The bands of a list of assets, with their names, roles and aliases.
  *
- * - Keys first lose the item's id ({@link stableAssetKey}) when `itemId` is given.
- * - A single-band (or undescribed) asset takes its EO common name when `naming` is `"common-name"` and no other
- *   single-band asset of the list shares it (Sentinel-2's three `rededge` assets keep their keys); otherwise, or
- *   when that name is taken, its stable key (else its key, when two stable keys collide).
- * - A multiband asset takes one name per band: its common name (unless `naming` is `"asset-key"`), else its name,
- *   else `{stable key}_b{n}` (1-based). A name a single-band asset already has gets the stable key as a prefix:
- *   Planetary Computer's 3-band `visual` gives `visual_red`, `visual_green`, `visual_blue` beside `red` (B04).
- * - Every name is made a valid identifier.
- * - Landsat's `nir08` / `lwir11` (single-band) become `nir` / `lwir` when no band of the list has that name.
- * - Aliases: each band's asset key, stable key, band name and common name (as identifiers), unless that is a band
- *   name already, or another band claimed it first (fewer-band assets first, then in list order). A common name that
- *   several bands share (Sentinel-2's three `rededge`) is no alias: it would mean a different band on each catalog.
+ * **Names** (identity, from the asset alone):
+ * - a single-band (or undescribed) asset: its stable key ({@link stableAssetKey}, when `itemId` is given), else
+ *   its key when two stable keys collide;
+ * - a band of a multiband asset: `{stable key}_{band name}`, else `{stable key}_b{n}` (1-based);
+ * - or the name the application gives in `names`. Every name is made a valid identifier. A list of names (or of
+ *   roles) for an asset the catalog does not describe says how many bands it holds.
+ *
+ * **Roles** (meaning, at most one band each): the EO common name of the band, or the role the application gives
+ * in `roles`. Single-band assets claim first: Planetary Computer's `B04` is `red`, not the first band of its
+ * 3-band `visual`. A common name that several single-band assets share is nobody's role (Sentinel-2's three
+ * `rededge`): it would mean a different band on each catalog. `nir08` and `lwir11` stand in for `nir` and `lwir`
+ * when no band has those (Landsat). A role that is another band's name is not given: the name wins.
+ *
+ * **Aliases**: the band's own name in the catalog (`B04`, `OLI_B4`) and its common name when that is not its role
+ * (`nir08` for a band whose role is `nir`), unless a band has that name or role, another band claimed it first
+ * (fewer-band assets first, then list order), or several bands share that common name.
  *
  * @param assets The assets, in order, with their bands (from `assetBands`).
- * @param options `naming`: `"common-name"` (default) or `"asset-key"`; `itemId`: the item's id, for stable keys.
+ * @param options `itemId`: the item's id, for stable keys. `names`: band names per asset key (the key as in the
+ *   item, or the stable key), one for a single-band asset or a list in band order. `roles`: roles per asset key in
+ *   the same way; `null` in a list (or `""`) gives a band no role.
  * @returns One entry per asset, in the order of `assets`.
  * @example
  * ```ts
  * const named = nameBands(Object.entries(item.assets).map(([key, a]) => ({key, bands: assetBands(a, item)})), {itemId: item.id});
- * // [{key: "B04", stableKey: "B04", bands: [{name: "red", source: "common-name", aliases: ["B04"]}]}, ...]
+ * // Planetary Computer: [{key: "B04", stableKey: "B04", bands: [{name: "B04", source: "key", role: "red", aliases: []}]}, ...]
+ * // Earth Search:       [{key: "red", stableKey: "red", bands: [{name: "red", source: "key", role: "red", aliases: ["B04"]}]}, ...]
  * ```
  *
  * @category Assets and bands
  */
-export function nameBands(assets: { key: string; bands: BandDescriptor[] }[],
-    options: { naming?: "common-name" | "asset-key"; itemId?: string } = {}): NamedAsset[] {
-    const naming = options.naming ?? "common-name";
-    const list = assets.map((a) => ({...a, stableKey: stableAssetKey(a.key, options.itemId)}));
-    const single = list.filter((a) => a.bands.length <= 1);
-    const commonOf = (a: { bands: BandDescriptor[] }) => (naming === "common-name" ? a.bands[0]?.commonName : undefined);
-    const counts = new Map<string, number>();
-    for (const a of single) { const c = commonOf(a); if (c) counts.set(c, (counts.get(c) ?? 0) + 1); }
+export function nameBands(assets: { key: string; bands: BandDescriptor[] }[], options: {
+    itemId?: string;
+    names?: Record<string, string | string[]>;
+    roles?: Record<string, string | (string | null)[]>;
+} = {}): NamedAsset[] {
+    const givenFor = <T>(map: Record<string, T> | undefined, a: { key: string; stableKey: string }): T | undefined => map?.[a.key] ?? map?.[a.stableKey];
+    const length = (given: unknown) => (Array.isArray(given) ? given.length : 0);
+    // As many bands as the catalog describes, or as the application names: a list of names says what an undescribed file holds.
+    const list = assets.map((a) => ({...a, stableKey: stableAssetKey(a.key, options.itemId)}))
+        .map((a) => ({...a, count: Math.max(1, a.bands.length, length(givenFor(options.names, a)), length(givenFor(options.roles, a)))}));
+    const at = <T>(given: T | T[] | undefined, i: number): T | undefined => (Array.isArray(given) ? given[i] : i === 0 ? given : undefined);
+
+    // Names: single-band assets first, so that a multiband band never takes the key of an asset.
     const named = new Map<string, NamedBand[]>();
     const taken = new Set<string>();
-    const keySource = (a: { key: string; stableKey: string }): BandNameSource => (a.stableKey !== a.key ? "key-without-item-id" : "key");
-    for (const a of single) {
-        // A common name shared by several assets is ambiguous: those assets keep their keys.
-        const c = commonOf(a);
-        const common = c && counts.get(c) === 1 && !taken.has(bandIdentifier(c)) ? bandIdentifier(c) : undefined;
-        let name = common ?? bandIdentifier(a.stableKey);
-        let source: BandNameSource = common ? "common-name" : keySource(a);
-        if (taken.has(name)) { name = bandIdentifier(a.key); source = "key"; }
-        named.set(a.key, [{name, source, aliases: []}]);
-        taken.add(name);
-    }
-    for (const a of list) {
-        if (a.bands.length <= 1) continue;
-        const bands = a.bands.map((b, i): NamedBand => {
-            const band: NamedBand = naming !== "asset-key" && b.commonName ? {name: bandIdentifier(b.commonName), source: "common-name", aliases: []}
-                : b.name ? {name: bandIdentifier(b.name), source: "band-name", aliases: []}
-                    : {name: bandIdentifier(`${a.stableKey}_b${i + 1}`), source: "band-index", aliases: []};
-            if (taken.has(band.name)) band.name = bandIdentifier(`${a.stableKey}_${band.name}`);
-            return band;
-        });
-        named.set(a.key, bands);
-        bands.forEach((b) => taken.add(b.name));
-    }
-    // Role aliases (Landsat nir08 → nir) only where the plain name is free: Sentinel-2 has both nir (B08) and nir08 (B8A).
-    for (const a of single) {
-        const [band] = named.get(a.key)!;
-        const role = ROLE_ALIASES[band.name];
-        if (role && !taken.has(role)) { taken.delete(band.name); taken.add(role); band.name = role; band.source = "common-name"; }
-    }
-    // Aliases: other names a style may use for the band. Fewer-band assets claim first; a band name is never an alias,
-    // nor a common name several bands share.
-    const shared = new Map<string, number>();
-    for (const a of list) for (const b of a.bands) if (b.commonName) shared.set(bandIdentifier(b.commonName), (shared.get(bandIdentifier(b.commonName)) ?? 0) + 1);
-    const claimed = new Set<string>();
-    const order = [...list].sort((x, y) => Math.max(1, x.bands.length) - Math.max(1, y.bands.length));
+    const order = [...list].sort((x, y) => x.count - y.count);
     for (const a of order) {
-        const bands = named.get(a.key)!;
-        bands.forEach((band, i) => {
+        const given = givenFor(options.names, a);
+        const bands = Array.from({length: a.count}, (_, i): NamedBand => {
+            const own = at(given, i);
+            if (own) return {name: bandIdentifier(own), source: "given", aliases: []};
+            const base = (key: string) => (a.count === 1 ? key : a.bands[i]?.name ? `${key}_${a.bands[i].name}` : `${key}_b${i + 1}`);
+            let name = bandIdentifier(base(a.stableKey));
+            let source: BandNameSource = a.count > 1 ? (a.bands[i]?.name ? "band-name" : "band-index") : a.stableKey !== a.key ? "key-without-item-id" : "key";
+            if (taken.has(name) && a.stableKey !== a.key) { name = bandIdentifier(base(a.key)); if (a.count === 1) source = "key"; }
+            return {name, source, aliases: []};
+        });
+        bands.forEach((b) => taken.add(b.name));
+        named.set(a.key, bands);
+    }
+
+    // Roles: given ones first, then the catalog's, single-band assets before multiband ones.
+    const roles = new Set<string>();
+    const claim = (band: NamedBand, role: string | undefined): void => {
+        if (!role || band.role || roles.has(role) || (taken.has(role) && band.name !== role)) return;
+        band.role = role;
+        roles.add(role);
+    };
+    const refused = new Set<NamedBand>();
+    for (const a of order) {
+        const given = givenFor(options.roles, a);
+        if (given === undefined) continue;
+        named.get(a.key)!.forEach((band, i) => {
+            const own = at<string | null>(given, i);
+            if (own === null || own === "") refused.add(band);
+            else if (own) claim(band, bandIdentifier(own));
+        });
+    }
+    const commonOf = (a: typeof list[number], i: number) => (a.bands[i]?.commonName ? bandIdentifier(a.bands[i].commonName!) : undefined);
+    const singles = new Map<string, number>();
+    for (const a of list) { const c = a.count === 1 ? commonOf(a, 0) : undefined; if (c) singles.set(c, (singles.get(c) ?? 0) + 1); }
+    for (const a of order) {
+        named.get(a.key)!.forEach((band, i) => {
+            const c = commonOf(a, i);
+            if (!c || refused.has(band)) return;
+            // Several single-band assets with one common name: nobody's role, also not a multiband band's.
+            if ((singles.get(c) ?? 0) > 1) return;
+            claim(band, c);
+        });
+    }
+    const all = order.flatMap((a) => named.get(a.key)!);
+    const standIns = new Map<NamedBand, string>();
+    for (const [from, to] of Object.entries(STAND_INS)) {
+        const band = all.find((b) => b.role === from);
+        if (!band || roles.has(to) || taken.has(to)) continue;
+        roles.delete(from);
+        roles.add(to);
+        band.role = to;
+        standIns.set(band, from);
+    }
+
+    // Aliases: other names a style may use for the band.
+    const shared = new Map<string, number>();
+    for (const a of list) for (let i = 0; i < a.count; i++) { const c = commonOf(a, i); if (c) shared.set(c, (shared.get(c) ?? 0) + 1); }
+    const claimed = new Set<string>();
+    for (const a of order) {
+        named.get(a.key)!.forEach((band, i) => {
             const b = a.bands[i] ?? {};
-            const candidates = [b.commonName, b.name, ...(bands.length === 1 ? [a.key, a.stableKey] : [])]
-                .filter((x): x is string => !!x).map(bandIdentifier);
+            const common = commonOf(a, i);
+            const candidates = [b.name ? bandIdentifier(b.name) : undefined, standIns.get(band), common && (shared.get(common) ?? 0) === 1 ? common : undefined];
             for (const alias of candidates) {
-                if (alias === band.name || taken.has(alias) || claimed.has(alias) || (shared.get(alias) ?? 0) > 1) continue;
+                if (!alias || alias === band.name || alias === band.role || taken.has(alias) || roles.has(alias) || claimed.has(alias)) continue;
                 claimed.add(alias);
                 band.aliases.push(alias);
             }
@@ -169,42 +207,26 @@ export function nameBands(assets: { key: string; bands: BandDescriptor[] }[],
     return list.map((a) => ({key: a.key, stableKey: a.stableKey, bands: named.get(a.key)!}));
 }
 
-/**
- * The band names of a list of assets, by {@link nameBands}: asset key to its band names (one for a single-band
- * asset), in the order of `assets`.
- *
- * @param assets The assets, in order, with their bands.
- * @param naming `"common-name"` (default) or `"asset-key"`.
- * @param itemId The item's id, for stable keys. Optional.
- * @returns Asset key to band names.
- *
- * @internal
- *
- * @category Assets and bands
- */
-export function nameAssetBands(assets: { key: string; bands: BandDescriptor[] }[], naming: "common-name" | "asset-key" = "common-name",
-    itemId?: string): Record<string, string[]> {
-    return Object.fromEntries(nameBands(assets, {naming, ...(itemId ? {itemId} : {})}).map((a) => [a.key, a.bands.map((b) => b.name)]));
-}
-
 /** A band found by {@link resolveBandName}. @category Assets and bands */
 export interface ResolvedBandName {
     /** The band's name. */
     name: string;
-    /** The alias it was found through; undefined when the name itself is a band name. */
-    via?: string;
+    /** How it was found, when not by its name: through an alias, or by its role. */
+    via?: "alias" | "role";
 }
 
 /**
- * Finds a band by a name a style uses: the band of that name, else the band that has it as an alias.
+ * Finds a band by a name a style uses: the band of that name, else the band that has it as an alias, else the
+ * band with that role. The order a ria-geotiff model uses.
  *
  * @param name The name in the style (`red`, `B04`, `OLI_B4`).
  * @param named The named bands, from {@link nameBands}.
- * @returns The band's name and, when it was found through an alias, `via`: the alias. Undefined when no band has
- *   that name or alias.
+ * @returns The band's name and, when it was not found by its name, `via`. Undefined when no band answers to it.
  * @example
  * ```ts
- * resolveBandName("B04", nameBands(assets, {itemId: item.id})); // {name: "red", via: "B04"} on Earth Search
+ * const named = nameBands(assets, {itemId: item.id});
+ * resolveBandName("red", named);  // Planetary Computer: {name: "B04", via: "role"}; Earth Search: {name: "red"}
+ * resolveBandName("B04", named);  // Planetary Computer: {name: "B04"}; Earth Search: {name: "red", via: "alias"}
  * ```
  *
  * @category Assets and bands
@@ -212,6 +234,8 @@ export interface ResolvedBandName {
 export function resolveBandName(name: string, named: NamedAsset[]): ResolvedBandName | undefined {
     const bands = named.flatMap((a) => a.bands);
     if (bands.some((b) => b.name === name)) return {name};
-    const found = bands.find((b) => b.aliases.includes(name));
-    return found ? {name: found.name, via: name} : undefined;
+    const alias = bands.find((b) => b.aliases.includes(name));
+    if (alias) return {name: alias.name, via: "alias"};
+    const role = bands.find((b) => b.role === name);
+    return role ? {name: role.name, via: "role"} : undefined;
 }

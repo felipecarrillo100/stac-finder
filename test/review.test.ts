@@ -4,7 +4,7 @@
  */
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 import {
-    collectionBands, cql2Predicate, describeCollectionJson, evaluateCql2, mediaTypesFilter, itemMediaTypes, normaliseMediaType, toCql2Text, footprintOf, bboxOf, groupItems, periodOf,
+    collectionBands, collectionRoles, cql2Predicate, describeCollectionJson, evaluateCql2, mediaTypesFilter, itemMediaTypes, normaliseMediaType, toCql2Text, footprintOf, bboxOf, groupItems, periodOf,
     assetMediaType, elevationHint, resolveAsset, solarLongitude, StacClient, StacError, type StacCollectionJson, type StacItemJson,
 } from "../src/index.js";
 import {bboxesIntersect} from "../src/geometry.js";
@@ -247,7 +247,8 @@ describe("STAC helpers", () => {
             vis: {href: "https://x.test/v.tif", type: "image/tiff", roles: ["data"], "eo:bands": [{name: "x-1"}, {}]},
         };
         const collection = {id: "c", item_assets: assets} as unknown as StacCollectionJson;
-        expect(collectionBands(describeCollectionJson(collection))).toEqual(["b_1", "nir", "x_1", "vis_b2"]);
+        expect(collectionBands(describeCollectionJson(collection))).toEqual(["b_1", "_2nd", "vis_x_1", "vis_b2"]);
+        expect(collectionRoles(describeCollectionJson(collection))).toEqual(["nir"]);   // nir08 stands in for nir
     });
 
     it("20. reads 3D bboxes as footprints, and refuses a bbox of a geometry without positions", () => {

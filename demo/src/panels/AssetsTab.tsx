@@ -50,7 +50,7 @@ function AddToMap({command, from}: { command: LayerCommand; from: string }) {
     return <Button size="small" variant="outlined" startIcon={<MapIcon fontSize="small"/>} onClick={() => void layers.add(command, from)}>Show on map</Button>;
 }
 
-function AssetRow({a, from, bands}: { a: AssetDescription; from: string; bands?: { name: string; aliases: string[] }[] }) {
+function AssetRow({a, from, bands}: { a: AssetDescription; from: string; bands?: { name: string; role?: string; aliases: string[] }[] }) {
     // The size the server gives when the catalog gives none: asked for on demand, one HEAD request.
     const [probed, setProbed] = useState<AssetDescription["size"] | "asking" | "unknown" | null>(null);
     const size = a.size ?? (probed && typeof probed === "object" ? probed : undefined);
@@ -82,7 +82,7 @@ function AssetRow({a, from, bands}: { a: AssetDescription; from: string; bands?:
             </Typography>}
             {content && <Typography variant="caption" component="div"><strong>Contains:</strong> {content}</Typography>}
             {!!bands?.length && <Typography variant="caption" component="div">
-                <strong>Bands:</strong> {bands.map((b) => `${b.name}${b.aliases.length ? ` (${b.aliases.join(", ")})` : ""}`).join(" · ")}</Typography>}
+                <strong>Bands:</strong> {bands.map((b) => `${b.name}${b.role && b.role !== b.name ? ` = ${b.role}` : ""}${b.aliases.length ? ` (${b.aliases.join(", ")})` : ""}`).join(" · ")}</Typography>}
             <Box sx={{display: "flex", alignItems: "center", gap: 1, mt: 0.5, flexWrap: "wrap"}}>
                 <Tooltip title={a.access.reason ? `${REASON[a.access.reason.code] ?? a.access.reason.code}${a.access.reason.params ? `: ${JSON.stringify(a.access.reason.params)}` : ""}`
                     : a.access.readable === "signed" ? `Needs a token, added when read (${a.access.signer ?? "a signer"})` : "Open access"}>
@@ -115,7 +115,7 @@ const GROUPS: [string, AssetDescription["kind"][]][] = [
 export function AssetsTab({holder, collection}: { holder: Holder; collection?: StacCollectionJson }) {
     const described = describeAssets(holder, collection ? {collection} : {});
     const item = (holder as { type?: string }).type === "Feature" ? holder as StacItemJson : undefined;
-    // Band names by the shared naming rule, for the rasters of an item.
+    // Band names, roles and aliases by the naming rule, for the rasters of an item.
     const names = new Map(item ? nameBands(described.filter((a) => a.kind === "raster").map((a) => ({key: a.key, bands: assetBands(item.assets[a.key], item)})), {itemId: item.id})
         .map((a) => [a.key, a.bands]) : []);
     if (!described.length) return <Typography variant="body2" color="text.secondary">No assets.</Typography>;

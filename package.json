@@ -12,6 +12,11 @@
       "import": "./lib/index.js",
       "default": "./lib/index.js"
     },
+    "./cog": {
+      "types": "./lib/cog.d.ts",
+      "import": "./lib/cog.js",
+      "default": "./lib/cog.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,6 +33,7 @@
     "build": "npm run clean && tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "lint": "publint",
     "verify": "npm run typecheck && npm test && npm run build && npm run lint",
     "prepublishOnly": "npm run verify",

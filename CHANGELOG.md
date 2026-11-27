@@ -2,6 +2,28 @@
 
 ## 0.1.0 (unreleased)
 
+### `stac-finder/cog`, and bands with a name, a role and aliases (2026-11-27)
+
+- **New entry point `stac-finder/cog`:** `cogSources(items, options)` turns the items picked into the list of
+  sources a Cloud Optimized GeoTIFF reader opens (the shape of `ria-geotiff`'s `sources`; plain data, no import of
+  that package). Per file: URL, bands (name, role, aliases, title, unit, wavelength, data type, scale, offset,
+  statistics), `period` (with `per`), nodata, nearest resampling for classes and masks (`isCategoricalAsset`),
+  `crsName`, `extent` and `resolution` (from `proj:bbox`, `proj:transform`, `proj:shape`), `lazy`, the signer's id
+  in `sign`, and `access: "none"` or the `access` hook given. Also returned: `from` (item and asset of each
+  source), `bands` (each band once), `periods`, `reference`, `elevation` (the hint) and `skipped` with codes
+  (`cog.no-such-asset`, `cog.other-reference`, `access.*`). Errors: `cog.no-items`, `cog.no-geotiff`.
+- **Breaking: the naming rule.** A band's name is now its asset key (per-tile keys without the item id), whatever
+  the other assets are; a band of a multiband asset is `{key}_{band name}` or `{key}_b{n}`. What a band means is
+  its `role` (the EO common name; one band per role; `nir08` and `lwir11` stand in for `nir` and `lwir` when those
+  are absent). Before, the common name replaced the key when it was unique, so one model mixed two vocabularies.
+  `nameBands` takes `names` and `roles` to fill in what a catalog leaves out; `NamedBand` gains `role`;
+  `BandNameSource` loses `"common-name"` and gains `"given"`; `resolveBandName` looks up name, then alias, then
+  role, and `via` is `"alias"` or `"role"`. `nameAssetBands` is gone.
+- `collectionBands` gives names by the new rule; new `collectionRoles` gives what the bands mean.
+- `assetBands` reads a band's `statistics` and `histogram` (Raster extension): `BandDescriptor.statistics`,
+  type `BandSummary`.
+- The live agreement test of CQL2 on public servers moved here: `npm run test:live` (network; not part of `verify`).
+
 ### Tooling: Vite 8 and Vitest 4 (2026-11-27)
 
 - Development only (the demo and the tests; nothing in the published package changes): Vite `^8.3.8`,

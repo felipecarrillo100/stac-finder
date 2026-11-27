@@ -37,7 +37,7 @@ const found = await client.select({
     pick: {coverage: "full", per: "month"},
 });
 
-// 3. Open: found.items go to the library that reads their assets, for example ria-geotiff for COGs.
+// 3. Open: found.items go to the library that reads their assets. For COGs, see "Opening COGs" below.
 ```
 
 - **Collections** are filtered on the server when it declares STAC Collection Search (map view and period), then
@@ -83,6 +83,37 @@ for (const a of describeAssets(item, {collection})) {
 - **Contents** come from the Datacube, Table and Point Cloud extensions, and from the band fields for rasters. What
   an item or a collection states is inherited by the assets that hold that kind of data, not by thumbnails,
   documents or item indexes.
+
+## Opening COGs
+
+`stac-finder/cog` is a separate entry point for applications that open Cloud Optimized GeoTIFFs: it turns the items
+you picked into a list of files with their bands described. The list is plain data, in the shape
+[ria-geotiff](https://github.com/felipecarrillo100/ria-geotiff) takes; the two packages do not import each other,
+and nothing else in stac-finder needs this entry point.
+
+```ts
+import {StacClient, DEFAULT_SIGNERS} from "stac-finder";
+import {cogSources} from "stac-finder/cog";
+import {GeoTiffTileSetModel} from "ria-geotiff";
+
+const found = await client.select({collection: "sentinel-2-l2a", area, datetime: "2024-07", pick: {coverage: "best"}});
+const {sources, bands, skipped} = cogSources(found.items);
+const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNERS});
+```
+
+- **Bands** are named by their asset key (`B04` on Planetary Computer, `red` on Earth Search) and carry what they
+  mean as a role (`red`, `nir`), plus aliases, title, unit, wavelength, data type, scale, offset and the catalog's
+  statistics. A style written with roles, `(nir - red) / (nir + red)`, works on every catalog. `nameBands` is the
+  rule; `names` and `roles` fill in what a catalog leaves out.
+- **Mosaic or time series:** the same asset of several items is one band in several files. With
+  `cogSources(items, {per: "month"})` each source says its period, and `periods` lists them.
+- **Only what is needed is opened:** true colour (or the bands of `open`) at once; the other files are `lazy`,
+  opened when a style first reads them and, when the catalog says where a file is (`proj:bbox`), when the map
+  first shows that area.
+- **Access:** URLs stay unsigned and name their signer (`sign: "planetary-computer"`); every source says
+  `access: "none"`, so the catalog's token is never sent to the storage, unless you pass an `access` hook.
+- **What was left out** is in `skipped`, with a code: an asset a browser cannot reach, an item in another
+  coordinate reference. `elevation` says when the data looks like terrain.
 
 ## Map services
 

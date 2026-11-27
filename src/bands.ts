@@ -4,6 +4,31 @@
  */
 import type {StacAssetJson} from "./json.js";
 
+/**
+ * Statistics of a band's raw values as a catalog states them (the Raster extension's `statistics` and `histogram`).
+ *
+ * @category Assets and bands
+ */
+export interface BandSummary {
+    /** The smallest value. */
+    minimum: number;
+    /** The largest value. */
+    maximum: number;
+    /** The mean. */
+    mean?: number;
+    /** The standard deviation. */
+    stddev?: number;
+    /** How the values are spread, in equal bins. */
+    histogram?: {
+        /** The lower edge of the first bin. */
+        min: number;
+        /** The upper edge of the last bin. */
+        max: number;
+        /** The number of values in each bin. */
+        counts: number[];
+    };
+}
+
 /** One band of an asset, normalised from STAC 1.1 `bands` or STAC 1.0 `eo:bands` + `raster:bands`.
  *
  * @category Assets and bands */
@@ -26,6 +51,11 @@ export interface BandDescriptor {
     unit?: string;
     /** Spatial resolution in metres. */
     resolution?: number;
+    /**
+     * Statistics of the band's raw values, when the catalog gives them (`statistics` of the Raster extension, with
+     * its `histogram` when there is one): a first stretch without reading pixels.
+     */
+    statistics?: BandSummary;
 }
 
 const num = (v: unknown): number | undefined => {
@@ -96,9 +126,25 @@ export function assetBands(asset: Omit<StacAssetJson, "href">, item?: { properti
             dataType: str(pick(u.data_type, r.data_type, a.data_type, e.data_type, p.data_type)),
             unit: str(pick(u.unit, r.unit, a.unit, p.unit)),
             resolution: num(pick(u["raster:spatial_resolution"], r.spatial_resolution, u.gsd, a.gsd, p.gsd)),
+            statistics: statisticsOf(pick(u.statistics, r.statistics, count === 1 ? a.statistics : undefined), pick(u["raster:histogram"], u.histogram, r.histogram)),
         }));
     }
     return out;
+}
+
+/** Statistics as a catalog writes them (Raster extension), when minimum and maximum are two numbers. */
+function statisticsOf(statistics: unknown, histogram: unknown): BandDescriptor["statistics"] {
+    const s = (statistics ?? {}) as Record<string, unknown>;
+    const minimum = num(s.minimum), maximum = num(s.maximum);
+    if (minimum === undefined || maximum === undefined || !Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum < minimum) return undefined;
+    const mean = num(s.mean), stddev = num(s.stddev);
+    const h = (histogram ?? {}) as Record<string, unknown>;
+    const min = num(h.min), max = num(h.max);
+    const counts = Array.isArray(h.buckets) && h.buckets.length > 0 && h.buckets.every((c) => typeof c === "number" && c >= 0) ? h.buckets as number[] : undefined;
+    return {
+        minimum, maximum, ...(mean !== undefined && Number.isFinite(mean) ? {mean} : {}), ...(stddev !== undefined && stddev >= 0 && Number.isFinite(stddev) ? {stddev} : {}),
+        ...(counts && min !== undefined && max !== undefined && max > min ? {histogram: {min, max, counts}} : {}),
+    };
 }
 
 function clean<T extends object>(o: T): T {
@@ -252,4 +298,4 @@ export function itemMediaTypes(item: { assets?: Record<string, Partial<StacAsset
     return [...new Set(types)];
 }
 
-export {bandIdentifier, nameAssetBands} from "./naming.js";
+export {bandIdentifier} from "./naming.js";

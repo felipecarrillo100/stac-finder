@@ -5,7 +5,8 @@
  * 2. `check(selection, collection)`: problems found before any search; `select(selection)`: search and pick items.
  */
 import type {StacFinderProblem} from "./errors.js";
-import {nameAssetBands, normaliseMediaType} from "./bands.js";
+import {normaliseMediaType} from "./bands.js";
+import {nameBands} from "./naming.js";
 import {cql2Predicate, mediaTypesFilter} from "./cql2.js";
 import {StacError, type CollectionDescription, type CollectionMediaTypes, type Queryable, type StacClient} from "./client.js";
 import type {Cql2Json, WhereComparison} from "./cql2.js";
@@ -336,27 +337,37 @@ export function elevationHint(collection: StacCollectionJson): string | null {
 }
 
 /**
- * Band names a collection's items would give (from item_assets), by the naming rule of {@link nameBands}.
- *
- * The rule, applied to the collection's data assets: a
- * single-band asset gives its EO common name when no other asset shares it, else its key; a multiband asset gives
- * one name per band (common name, else name, else `{key}_b{n}`); names are made valid identifiers; `nir08` /
- * `lwir11` become `nir` / `lwir` when those are free. Items can describe their assets differently from the
- * collection, so the result is an estimate of what an item gives.
- *
+ * Band names a collection's items would give (from item_assets), by the naming rule of {@link nameBands}: a
+ * single-band asset gives its key, a multiband asset one name per band (`{key}_{band name}`, else `{key}_b{n}`),
+ * made valid identifiers. Items can describe their assets differently from the collection, so the result is an
+ * estimate of what an item gives. For what the bands mean, see {@link collectionRoles}.
  * @param description The collection, as described by `describeCollectionJson` (or `StacClient.describeCollection`).
  * @returns Band names, in asset order; empty when the collection has no item_assets.
  * @example
  * ```ts
  * const collectionJson: StacCollectionJson = ...; // a collection read from a catalog
- * const bands = collectionBands(describeCollectionJson(collectionJson));
- * const canNdvi = bands.includes("red") && bands.includes("nir");
+ * const bands = collectionBands(describeCollectionJson(collectionJson));   // ["B02", "B03", "B04", "B08", ...]
  * ```
- *
  * @category Choosing data
  */
 export function collectionBands(description: CollectionDescription): string[] {
-    return Object.values(nameAssetBands(description.assets)).flat();
+    return nameBands(description.assets).flatMap((a) => a.bands.map((b) => b.name));
+}
+
+/**
+ * The roles a collection's items would give (from item_assets): what their bands mean (`red`, `nir`, `swir16`),
+ * by the rule of {@link nameBands}. A style written with roles works on every collection that has them.
+ * @param description The collection, as described by `describeCollectionJson` (or `StacClient.describeCollection`).
+ * @returns The roles, in asset order; empty when the collection declares no common names.
+ * @example
+ * ```ts
+ * const roles = collectionRoles(describeCollectionJson(collectionJson));
+ * const canNdvi = roles.includes("red") && roles.includes("nir");
+ * ```
+ * @category Choosing data
+ */
+export function collectionRoles(description: CollectionDescription): string[] {
+    return nameBands(description.assets).flatMap((a) => a.bands.flatMap((b) => (b.role ? [b.role] : [])));
 }
 
 /**

@@ -31,7 +31,7 @@ export type {AssetSigner, ResolvedAsset} from "./assets.js";
 export {nameBands, resolveBandName, stableAssetKey} from "./naming.js";
 export type {BandNameSource, NamedAsset, NamedBand, ResolvedBandName} from "./naming.js";
 export {assetBands, assetMediaType, isDataAsset, itemMediaTypes, isGeoTiffAsset, normaliseMediaType, type AssetMediaType} from "./bands.js";
-export type {BandDescriptor} from "./bands.js";
+export type {BandDescriptor, BandSummary} from "./bands.js";
 export {bboxesIntersect, bboxOf, coverageOf, footprintOf, intersectsArea, isGlobalBbox} from "./geometry.js";
 export {assetCrs, describeAsset, describeAssets, probeAssetSize} from "./describe.js";
 export type {AssetContent, AssetCrs, AssetDescription, AssetKind, CubeDimension, CubeVariable, TableColumn} from "./describe.js";
@@ -43,6 +43,6 @@ export {StacFinderError} from "./errors.js";
 export type {StacFinderProblem} from "./errors.js";
 export type {AccessHook, AccessKind, HttpRequestHeaders, HttpRequestOptions, HttpRequestParameters, StacFinderRequest, StacFinderRequestListener} from "./http.js";
 export type {Bbox, GeoJsonArea, StacAssetJson, StacCatalogJson, StacCollectionJson, StacItemCollectionJson, StacItemJson, StacLink} from "./json.js";
-export {collectionBands, elevationHint, mediaTypeMatch, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, SELECT_SCAN_LIMIT, selectionToRequest} from "./catalog.js";
+export {collectionBands, collectionRoles, elevationHint, mediaTypeMatch, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, SELECT_SCAN_LIMIT, selectionToRequest} from "./catalog.js";
 export type {CollectionDetails, CollectionSummary, MediaTypeMatch, Pick, StacCandidate, StacSelection, StacSelectionResult} from "./catalog.js";
 
