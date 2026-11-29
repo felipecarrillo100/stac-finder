@@ -53,24 +53,17 @@ describe("cogSources: the files of items, described for a COG reader", () => {
         expect(r.elevation).toEqual({reason: 'its items have an asset "elevation"'});
     });
 
-    it("makes a mosaic of the same asset of several items: by area when the catalog says where the files are", () => {
+    it("makes a mosaic of the same asset of several items: every tile of the bands shown is opened at once", () => {
         const tiles = [0, 1, 2].map((i) => s2(`t${i}`, "2024-06-01T10:00:00Z", {"proj:code": "EPSG:32632", "proj:bbox": [i * 1000, 0, (i + 1) * 1000, 1000], "proj:shape": [100, 100]}));
         const {sources, reference} = cogSources(tiles);
-        const reds = sources.filter((s) => s.bands[0].name === "red");
-        expect(reds.map((s) => [s.lazy ?? false, s.extent, s.resolution, s.crsName])).toEqual([
-            [false, [0, 0, 1000, 1000], [10, 10], "EPSG:32632"], [true, [1000, 0, 2000, 1000], [10, 10], "EPSG:32632"], [true, [2000, 0, 3000, 1000], [10, 10], "EPSG:32632"]]);
+        const of = (name: string) => sources.filter((s) => s.bands[0].name === name).map((s) => [s.lazy ?? false, s.crsName]);
+        // A mosaic is all of its tiles: none waits, whatever the catalog says about where each one is.
+        expect(of("red")).toEqual([[false, "EPSG:32632"], [false, "EPSG:32632"], [false, "EPSG:32632"]]);
+        // The bands no style reads yet wait, in every tile.
+        expect(of("nir")).toEqual([[true, "EPSG:32632"], [true, "EPSG:32632"], [true, "EPSG:32632"]]);
         expect(reference).toBe("EPSG:32632");
-        // Without a stated place a tile must be opened to know where it is.
-        const blind = cogSources([s2("a"), s2("b")]).sources.filter((s) => s.bands[0].name === "red");
-        expect(blind.map((s) => [s.lazy ?? false, s.extent])).toEqual([[false, undefined], [false, undefined]]);
-    });
-
-    it("reads the place and the pixel size from proj:transform, and prefers the asset to the item", () => {
-        const it1 = s2("a", "2024-06-01T10:00:00Z", {"proj:epsg": 32633, "proj:transform": [10, 0, 500000, 0, -10, 4600000], "proj:shape": [200, 300]});
-        Object.assign(it1.assets.nir, {"proj:code": "EPSG:32633", "proj:bbox": [0, 0, 600, 400, 0, 0].slice(0, 4), "proj:transform": [20, 0, 0, 0, -20, 400]});
-        const {sources} = cogSources([it1]);
-        expect([sources[0].extent, sources[0].resolution, sources[0].crsName]).toEqual([[500000, 4598000, 503000, 4600000], [10, 10], "EPSG:32633"]);
-        expect([sources[3].extent, sources[3].resolution]).toEqual([[0, 0, 600, 400], [20, 20]]);
+        // Where a file is and how fine it is are the file's to say: the sources carry neither.
+        expect(sources.every((s) => !("extent" in s) && !("resolution" in s))).toBe(true);
     });
 
     it("groups items by period for a time series: the period shown first is opened, the others wait", () => {

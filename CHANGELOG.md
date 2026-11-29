@@ -4,11 +4,16 @@
 
 ### `stac-finder/cog`, and bands with a name, a role and aliases (2026-11-27)
 
+- **`cogSources` opens every tile of a mosaic at once.** The sources no longer carry `extent` and `resolution`, and
+  the tiles of the bands shown are never `lazy`. Opening tiles by area did not fit LuciadRIA, whose first request
+  covers the whole mosaic: it opened every file anyway, and one file that failed to open took the whole layer down.
+  `lazy` remains for the bands no style reads yet and for the other periods of a time series.
+
 - **New entry point `stac-finder/cog`:** `cogSources(items, options)` turns the items picked into the list of
   sources a Cloud Optimized GeoTIFF reader opens (the shape of `ria-geotiff`'s `sources`; plain data, no import of
   that package). Per file: URL, bands (name, role, aliases, title, unit, wavelength, data type, scale, offset,
   statistics), `period` (with `per`), nodata, nearest resampling for classes and masks (`isCategoricalAsset`),
-  `crsName`, `extent` and `resolution` (from `proj:bbox`, `proj:transform`, `proj:shape`), `lazy`, the signer's id
+  `crsName`, `lazy`, the signer's id
   in `sign`, and `access: "none"` or the `access` hook given. Also returned: `from` (item and asset of each
   source), `bands` (each band once), `periods`, `reference`, `elevation` (the hint) and `skipped` with codes
   (`cog.no-such-asset`, `cog.other-reference`, `access.*`). Errors: `cog.no-items`, `cog.no-geotiff`.

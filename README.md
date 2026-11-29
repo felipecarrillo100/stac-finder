@@ -107,9 +107,9 @@ const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNER
   rule; `names` and `roles` fill in what a catalog leaves out.
 - **Mosaic or time series:** the same asset of several items is one band in several files. With
   `cogSources(items, {per: "month"})` each source says its period, and `periods` lists them.
-- **Only what is needed is opened:** true colour (or the bands of `open`) at once; the other files are `lazy`,
-  opened when a style first reads them and, when the catalog says where a file is (`proj:bbox`), when the map
-  first shows that area.
+- **Only the bands needed are opened:** true colour (or the bands of `open`) of every item at once, so a mosaic
+  is complete from the start; the files of the other bands, and of the other periods of a time series, are
+  `lazy`, opened when a style first reads them.
 - **Access:** URLs stay unsigned and name their signer (`sign: "planetary-computer"`); every source says
   `access: "none"`, so the catalog's token is never sent to the storage, unless you pass an `access` hook.
 - **What was left out** is in `skipped`, with a code: an asset a browser cannot reach, an item in another

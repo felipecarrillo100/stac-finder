@@ -74,12 +74,11 @@ export interface CogSource {
     resampling?: "nearest" | "bilinear";
     /** The coordinate reference the catalog states for the file (`"EPSG:32633"`). */
     crsName?: string;
-    /** Open the file only when it is needed: a style reads one of its bands and, with `extent`, the map shows its area. */
+    /**
+     * Open the file only when a style first reads one of its bands. The tiles of a mosaic are never lazy: a reader
+     * needs every one of them to know what the mosaic covers.
+     */
     lazy?: boolean;
-    /** Where the file's data is, `[minX, minY, maxX, maxY]` in its coordinate reference (`proj:bbox`). */
-    extent?: [number, number, number, number];
-    /** The size of one pixel `[x, y]` in units of the coordinate reference (from `proj:transform`, or `proj:shape`). */
-    resolution?: [number, number];
     /**
      * Who signs the URL before it is read: the `id` of a signer (`"planetary-computer"`), to be found in the
      * `signers` the reader is given; or the signing function, for a signer without an id.
@@ -242,37 +241,6 @@ export function isCategoricalAsset(key: string, asset: Partial<StacAssetJson>): 
     return CATEGORICAL_KEYS.test(key);
 }
 
-const numbers = (v: unknown, n: number): number[] | undefined =>
-    (Array.isArray(v) && v.length >= n && v.every((x) => typeof x === "number" && Number.isFinite(x)) ? v as number[] : undefined);
-
-/** Where a file's data is and how large its pixels are, from the projection extension on the asset, else the item. */
-function footprintOf(asset: StacAssetJson, item: StacItemJson): { extent?: [number, number, number, number]; resolution?: [number, number] } {
-    for (const holder of [asset as Record<string, unknown>, (item.properties ?? {}) as Record<string, unknown>]) {
-        const bbox = numbers(holder["proj:bbox"], 4);
-        const transform = numbers(holder["proj:transform"], 6);
-        const shape = numbers(holder["proj:shape"], 2);
-        if (!bbox && !transform && !shape) continue;
-        // A bbox of six numbers has heights in it: [minX, minY, minZ, maxX, maxY, maxZ].
-        let extent: [number, number, number, number] | undefined = bbox ? (bbox.length >= 6 ? [bbox[0], bbox[1], bbox[3], bbox[4]] : [bbox[0], bbox[1], bbox[2], bbox[3]]) : undefined;
-        let resolution: [number, number] | undefined;
-        // An affine transform [a, b, c, d, e, f]: x = a * column + b * row + c, y = d * column + e * row + f.
-        if (transform && transform[1] === 0 && transform[3] === 0 && transform[0] !== 0 && transform[4] !== 0) {
-            resolution = [Math.abs(transform[0]), Math.abs(transform[4])];
-            if (!extent && shape) {
-                const [height, width] = shape;
-                const x = [transform[2], transform[2] + transform[0] * width], y = [transform[5], transform[5] + transform[4] * height];
-                extent = [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
-            }
-        } else if (extent && shape && shape[0] > 0 && shape[1] > 0) {
-            resolution = [(extent[2] - extent[0]) / shape[1], (extent[3] - extent[1]) / shape[0]];
-        }
-        if (extent && !(extent[2] > extent[0] && extent[3] > extent[1])) extent = undefined;
-        if (resolution && !(resolution[0] > 0 && resolution[1] > 0)) resolution = undefined;
-        return {...(extent ? {extent} : {}), ...(resolution ? {resolution} : {})};
-    }
-    return {};
-}
-
 const drop = <T extends object>(o: T): T => {
     for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k];
     return o;
@@ -286,9 +254,9 @@ const drop = <T extends object>(o: T): T => {
  *   `nameBands`; title, unit, wavelength, data type, scale, offset and statistics where the catalog has them.
  * - **Mosaic or time series**: the same asset of several items is the same band in several files, which the
  *   reader shows as a mosaic. With `per`, each source says its period, and the reader shows one period at a time.
- * - **Only what is needed is opened**: the bands of `open` (true colour by default) of the first item of the
- *   period shown first are opened at once. Every other file is `lazy`: opened when a style first reads its bands
- *   and, when the catalog says where the file is (`proj:bbox`), when the map first shows that area.
+ * - **Only the bands needed are opened**: the bands of `open` (true colour by default) of every item of the period
+ *   shown first are opened at once, so a mosaic is complete from the start. The files of the other bands and of
+ *   the other periods are `lazy`: opened when a style first reads them.
  * - **Classes and masks** are resampled with nearest neighbour ({@link isCategoricalAsset}).
  * - **Access**: the URLs are unsigned; a source that needs signing names its signer (`sign`), and every source
  *   says `access: "none"` unless an `access` hook is given.
@@ -361,7 +329,6 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
                 nodata: described[0]?.nodata,
                 resampling: options.resampling?.[key] ?? options.resampling?.[asset.stableKey] ?? (isCategoricalAsset(key, assets[key]) ? "nearest" as const : undefined),
                 crsName: crs.code,
-                ...footprintOf(assets[key], item),
                 sign: resolved.sign ? signer?.id ?? resolved.sign : undefined,
                 access: options.access ?? "none" as const,
             });
@@ -403,9 +370,8 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     let eager = 0;
     for (const e of kept) {
         const inFirst = e.item === first && reads(e);
-        // Other tiles of the period shown are opened by area when the catalog says where they are; without that,
-        // they must be opened to know.
-        const tile = e.item !== first && e.source.period === shown && reads(e) && !e.source.extent;
+        // The other tiles of the period shown are opened too: a mosaic is all of its tiles.
+        const tile = e.item !== first && e.source.period === shown && reads(e);
         if (inFirst || tile) eager++;
         else e.source.lazy = true;
     }
