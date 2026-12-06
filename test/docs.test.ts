@@ -16,6 +16,8 @@ const COMPILER_PATHS: Record<string, string[]> = {
     "stac-finder": ["src/index.ts"], "stac-finder/cog": ["src/cog.ts"], "stac-finder/toolkit": ["src/toolkit.ts"],
     "ria-geotiff": ["test/stubs/ria-geotiff.d.ts"],
 };
+/** Where LuciadRIA is not installed (the GitHub workflow), its imports are typed `any`: see test/stubs/luciad-ria.d.ts. */
+const LUCIAD_STUB = existsSync(join(root, "node_modules/@luciad/ria/package.json")) ? [] : [join(root, "test/stubs/luciad-ria.d.ts")];
 const ENTRIES = Object.entries(COMPILER_PATHS).filter(([name, [file]]) => name.startsWith("stac-finder") && existsSync(join(root, file)));
 
 /** Values of the application that snippets take for granted. A snippet's own declaration of the same name wins. */
@@ -134,7 +136,7 @@ function check(snippets: Snippet[], library: Map<string, string>): string[] {
     host.readFile = (f) => files.get(f) ?? read(f);
     host.fileExists = (f) => files.has(f) || exists(f);
     host.getSourceFile = (f, v, ...rest) => (files.has(f) ? ts.createSourceFile(f, files.get(f)!, v) : source(f, v, ...rest));
-    const program = ts.createProgram([...files.keys()], options, host);
+    const program = ts.createProgram([...files.keys(), ...LUCIAD_STUB], options, host);
     const problems: string[] = [];
     for (const d of ts.getPreEmitDiagnostics(program)) {
         const s = d.file ? origin.get(d.file.fileName) : undefined;

@@ -16,8 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npm run verify
+      # The demo's LuciadRIA comes from Hexagon's private registry, which a runner cannot reach; the library does not
+      # depend on it. It is dropped before installing, and the library is verified without the demo
+      # (npm run verify, with the demo, runs where LuciadRIA is installed).
+      - run: npm pkg delete devDependencies.@luciad/ria
+      - run: npm install --no-audit --no-fund
+      - run: npm run verify:library
       - run: npm run docs:check
       - run: npm run test:coverage

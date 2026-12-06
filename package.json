@@ -43,7 +43,8 @@
   "sideEffects": false,
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('lib',{recursive:true,force:true})\"",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit && tsc -p demo/tsconfig.json",
+    "typecheck": "npm run typecheck:library && tsc -p demo/tsconfig.json",
+    "typecheck:library": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
     "build": "npm run clean && tsc -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -51,6 +52,7 @@
     "lint": "eslint . && publint",
     "test:coverage": "vitest run --coverage",
     "verify": "npm run typecheck && npm test && npm run build && npm run lint",
+    "verify:library": "npm run typecheck:library && npm test && npm run build && npm run lint",
     "prepublishOnly": "npm run verify",
     "docs": "typedoc",
     "docs:check": "typedoc --emit none --treatValidationWarningsAsErrors",

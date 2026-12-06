@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-06)
 
 The first published version. 0.1.0 was never published: it was the version the API was fine-tuned in, and each
 change is listed below. Every old name and its new place is in [`docs/migration-0.x.md`](docs/migration-0.x.md).
@@ -17,8 +17,8 @@ change is listed below. Every old name and its new place is in [`docs/migration-
   `no-misused-promises`, `await-thenable`, `no-unused-vars`. It runs inside `npm run verify`.
 - **`npm run test:coverage`** with a floor two points under what was measured at 1.0.0 (statements 91 %,
   branches 84 %, functions 92 %, lines 95 %).
-- **A workflow** (`.github/workflows/verify.yml`) runs `verify`, the documentation check and the coverage floor
-  on Node 20 and 22.
+- **A workflow** (`.github/workflows/verify.yml`) runs `verify:library` (the checks without the demo, whose
+  LuciadRIA comes from a private registry), the documentation check and the coverage floor on Node 20 and 22.
 - **Documents**: the README is rewritten around the 1.0 names, and `docs/` holds `concepts.md`, `searching.md`,
   `authentication.md`, `static-catalogs.md`, `security.md`, `troubleshooting.md`, `migration-0.x.md` and
   `compatibility.md` (moved from `spikes/COMPATIBILITY.md`). Every TypeScript example in them is type-checked
