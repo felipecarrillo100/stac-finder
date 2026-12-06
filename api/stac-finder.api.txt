@@ -1,0 +1,680 @@
+## stac-finder
+const ASSET_MEDIA_TYPES
+type AccessHook
+type AccessKind
+type AreaInput
+type AssetContent
+type AssetCrs
+type AssetDescription
+type AssetKind
+type AssetMediaType
+type AssetSigner
+type BandDescriptor
+type BandNameSource
+type BandSummary
+type Bbox
+type Bbox3d
+type CollectionDetails
+type CollectionFilter
+type CollectionMediaTypes
+type CollectionSummary
+type Cql2Json
+type CubeDimension
+type CubeVariable
+const DEFAULT_SIGNERS
+type DateRange
+type DatetimeInput
+type Degradation
+type FilterEncoding
+type GeoJsonArea
+type GeoJsonOtherGeometry
+type HttpRequestHeaders
+type HttpRequestOptions
+type HttpRequestParameters
+type HttpRequestSpec
+type IdentifiedStac
+type ItemSource
+type MediaTypeMatch
+type MediaTypesProgress
+type NamedAsset
+type NamedBand
+type PageCursor
+type Period
+type PickOptions
+type PlanPart
+type Queryable
+type QueryablesSchema
+type ResolvedAsset
+type ResolvedBandName
+type SearchPage
+type SearchPlan
+type SeenTimes
+type ServerCollectionSearch
+type ServerProfile
+type ServiceDescription
+type ServiceKind
+type StacAssetJson
+type StacCandidate
+type StacCapabilities
+type StacCatalogJson
+class StacClient
+type StacClientOptions
+type StacCollectionJson
+class StacFinderError
+type StacFinderProblem
+type StacFinderRequest
+type StacFinderRequestListener
+type StacItemCollectionJson
+type StacItemJson
+type StacLink
+type StacProgress
+class StacSearch
+type StacSearchRequest
+type StacSelection
+type StacSelectionResult
+type TableColumn
+type TimeExtent
+type WhereComparison
+function assetBands
+function assetCrs
+function assetMediaType
+function assetServiceKind
+function bboxOf
+function bboxesIntersect
+function describeAsset
+function describeAssets
+function describePlan
+function elevationHint
+function footprintOf
+function identifyStacDocument
+function isDataAsset
+function isGeoTiffAsset
+function isGlobalBbox
+function itemFootprints
+function itemKey
+function itemMediaTypes
+function mediaTypeMatch
+function mediaTypesFilter
+function nameBands
+function normaliseMediaType
+function planetaryComputerSigner
+function probeAssetSize
+function resolveAsset
+function resolveBandName
+function serviceLinks
+function stableAssetKey
+function toCql2Text
+
+### AssetCrs
+code?
+noCode
+projjson?
+source
+wkt2?
+
+### AssetDescription
+access
+archive?
+content?
+crs
+href
+key
+kind
+mediaType
+mediaTypeInferred
+roles
+size?
+title?
+
+### AssetMediaType
+inferred
+mediaType
+
+### AssetSigner
+id?
+matches
+sign
+signs?
+
+### BandDescriptor
+centerWavelength?
+commonName?
+dataType?
+name?
+nodata?
+offset?
+resolution?
+scale?
+statistics?
+unit?
+
+### BandSummary
+histogram?
+maximum
+mean?
+minimum
+stddev?
+
+### CollectionDetails
+assets
+bandNaming
+bands
+bbox?
+commonNames
+description?
+id
+interval
+keywords?
+license?
+mediaTypeSource
+mediaTypes
+properties
+queryables
+raw
+services
+subBboxes
+title?
+
+### CollectionFilter
+area?
+datetime?
+exceptDatetime?
+mediaTypes?
+mediaTypesUnsure?
+onServer?
+q?
+regional?
+server?
+
+### CollectionMediaTypes
+items
+mediaTypes
+sampleItem?
+source
+untyped
+
+### CollectionSummary
+bandNaming
+bands
+bbox?
+description?
+id
+interval
+keywords?
+mediaTypeSource
+mediaTypes
+properties
+services
+subBboxes
+title?
+
+### CubeDimension
+axis?
+extent?
+name
+referenceSystem?
+step?
+type?
+unit?
+values?
+
+### CubeVariable
+description?
+dimensions
+name
+type?
+unit?
+
+### DateRange
+empty?
+first
+last
+openEnd?
+source
+
+### GeoJsonOtherGeometry
+coordinates
+type
+
+### HttpRequestOptions
+credentials?
+requestHeaders?
+requestParameters?
+
+### HttpRequestSpec
+body?
+headers
+method
+url
+
+### MediaTypesProgress
+done
+failed
+total
+
+### NamedAsset
+bands
+key
+stableKey
+
+### NamedBand
+aliases
+name
+role?
+source
+
+### PageCursor
+encoding
+next
+request
+version
+
+### PickOptions
+coverage?
+months?
+per?
+rank?
+
+### PlanPart
+detail?
+part
+
+### Queryable
+enum?
+maximum?
+minimum?
+name
+source
+title?
+type?
+
+### QueryablesSchema
+additionalProperties?
+properties?
+
+### ResolvedAsset
+bands
+href
+key
+readable
+reason?
+reasonCode?
+sign?
+
+### ResolvedBandName
+name
+via?
+
+### SearchPage
+footprints
+index
+items
+matched?
+next?
+plan
+rejected
+returned
+scanned
+stopped?
+
+### SearchPlan
+clientApplies
+clientFilter?
+code
+degradations
+filterEncoding
+http
+request
+serverApplies
+serverFilter?
+
+### SeenTimes
+items
+max
+min
+
+### ServerCollectionSearch
+count?
+error?
+sent
+url
+
+### ServerProfile
+counts
+fieldsApplied
+filterApplied
+learnedAt
+maxLimit?
+postToGet
+queryApplied
+sortApplied
+trailingSlash
+url
+version
+
+### ServiceDescription
+dimensions?
+from
+href
+key?
+kind
+layers?
+mediaType?
+servers?
+styles?
+tiles?
+title?
+transparent?
+
+### StacAssetJson
+alternate?
+bands?
+description?
+eo:bands?
+href
+raster:bands?
+roles?
+title?
+type?
+
+### StacCandidate
+coverage?
+item
+period?
+picked
+reason?
+
+### StacCapabilities
+aggregation
+collectionSearch
+collections
+conformsTo
+core
+features
+fields
+filter
+freeText
+freeTextAdvanced
+itemSearch
+query
+search
+searchMethods?
+sort
+stacVersion?
+staticCatalog
+
+### StacCatalogJson
+conformsTo?
+description?
+id?
+links?
+stac_version?
+title?
+type?
+
+### StacClient
+static connect
+capabilities
+check
+collection
+collectionId?
+collectionJson
+collectionMediaTypes
+collections
+collectionsJson
+collectionsMediaTypes
+crawlProblems
+dateRange
+items
+landing
+onProfileChange
+plan
+profile
+queryables
+queryablesSchema
+reloadCollections
+resume
+sampleItem
+search
+searchUrl
+seenTimeExtent
+select
+timeExtent
+truncated
+url
+
+### StacClientOptions
+access?
+allowLink?
+crawl?
+credentials?
+fetch?
+maxResponseBytes?
+method?
+onRequest?
+pacing?
+pageSize?
+profile?
+requestHeaders?
+requestParameters?
+retry?
+rewriteUrl?
+timeoutMs?
+verify?
+
+### StacCollectionJson
+assets?
+description?
+extent?
+id
+item_assets?
+keywords?
+license?
+links?
+summaries?
+title?
+type?
+
+### StacFinderError
+body?
+cause?
+code
+details
+params
+problems
+status?
+toJSON
+url?
+
+### StacFinderProblem
+code
+message
+params?
+path
+severity
+
+### StacFinderRequest
+error?
+kind
+method
+ms
+range?
+status?
+url
+
+### StacItemCollectionJson
+context?
+features
+links?
+numberMatched?
+numberReturned?
+type?
+
+### StacItemJson
+assets
+bbox?
+collection?
+geometry
+id
+links?
+properties
+stac_version?
+type
+
+### StacLink
+body?
+headers?
+href
+merge?
+method?
+rel
+title?
+type?
+
+### StacProgress
+kept
+matched?
+pages
+pruned?
+scanned
+step
+
+### StacSearch
+collect
+items
+matched
+pages
+plan
+rejected
+
+### StacSearchRequest
+area?
+collections?
+datetime?
+exceptDatetime?
+extra?
+fields?
+filter?
+ids?
+limit?
+maxItems?
+maxPages?
+maxScanned?
+q?
+query?
+sortby?
+where?
+
+### StacSelection
+area?
+collection
+datetime?
+exceptDatetime?
+filter?
+fullItems?
+maxCloud?
+maxItems?
+maxScanned?
+mediaTypes?
+requireBands?
+where?
+
+### StacSelectionResult
+candidates
+dropped
+found
+interrupted?
+items
+lightCandidates?
+periods?
+plan
+problems
+scanned
+skipped
+truncated
+
+### TableColumn
+description?
+name
+type?
+
+### TimeExtent
+max
+maxSource
+min
+minSource
+openEnd
+openStart
+seen
+
+### WhereComparison
+between?
+eq?
+gt?
+gte?
+in?
+like?
+lt?
+lte?
+neq?
+
+## stac-finder/cog
+type CogBand
+type CogSource
+type CogSources
+type CogSourcesOptions
+type CogSpec
+function cogSources
+function isCategoricalAsset
+
+### CogBand
+aliases?
+band
+dataType?
+name
+offset?
+role?
+scale?
+statistics?
+title?
+unit?
+wavelength?
+
+### CogSource
+access?
+bands
+crsName?
+lazy?
+nodata?
+period?
+resampling?
+sign?
+url
+
+### CogSources
+bands
+elevation?
+from
+notes
+periods?
+reference?
+skipped
+spec
+
+### CogSourcesOptions
+access?
+assets?
+collection?
+names?
+open?
+per?
+resampling?
+rewritten?
+roles?
+signers?
+
+### CogSpec
+bandDescriptions?
+combine?
+defaults?
+sources

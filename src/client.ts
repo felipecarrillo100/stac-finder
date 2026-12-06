@@ -7,9 +7,8 @@ import {assetBands, assetMediaType, isDataAsset, normaliseMediaType, type BandDe
 import {emptyProfile, parseCapabilities, readProfile, type ServerProfile, type StacCapabilities} from "./capabilities.js";
 import type {AreaInput, Bbox, StacCatalogJson, StacCollectionJson, StacItemJson, StacLink} from "./json.js";
 import {originOf, type AccessHook, type HttpRequestHeaders, type HttpRequestParameters, type StacFinderRequestListener} from "./http.js";
-import {codeOf, datetimeRange, itemMatches, normaliseDatetime, planSearch, type DatetimeInput, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import {codeOf, datetimeRange, normaliseDatetime, planSearch, type DatetimeInput, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
-import {itemFootprints} from "./select.js";
 import {absolutize, linkHref, pickLink} from "./links.js";
 import {stableAssetKey} from "./naming.js";
 import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
@@ -772,7 +771,7 @@ export class StacClient {
         // The listed documents first (no request each); a collection not listed is read on its own.
         const listed = await this.allCollections().catch(() => [] as StacCollectionJson[]);
         const ids = collections?.length ? collections : listed.map((c) => c.id);
-        const intervals = (await Promise.all(ids.map((id) => {
+        const intervals = (await Promise.all(ids.map(async (id) => {
             const doc = listed.find((c) => c.id === id);
             return doc ? describe(doc).interval : this.description(id).then((d) => d.interval, () => null);
         }))).filter((i): i is [string | null, string | null] => !!i);
@@ -1391,7 +1390,7 @@ export class StacClient {
      * A POST rejected with 405 is retried as GET, and an oversized first page is retried with half the limit.
      *
      * On a static catalog the search crawls `item` and `child` links from the requested collections (else from the
-     * landing page) and tests every item on the client with {@link itemMatches}; pages hold up to `limit` items
+     * landing page) and tests every item on the client with `itemMatches` (of `stac-finder/toolkit`); pages hold up to `limit` items
      * read (default the client's `pageSize`), have no `matched` and no `next` cursor (such a search cannot be
      * resumed), and the search stops after `maxScanned` items read (default 2000) or `maxItems` kept.
      *
