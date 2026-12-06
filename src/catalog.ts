@@ -453,6 +453,15 @@ export function checkSelection(selection: StacSelection, collection: CollectionD
     if (max !== undefined && !(Number.isInteger(max) && max >= 1 && max <= SELECT_MAX_ITEMS_LIMIT)) {
         problems.push({code: "selection.max-items-invalid", params: {maxItems: max, limit: SELECT_MAX_ITEMS_LIMIT}, path: "maxItems", severity: "error", message: `must be a whole number from 1 to ${SELECT_MAX_ITEMS_LIMIT}; got ${max}`});
     }
+    if (selection.area) {
+        // The client's own tests of an area (coverage, the exact shape) work on a plane of longitude and latitude:
+        // an area across the antimeridian is taken for one that spans the world the other way round.
+        const [west, , east] = bboxOf(selection.area);
+        if (west > east || east - west > 180) {
+            problems.push({code: "selection.area-crosses-antimeridian", params: {west, east}, path: "area", severity: "warning",
+                message: "the area crosses the antimeridian or spans more than half the globe: coverage and picking are computed on a plane and will be wrong there; split the area in two"});
+        }
+    }
     if (selection.area && collection.bbox && !bboxesIntersect(bboxOf(selection.area), collection.bbox)) {
         problems.push({code: "selection.area-outside-extent", params: {bbox: collection.bbox}, path: "area", severity: "error", message: `outside the collection's extent ${collection.bbox.map((v) => v.toFixed(2)).join(", ")}`});
     }

@@ -187,3 +187,85 @@ describe("the API at 1.0", () => {
         expect(() => client.check({collection: "c", bands: ["red"]} as never)).toThrow(/the band roles to check are requireBands/);
     });
 });
+
+describe("standards", () => {
+    const COLLECTION = {type: "Collection", id: "c", stac_version: "1.1.0", description: "", license: "other",
+        extent: {spatial: {bbox: [[0, 0, 1, 1]]}, temporal: {interval: [[null, null]]}}};
+    /** A client over a fetch that serves the given landing page and leaves the rest to the test. */
+    async function over(landingDoc: Record<string, unknown>, handler: (url: URL, init?: RequestInit) => Response, options: Parameters<typeof StacClient.connect>[1] = {}) {
+        const calls: string[] = [];
+        const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+            const url = new URL(String(input));
+            if (url.pathname === "/v1" || url.pathname === "/v1/") return json(200, landingDoc);
+            calls.push(url.toString());
+            return handler(url, init);
+        }) as typeof globalThis.fetch;
+        return {client: await StacClient.connect(BASE, {fetch, verify: "never", retry: {attempts: 1}, ...options}), calls};
+    }
+
+    it("S1: a link is chosen by its media type: an HTML link listed first is not followed", async () => {
+        const doc = {type: "Catalog", id: "t", stac_version: "1.1.0", conformsTo: ["https://api.stacspec.org/v1.0.0/item-search"], links: [
+            {rel: "search", href: `${BASE}/search.html`, type: "text/html"},
+            {rel: "search", href: `${BASE}/search`, type: "application/geo+json"},
+            {rel: "data", href: `${BASE}/collections.html`, type: "text/html"},
+            {rel: "data", href: `${BASE}/collections`, type: "application/json"},
+        ]};
+        const {client, calls} = await over(doc, (url) => {
+            if (url.pathname.endsWith(".html")) return new Response("<html>", {status: 200, headers: {"Content-Type": "text/html"}});
+            if (url.pathname === "/v1/collections") return json(200, {collections: [COLLECTION], links: []});
+            // The first page offers its next page as HTML first, as GeoJSON second.
+            return json(200, {type: "FeatureCollection", features: [feature(url.searchParams.get("page") ?? "first")],
+                links: url.searchParams.get("page") ? [] : [{rel: "next", href: `${BASE}/next.html`, type: "text/html"}, {rel: "next", href: `${BASE}/search?page=second`, type: "application/geo+json"}]});
+        }, {method: "GET"});
+        expect(client.searchUrl).toBe(`${BASE}/search`);
+        expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["c"]);
+        expect((await client.search({}).collect()).map((i) => i.id)).toEqual(["first", "second"]);
+        expect(calls.some((u) => u.includes(".html"))).toBe(false);
+    });
+
+    it("S4: a collection's items are read from its items link, which need not be the usual path", async () => {
+        const doc = {type: "Catalog", id: "t", stac_version: "1.1.0", conformsTo: [FEATURES], links: [{rel: "data", href: `${BASE}/collections`}]};
+        const {client, calls} = await over(doc, (url) => {
+            if (url.pathname === "/v1/collections") return json(200, {collections: [{...COLLECTION, links: [{rel: "items", href: `${BASE}/data/c/features`, type: "application/geo+json"}]}], links: []});
+            if (url.pathname === "/v1/data/c/features") return json(200, {type: "FeatureCollection", features: [feature("a")], links: []});
+            return json(404, {});
+        });
+        expect(client.capabilities.search).toBe("collection-items");
+        await client.collectionsJson();
+        const search = client.search({collections: ["c"]});
+        expect((await search.collect()).map((i) => i.id)).toEqual(["a"]);
+        expect(calls.some((u) => u.startsWith(`${BASE}/data/c/features`))).toBe(true);
+        expect(calls.some((u) => u.includes("/collections/c/items"))).toBe(false);
+        expect(search.plan.http.url).toContain("/data/c/features");      // the plan says what was asked
+    });
+
+    it("S5: the old CQL JSON is not taken for CQL2 JSON", async () => {
+        const classes = ["https://api.stacspec.org/v1.0.0/item-search", "https://api.stacspec.org/v1.0.0/item-search#filter", "https://api.stacspec.org/v1.0.0-rc.1/item-search#filter:cql-json"];
+        const doc = {type: "Catalog", id: "t", stac_version: "1.0.0", conformsTo: classes, links: [{rel: "search", href: `${BASE}/search`, type: "application/geo+json"}]};
+        const {client} = await over(doc, () => json(200, page([])));
+        expect(client.capabilities.filter).toMatchObject({cql2Json: false, cqlJsonLegacy: true});
+        const plan = client.plan({where: {"eo:cloud_cover": {lt: 20}}});
+        expect(plan.filterEncoding).not.toBe("cql2-json");
+    });
+
+    it("S7: a listing that was cut at a limit says so", async () => {
+        const root = {type: "Catalog", id: "root", stac_version: "1.0.0", links: ["a", "b", "c", "d"].map((n) => ({rel: "child", href: `${BASE}/${n}/collection.json`}))};
+        const {client} = await over(root, (url) => json(200, {...COLLECTION, id: url.pathname.split("/")[2], links: []}), {crawl: {maxDocuments: 3}});
+        const listed = await client.collectionsJson();
+        expect(listed.length).toBeLessThan(4);
+        expect(client.truncated).toEqual([{what: "collections", limit: "maxDocuments", value: 3}]);
+        const {client: whole} = await over(root, (url) => json(200, {...COLLECTION, id: url.pathname.split("/")[2], links: []}));
+        expect(await whole.collectionsJson()).toHaveLength(4);
+        expect(whole.truncated).toEqual([]);
+    });
+
+    it("S10: an area across the antimeridian is warned about", async () => {
+        const {client} = await connect(() => json(200, page([])));
+        const details = {id: "c", bbox: [-180, -90, 180, 90], subBboxes: [], bands: [], properties: [], interval: [null, null], mediaTypes: [], mediaTypeSource: "none",
+            services: [], bandNaming: "none", queryables: [], assets: [], commonNames: {}, raw: {}} as never;
+        const codes = (area: [number, number, number, number]) => client.check({collection: "c", area}, details).map((p) => p.code);
+        expect(codes([170, -10, -170, 10])).toContain("selection.area-crosses-antimeridian");
+        expect(codes([-170, -10, 170, 10])).toContain("selection.area-crosses-antimeridian");
+        expect(codes([10, 40, 20, 50])).not.toContain("selection.area-crosses-antimeridian");
+    });
+});

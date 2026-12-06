@@ -41,14 +41,35 @@ export function absolutize<T>(doc: T, url: string, addSelf = true): T {
 }
 
 /**
- * The absolute href of the first link with a relation, resolved against `base` when it is relative.
+ * The link of a relation that a client can read. Servers often publish several links with one relation and
+ * different media types (the items of a collection as HTML and as GeoJSON, in that order): the first is not
+ * always the one. Preferred: GeoJSON, then other JSON, then a link that states no type; a link to something else
+ * (HTML) only when it is the only one.
+ *
+ * @internal
+ */
+export function pickLink(links: readonly StacLink[] | null | undefined, rel: string): StacLink | undefined {
+    const candidates = (links ?? []).filter((l) => l && typeof l === "object" && l.rel === rel && typeof l.href === "string");
+    const rank = (l: StacLink): number => {
+        const type = typeof l.type === "string" ? l.type.toLowerCase().split(";")[0].trim() : "";
+        if (type === "application/geo+json") return 0;
+        if (type === "application/json" || type.endsWith("+json")) return 1;
+        if (!type) return 2;
+        return 3;
+    };
+    // The first of the best kind: the order of the document decides among equals.
+    return candidates.reduce<StacLink | undefined>((best, l) => (best === undefined || rank(l) < rank(best) ? l : best), undefined);
+}
+
+/**
+ * The absolute href of the link of a relation (see `pickLink`), resolved against `base` when it is relative.
  *
  * @internal
  *
  * @category STAC JSON
  */
 export function linkHref(doc: { links?: StacLink[] } | null | undefined, rel: string, base?: string): string | undefined {
-    const href = doc?.links?.find((l) => l?.rel === rel)?.href;
+    const href = pickLink(doc?.links, rel)?.href;
     if (typeof href !== "string") return undefined;
     try {
         return new URL(href, base).toString();

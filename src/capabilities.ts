@@ -29,6 +29,11 @@ export interface StacCapabilities {
     filter: null | {
         /** CQL2 JSON encoding (also accepted from the deprecated `filter:cql-json` URIs). */
         cql2Json: boolean;
+        /**
+         * The server declares only the old CQL JSON (`filter:cql-json`, before CQL2): its syntax differs, so
+         * filters are sent as CQL2 Text when the server takes that, else tested on the client.
+         */
+        cqlJsonLegacy: boolean;
         /** CQL2 Text encoding (also accepted from the deprecated `filter:cql-text` URIs). */
         cql2Text: boolean;
         /** Basic spatial operators (`s_intersects`), or the full spatial operators class. */
@@ -162,8 +167,10 @@ export function parseCapabilities(landing: StacCatalogJson, conformance?: string
         itemSearch,
         filter: anyFilter
             ? {
-                // Deprecated stac-fastapi URIs (item-search#filter:cql-json) are accepted as stac-browser does.
-                cql2Json: cql2("cql2-json") || has(filterUris, /filter:cql-json|cql2-json/i),
+                // The deprecated stac-fastapi class item-search#filter:cql-json is the old CQL JSON, another syntax:
+                // it is not CQL2 JSON, and is kept apart (cqlJsonLegacy) so that a CQL2 JSON filter is not sent to it.
+                cql2Json: cql2("cql2-json") || has(filterUris, /cql2-json/i),
+                cqlJsonLegacy: !(cql2("cql2-json") || has(filterUris, /cql2-json/i)) && has(filterUris, /filter:cql-json/i),
                 cql2Text: cql2("cql2-text") || has(filterUris, /filter:cql-text|cql2-text/i),
                 basicSpatial: cql2("basic-spatial-(operators|functions)") || cql2("spatial-(operators|functions)"),
                 spatial: cql2("spatial-(operators|functions)"),

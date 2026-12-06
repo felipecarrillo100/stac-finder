@@ -42,6 +42,21 @@ The names and shapes that 1.0.0 freezes. Every old name is listed with its new o
 - **`cogSources`** writes a no-data value of NaN as `"nan"`, so a saved spec keeps it.
 - Internal members (`send`, `learn`, ...) are no longer in the typings.
 
+### Closer to the standards (2026-12-06)
+
+- **Links are chosen by media type, not only by relation.** Servers list several links with one relation (the
+  items of a collection as HTML and as GeoJSON): GeoJSON is preferred, then other JSON, then a link without a
+  type; HTML only when it is the only one. For `search`, `data`, `items`, `conformance`, `queryables`, `next`,
+  `root` and `parent`.
+- **A collection's items are read from its `items` link** on servers without item search; the usual path
+  `{api}/collections/{id}/items` is only the fallback, and the plan shows the URL that is asked.
+- **The old CQL JSON (`filter:cql-json`) is not taken for CQL2 JSON**: such a server is sent CQL2 Text when it
+  takes that, else the filter is tested on the client (`capabilities.filter.cqlJsonLegacy`).
+- **A listing that was cut says so:** `client.truncated` lists the limits that were hit (`crawl.maxDocuments`,
+  `crawl.maxDepth`, 10000 collections of a paged list).
+- **An area across the antimeridian is warned about** by `check` and `select`
+  (`selection.area-crosses-antimeridian`): coverage is computed on a plane.
+
 ### Before the freeze: bugs the review found (2026-12-06)
 
 From the review of the library before its API is frozen (`docs/API-REVIEW.md`). No name or option changes here.

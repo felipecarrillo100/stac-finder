@@ -20,6 +20,10 @@ export interface ClientInternals {
     noteItems(items: readonly StacItemJson[]): void;
     /** Notes a document of a static catalog that could not be read. */
     noteCrawlProblem(url: string, error: unknown): void;
+    /** The items endpoint of a collection, read from its `items` link (then kept for the plans of its searches). */
+    itemsUrl(collection: string): Promise<string>;
+    /** Notes that a listing was cut at a limit, for `StacClient.truncated`. */
+    noteTruncated(what: "collections" | "items", limit: "maxDocuments" | "maxDepth" | "maxCollections", value: number): void;
     /** Where a crawl for the given collections starts. */
     staticRoots(collections: string[] | undefined): Promise<{ url: string; collection?: string }[]>;
 }

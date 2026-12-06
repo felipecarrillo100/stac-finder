@@ -104,10 +104,15 @@ export async function crawlCollections(client: StacClient, landing: Doc, landing
                 urls.set(doc.id, url);
             }
         }
-        if (depth >= maxDepth) break;
         const children = level.filter(({doc}) => nestedCollections || doc.type !== "Collection")
             .flatMap(({doc}) => hrefs(doc, "child")).filter((u) => !seen.has(u) && (seen.add(u), true));
+        // What is left unread is said: a listing cut at a limit is not the whole catalog.
+        if (depth >= maxDepth) {
+            if (children.length) internalsOf(client).noteTruncated("collections", "maxDepth", maxDepth);
+            break;
+        }
         const room = Math.max(0, maxDocuments - read_);
+        if (children.length > room) internalsOf(client).noteTruncated("collections", "maxDocuments", maxDocuments);
         const batch = children.slice(0, room);
         read_ += batch.length;
         const docs = await inParallel(batch, concurrency, async (url) => ({url, doc: await readOrSkip(client, url)}));
@@ -161,7 +166,10 @@ export async function* crawlItems(client: StacClient, roots: { url: string; coll
     };
     while (queue.length && scanned < options.maxScanned) {
         const {url, depth, collection} = queue.shift()!;
-        if (documents >= maxDocuments) break;
+        if (documents >= maxDocuments) {
+            internalsOf(client).noteTruncated("items", "maxDocuments", maxDocuments);
+            break;
+        }
         documents++;
         // The roots themselves must be readable; documents found through links may be skipped.
         const doc = depth === 0 ? await read(client, url, options.signal) : await readOrSkip(client, url, options.signal);
@@ -182,6 +190,9 @@ export async function* crawlItems(client: StacClient, roots: { url: string; coll
         }
         for (const link of linksOf(doc, "item")) {
             if (!seen.has(link.href) && !misses(link, doc)) { seen.add(link.href); pending.push({url: link.href, collection: here}); }
+        }
+        if (depth >= maxDepth && linksOf(doc, "child").some((link) => !seen.has(link.href) && !misses(link, doc))) {
+            internalsOf(client).noteTruncated("items", "maxDepth", maxDepth);
         }
         if (depth < maxDepth) {
             for (const link of linksOf(doc, "child")) {
@@ -227,12 +238,13 @@ export function staticPlan(landingUrl: string, request: StacSearchRequest, secre
  *
  * @internal
  */
-export function collectionItemsPlan(apiUrl: string, request: StacSearchRequest, pageSize: number, secretHeaders: string[]): SearchPlan {
+export function collectionItemsPlan(apiUrl: string, request: StacSearchRequest, pageSize: number, secretHeaders: string[], itemsUrl?: string): SearchPlan {
     const collection = request.collections?.[0];
     if (!collection || request.collections!.length > 1) {
         throw requestError("This API has no STAC item search: its collections are searched one at a time; give exactly one collection", undefined, undefined, undefined, [], {code: "search.one-collection-required"});
     }
-    const url = new URL(`${apiUrl}/collections/${encodeURIComponent(collection)}/items`);
+    // The collection's own `items` link when the client has read it; the usual path until then.
+    const url = new URL(itemsUrl ?? `${apiUrl}/collections/${encodeURIComponent(collection)}/items`);
     const serverApplies: PlanPart[] = [{part: "collections"}];
     const clientApplies: PlanPart[] = [];
     url.searchParams.set("limit", String(request.limit ?? pageSize));

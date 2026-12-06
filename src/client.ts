@@ -10,7 +10,7 @@ import {originOf, type AccessHook, type HttpRequestHeaders, type HttpRequestPara
 import {codeOf, datetimeRange, itemMatches, normaliseDatetime, planSearch, type DatetimeInput, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {itemFootprints} from "./select.js";
-import {absolutize, linkHref} from "./links.js";
+import {absolutize, linkHref, pickLink} from "./links.js";
 import {stableAssetKey} from "./naming.js";
 import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type PickOptions,
@@ -354,6 +354,8 @@ export interface StacProgress {
     pruned?: number;
 }
 
+/** The most collections a paged listing reads. */
+const MAX_COLLECTIONS = 10000;
 /** How many lists of collections found by area and period are kept. */
 const SEARCHED_LISTS = 16;
 /** How many items are requested at the same time by {@link StacClient.items}. */
@@ -516,6 +518,8 @@ export class StacClient {
             transport: this.transport, options,
             learn: (update) => this.learn(update), noteItems: (items) => this.noteItems(items),
             noteCrawlProblem: (at, error) => this.noteCrawlProblem(at, error), staticRoots: (collections) => this.staticRoots(collections),
+            itemsUrl: (collection) => this.itemsUrl(collection),
+            noteTruncated: (what, limit, value) => { this._truncated.set(`${what}/${limit}`, {what, limit, value}); },
         });
     }
 
@@ -589,7 +593,7 @@ export class StacClient {
         const rels = new Set((landing.links ?? []).map((l) => l.rel));
         const maybeApi = rels.has("conformance") || rels.has("search") || rels.has("data") || !(landing.type === "Catalog" || landing.type === "Collection");
         if (!landing.conformsTo?.length && maybeApi) {
-            const link = landing.links?.find((l) => l.rel === "conformance")?.href ?? `${base}/conformance`;
+            const link = pickLink(landing.links, "conformance")?.href ?? `${base}/conformance`;
             conformance = await probe.transport.json<{ conformsTo?: string[] }>(link).then((c) => c.conformsTo, () => undefined);
         }
         const capabilities = parseCapabilities(landing, conformance);
@@ -606,7 +610,7 @@ export class StacClient {
 
     /** The client of the API that serves a collection (its root link, else parent), when that API has item search. */
     private static async apiOfCollection(collection: StacCatalogJson, collectionUrl: string, given: string, options: StacClientOptions): Promise<StacClient | null> {
-        const link = collection.links?.find((l) => l.rel === "root") ?? collection.links?.find((l) => l.rel === "parent");
+        const link = pickLink(collection.links, "root") ?? pickLink(collection.links, "parent");
         if (!link?.href) return null;
         let root: string;
         try {
@@ -628,6 +632,27 @@ export class StacClient {
             return null;
         }
     }
+
+    /**
+     * The listings that were cut short, each with the limit that was hit; empty when everything asked for was
+     * read. A crawl of a static catalog stops at `crawl.maxDocuments` documents and `crawl.maxDepth` links deep,
+     * and a paged list of collections at 10000: a list that ends there is not the whole catalog. Raise the limit
+     * (the crawl options of `connect`) to read further. Cleared by {@link StacClient.reloadCollections}.
+     *
+     * @returns a copy of the list
+     */
+    get truncated(): {
+        /** What was being listed: the collections of the catalog, or the items of a search. */
+        what: "collections" | "items";
+        /** The limit that was hit: a crawl option, or the most collections a paged listing reads. */
+        limit: "maxDocuments" | "maxDepth" | "maxCollections";
+        /** The value of that limit. */
+        value: number;
+    }[] {
+        return [...this._truncated.values()].map((t) => ({...t}));
+    }
+
+    private readonly _truncated = new Map<string, { what: "collections" | "items"; limit: "maxDocuments" | "maxDepth" | "maxCollections"; value: number }>();
 
     /**
      * Documents of a static catalog that could not be read while crawling (with `crawl.onError: "skip"`, the
@@ -768,7 +793,7 @@ export class StacClient {
     }
 
     private link(rel: string): string | undefined {
-        return this.landing.links?.find((l) => l.rel === rel)?.href;
+        return pickLink(this.landing.links, rel)?.href;
     }
 
     /** The search endpoint, or undefined when the API has no item search. */
@@ -808,6 +833,7 @@ export class StacClient {
      */
     reloadCollections(): void {
         this._collections = undefined;
+        this._truncated.clear();
         this._searched.clear();
         this._collectionDocs.clear();
         this._details.clear();
@@ -827,7 +853,7 @@ export class StacClient {
         const out: StacCollectionJson[] = [];
         let url: string | undefined = first;
         const seen = new Set<string>();
-        while (url && !seen.has(url) && out.length < 10000) {
+        while (url && !seen.has(url) && out.length < MAX_COLLECTIONS) {
             seen.add(url);
             const page: { collections?: StacCollectionJson[]; links?: StacLink[] } = timeoutMs
                 ? (await this.transport.send({method: "GET", url, headers: {Accept: "application/json"}}, undefined, 1, timeoutMs)).json as never
@@ -836,6 +862,8 @@ export class StacClient {
             out.push(...(page.collections ?? []));
             url = linkHref(page, "next", url);
         }
+        // More pages were offered: the list is cut, and that is said.
+        if (url && !seen.has(url) && out.length >= MAX_COLLECTIONS) this._truncated.set("collections/maxCollections", {what: "collections", limit: "maxCollections", value: MAX_COLLECTIONS});
         return out;
     }
 
@@ -1280,7 +1308,8 @@ export class StacClient {
         const url = this.searchUrl;
         if (!url && this.capabilities.staticCatalog) return staticPlan(this._landingUrl, request, Object.keys(this._options.requestHeaders ?? {}));
         if (!url && this.capabilities.search === "collection-items") {
-            return collectionItemsPlan(this.url, request, this._options.pageSize ?? 50, Object.keys(this._options.requestHeaders ?? {}));
+            return collectionItemsPlan(this.url, request, this._options.pageSize ?? 50, Object.keys(this._options.requestHeaders ?? {}),
+                request.collections?.length === 1 ? this._itemsUrls.get(request.collections[0]) : undefined);
         }
         if (!url) throw requestError("This STAC API has no item search", undefined, this.url, undefined, [], {code: "search.unsupported"});
         const one = request.collections?.length === 1 ? this._queryableSchemas.get(request.collections[0]) : undefined;
@@ -1593,9 +1622,16 @@ export class StacClient {
 
     /** The items endpoint of a collection: its `items` link, else `{collections endpoint}/{id}/items`. */
     private async itemsUrl(collection: string): Promise<string> {
+        const known = this._itemsUrls.get(collection);
+        if (known) return known;
         const href = await this.collectionLink(collection, "items");
-        return (href ?? `${this.collectionsUrl.replace(/\/+$/, "")}/${encodeURIComponent(collection)}/items`).replace(/[?#].*$/, "").replace(/\/+$/, "");
+        const url = (href ?? `${this.collectionsUrl.replace(/\/+$/, "")}/${encodeURIComponent(collection)}/items`).replace(/[?#].*$/, "").replace(/\/+$/, "");
+        this._itemsUrls.set(collection, url);
+        return url;
     }
+
+    /** The items endpoint of each collection it was resolved for: a plan is made with it, not with a guessed path. */
+    private readonly _itemsUrls = new Map<string, string>();
 
     /**
      * One item of a collection, cheaply: for showing what its items hold (their assets and media types, see

@@ -8,7 +8,7 @@ import {StacFinderError} from "./errors.js";
 import {bboxOf} from "./geometry.js";
 import {internalsOf, type ClientInternals} from "./internals.js";
 import type {StacItemCollectionJson, StacItemJson, StacLink} from "./json.js";
-import {absolutize} from "./links.js";
+import {absolutize, pickLink} from "./links.js";
 import {itemMatches, type Degradation, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {itemFootprints} from "./select.js";
 import {crawlItems, staticPlan} from "./static.js";
@@ -152,6 +152,13 @@ export class StacSearch {
             if (this.signal?.aborted) throw this.signal.reason;
             if (schema) this.replan();
         }
+        // A server without item search: the collection's items endpoint is read from its `items` link, which need
+        // not be the usual path. The plan is made again with it.
+        if (!this.cursor && this.client.capabilities.search === "collection-items" && collections.length === 1) {
+            await this.internal.itemsUrl(collections[0]).catch(() => undefined);
+            if (this.signal?.aborted) throw this.signal.reason;
+            this.replan();
+        }
         let next: HttpRequestSpec | undefined = this.cursor?.next ?? this._plan.http;
         let verify = !this.cursor && this.internal.options.verify !== "never";
         let index = 0, scanned = 0, kept = 0;
@@ -241,7 +248,7 @@ export class StacSearch {
             const pageItems = items.slice(0, room);
             kept += pageItems.length;
             const total = response.numberMatched ?? response.context?.matched;
-            const link = response.links?.find((l) => l.rel === "next");
+            const link = pickLink(response.links, "next");
             const following = link && kept < maxItems && scanned < maxScanned ? followNext(link, next) : undefined;
             empty = features.length === 0 ? empty + 1 : 0;
             const stopped: SearchPage["stopped"] = !following ? undefined : sent.has(requestKey(following)) ? "repeat"
