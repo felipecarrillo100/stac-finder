@@ -2,6 +2,24 @@
 
 ## 0.1.0 (unreleased)
 
+### Before the freeze: bugs the review found (2026-12-06)
+
+From the review of the library before its API is frozen (`docs/API-REVIEW.md`). No name or option changes here.
+
+- **A search always ends.** A server whose empty pages point round in a circle, or to an endless row of new
+  pages, was followed without end: the limits counted items, and there were none. A search now stops when a next
+  link leads to a request it already made, after five pages in a row without items, and after `maxPages` pages
+  (new, default 1000). The last page says why in `stopped`.
+- **`matched()` asks again after a failure**; it used to keep the failed first page for the life of the search.
+- **Profile listeners are called when the client learnt something**, not on every search, and `learnedAt` stays
+  when nothing was learnt.
+- A wait before a retry ends when the request is aborted (it could last a minute after `Retry-After`).
+- The lists of collections found by area and period are kept for 16 areas, not for every one a map was panned to.
+- `items()` asks for 8 items at a time, not for all at once.
+- `selectionToRequest` asks for the page size `select` uses (it said 100, `select` used 1000).
+- The examples in the source comments and the README are type-checked (`test/docs.test.ts`); six stale texts and
+  three examples that did not compile are corrected.
+
 ### `cogSources` returns a spec (2026-12-06)
 
 For ria-geotiff 1.0, whose `create(spec, runtime)` takes the description of the data apart from how it is run.

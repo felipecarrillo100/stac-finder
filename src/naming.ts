@@ -224,6 +224,7 @@ export interface ResolvedBandName {
  * @returns The band's name and, when it was not found by its name, `via`. Undefined when no band answers to it.
  * @example
  * ```ts
+ * const assets = Object.entries(item.assets).map(([key, asset]) => ({key, bands: assetBands(asset, item)}));
  * const named = nameBands(assets, {itemId: item.id});
  * resolveBandName("red", named);  // Planetary Computer: {name: "B04", via: "role"}; Earth Search: {name: "red"}
  * resolveBandName("B04", named);  // Planetary Computer: {name: "B04"}; Earth Search: {name: "red", via: "alias"}

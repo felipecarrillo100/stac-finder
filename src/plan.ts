@@ -87,6 +87,11 @@ export interface StacSearchRequest {
     maxItems?: number;
     /** Budget for client-side filtering: stop after scanning this many items. Default 2000. */
     maxScanned?: number;
+    /**
+     * Stop after this many pages, whatever they hold. Default 1000. A guard against a server whose pages never
+     * end: the other limits count items, and such a server can send pages without any.
+     */
+    maxPages?: number;
     /** Vendor parameters, passed through unchanged. */
     extra?: Record<string, unknown>;
 }

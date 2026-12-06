@@ -9,8 +9,8 @@
  * import {GeoTiffTileSetModel} from "ria-geotiff";
  *
  * const found = await client.select({collection: "sentinel-2-l2a", area, datetime, pick: {coverage: "best"}});
- * const {sources} = cogSources(found.items);
- * const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNERS});
+ * const {spec} = cogSources(found.items);
+ * const model = await GeoTiffTileSetModel.create(spec, {signers: DEFAULT_SIGNERS});
  * ```
  *
  * @module
@@ -95,7 +95,8 @@ export interface CogSource {
 /**
  * The list of files as a reader opens it: the first argument of `GeoTiffTileSetModel.create` of `ria-geotiff`
  * (its `SourcesSpec`), as plain JSON. Add what is the application's to say (`style`, `terrain: true`, `tileSize`)
- * and give it to the reader; or save it: with `type` and `version` it is a manifest.
+ * and give it to the reader; or save it: with a `type` and a `version` added (ria-geotiff's `toManifest` adds
+ * them) it is a manifest of that library.
  *
  * @category Opening COGs
  */
@@ -349,8 +350,8 @@ const drop = <T extends object>(o: T): T => {
  * @example
  * ```ts
  * // A mosaic in true colour; NDVI later opens the nir files by itself.
- * const {sources} = cogSources(found.items);
- * const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNERS});
+ * const {spec} = cogSources(found.items);
+ * const model = await GeoTiffTileSetModel.create(spec, {signers: DEFAULT_SIGNERS});
  * await model.setStyle({render: {type: "pseudocolor", expression: "(nir - red) / (nir + red)", stretch: [-1, 1]}});
  *
  * // A time series by month, and terrain when the collection is elevation.

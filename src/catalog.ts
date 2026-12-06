@@ -140,7 +140,7 @@ export interface StacSelection {
     mediaTypes?: string[];
     /**
      * How many items the search reads at most, counting those skipped for their media types. Default
-     * {@link SELECT_SCAN_LIMIT} (10000, about 100 requests of 100). The search stops sooner when `maxItems`
+     * {@link SELECT_SCAN_LIMIT} (10000, about 10 requests of {@link SELECT_PAGE_SIZE}). The search stops sooner when `maxItems`
      * items are kept, so this costs only when most items are skipped, as in collections that list zipped tiles
      * beside one COG.
      */
@@ -523,7 +523,7 @@ export function rankOf(rank: Pick["rank"]): (i: StacItemJson) => number {
 /**
  * The search request {@link StacClient.select} sends for a selection, for listing every item it would consider
  * ("all items found, no pick") with the same filters: the collection, `area`, `datetime`, `where`, `filter` and `maxCloud`
- * (as `where: {"eo:cloud_cover": {lt: maxCloud}}`, merged with `where`), 100 items per page, up to `maxItems`
+ * (as `where: {"eo:cloud_cover": {lt: maxCloud}}`, merged with `where`), {@link SELECT_PAGE_SIZE} items per page, up to `maxItems`
  * (default {@link SELECT_MAX_ITEMS}, 400). `bands` and `pick` are not part of the search.
  *
  * @param selection The selection.
@@ -543,7 +543,7 @@ export function selectionToRequest(selection: StacSelection): StacSearchRequest 
         ...(selection.datetime !== undefined ? {datetime: selection.datetime} : {}),
         ...(selection.exceptDatetime?.length ? {exceptDatetime: selection.exceptDatetime} : {}),
         ...(Object.keys(where).length ? {where} : {}), ...(selection.filter !== undefined ? {filter: selection.filter} : {}),
-        limit: 100, maxItems: selection.maxItems ?? SELECT_MAX_ITEMS,
+        limit: SELECT_PAGE_SIZE, maxItems: selection.maxItems ?? SELECT_MAX_ITEMS,
     };
 }
 

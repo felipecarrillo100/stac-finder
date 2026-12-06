@@ -69,7 +69,7 @@ async function readOrSkip(client: StacClient, url: string, signal?: AbortSignal)
 }
 
 /** Runs `f` on every value, at most `n` at a time, keeping the order. */
-async function inParallel<T, R>(values: T[], n: number, f: (v: T) => Promise<R>): Promise<R[]> {
+export async function inParallel<T, R>(values: T[], n: number, f: (v: T) => Promise<R>): Promise<R[]> {
     const out: R[] = new Array(values.length);
     let next = 0;
     await Promise.all(Array.from({length: Math.min(n, values.length)}, async () => {

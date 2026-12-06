@@ -14,7 +14,7 @@ import {itemFootprints} from "./select.js";
 import type {Bbox as AreaBbox, GeoJsonArea} from "./json.js";
 import {absolutize, linkHref, tidyDocument} from "./links.js";
 import {stableAssetKey} from "./naming.js";
-import {collectionItemsPlan, crawlCollections, crawlItems, forgetDocuments, staticPlan} from "./static.js";
+import {collectionItemsPlan, crawlCollections, crawlItems, forgetDocuments, inParallel, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type Pick,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
 import {StacFinderError, type StacFinderProblem} from "./errors.js";
@@ -367,6 +367,15 @@ export interface StacProgress {
  * signal's reason (an `AbortError` `DOMException` by default), not with a `StacError`.
  *
  * @category Errors */
+/** The page limit of a search without a `maxPages` of its own. */
+const MAX_PAGES = 1000;
+/** The pages without items, one after the other, after which a search ends. */
+const EMPTY_PAGES = 5;
+/** How many lists of collections found by area and period are kept. */
+const SEARCHED_LISTS = 16;
+/** How many items are requested at the same time by {@link StacClient.items}. */
+const ITEM_REQUESTS = 8;
+
 export class StacError extends StacFinderError {
     /**
      * Creates an error; the client throws these, applications rarely need to.
@@ -418,7 +427,15 @@ const QUERYABLES_REL = "http://www.opengis.net/def/rel/ogc/1.0/queryables";
 /** Queryables are JSON Schema: asked for as such, with plain JSON accepted too. */
 const QUERYABLES_ACCEPT = "application/schema+json, application/json;q=0.9";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits `ms`, or until `signal` aborts (it then rejects with the signal's reason): no wait outlives its request. */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) { reject(signal.reason); return; }
+        const stop = () => { clearTimeout(timer); reject(signal!.reason); };
+        const timer = setTimeout(() => { signal?.removeEventListener("abort", stop); resolve(); }, ms);
+        signal?.addEventListener("abort", stop, {once: true});
+    });
+}
 
 /**
  * Collections asked for per page from a server that declares STAC Collection Search, which defines `limit` on
@@ -796,9 +813,13 @@ export class StacClient {
 
     /** @internal */
     learn(update: Partial<ServerProfile>): void {
-        const before = JSON.stringify(this._profile);
-        Object.assign(this._profile, update, {learnedAt: new Date().toISOString()});
-        if (JSON.stringify(this._profile) !== before) this._listeners.forEach((l) => l(this.profile));
+        // "Learned at" is the time of the last thing learnt: an update that changes nothing is not one, and nobody
+        // is told (an application that saves the profile on change would write on every search).
+        const before = JSON.stringify({...this._profile, learnedAt: ""});
+        Object.assign(this._profile, update);
+        if (JSON.stringify({...this._profile, learnedAt: ""}) === before) return;
+        this._profile.learnedAt = new Date().toISOString();
+        this._listeners.forEach((l) => l(this.profile));
     }
 
     private link(rel: string): string | undefined {
@@ -922,9 +943,16 @@ export class StacClient {
         first.searchParams.set("limit", String(COLLECTION_PAGE_SIZE));
         const key = first.toString();
         let pending = this._searched.get(key);
+        if (pending) {
+            // Used again: the newest of the lists kept.
+            this._searched.delete(key);
+            this._searched.set(key, pending);
+        }
         if (!pending) {
             pending = this.pageCollectionsLarge(url);
             this._searched.set(key, pending);
+            // A list per area and period: a map that is panned would keep every one. The oldest go.
+            while (this._searched.size > SEARCHED_LISTS) this._searched.delete(this._searched.keys().next().value!);
             const mine = pending;
             mine.catch(() => { if (this._searched.get(key) === mine) this._searched.delete(key); });
         }
@@ -1219,7 +1247,8 @@ export class StacClient {
      * @example
      * ```ts
      * const selection = {collection: id, area, datetime: "2024", bands: ["red", "nir"], maxCloud: 20};
-     * for (const p of catalog.check(selection, collection)) console.log(p.severity, p.path, p.message);
+     * const details = await catalog.collection(id);
+     * for (const p of catalog.check(selection, details)) console.log(p.severity, p.path, p.message);
      * ```
      */
     check(selection: StacSelection, collection?: CollectionDetails): StacFinderProblem[] {
@@ -1238,8 +1267,8 @@ export class StacClient {
      *    the result can hold several items (`per`, or a mosaic of `coverage: "best"`), only the candidates of one
      *    coordinate reference are used; the others are listed in {@link StacSelectionResult.dropped}.
      *
-     * When no single item covers the area, the default `coverage: "full"` leaves nothing and the promise rejects:
-     * use `coverage: "best"` to get a mosaic of several items instead.
+     * When no single item covers the area, the default `coverage: "auto"` gives a mosaic of several items;
+     * `coverage: "full"` then leaves nothing, and the promise rejects (`select.no-item`).
      *
      * Every item found is listed in {@link StacSelectionResult.candidates} with its coverage of the area, its
      * period, and whether it was picked or why not. When nothing is left, the rejection's `problems` say which
@@ -1446,10 +1475,11 @@ export class StacClient {
             if (missing.length) throw new StacError(`Items not found: ${missing.map((r) => `${r.collection}/${r.id}`).join(", ")}`, 404, this.searchUrl, undefined, [], {code: "items.not-found", params: {items: missing.map((r) => `${r.collection}/${r.id}`)}});
             return refs.map((r) => found.find((i) => i.id === r.id && (!i.collection || i.collection === r.collection))!);
         }
-        return Promise.all(refs.map(async (r) => {
+        // A few at a time: a time series may ask for hundreds.
+        return inParallel(refs, ITEM_REQUESTS, async (r) => {
             const url = `${await this.itemsUrl(r.collection)}/${encodeURIComponent(r.id)}`;
             return absolutize(await this.json<StacItemJson>(url), url);
-        }));
+        });
     }
 
     /** Media types per collection, read once each. */
@@ -1634,7 +1664,7 @@ export class StacClient {
                 if (signal?.aborted) throw signal.reason;
                 // Failures without a status (network, CORS) may get fewer attempts than HTTP errors (networkAttempts).
                 if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
-                await sleep(retry.backoffMs * 2 ** attempt++);
+                await sleep(retry.backoffMs * 2 ** attempt++, signal);
                 if (signal?.aborted) throw signal.reason;
                 continue;
             }
@@ -1658,7 +1688,7 @@ export class StacClient {
                     throw new StacError(`HTTP ${response.status} from ${spec.url}: the server asks to wait ${Math.round(wait / 1000)} s before trying again`,
                         response.status, spec.url, json, [], {code: "http.retry-after-too-long", params: {waitMs: wait}});
                 }
-                await sleep(wait ?? retry.backoffMs * 2 ** attempt);
+                await sleep(wait ?? retry.backoffMs * 2 ** attempt, signal);
                 attempt++;
                 if (signal?.aborted) throw signal.reason;
                 continue;
@@ -1689,7 +1719,9 @@ export class StacClient {
         };
         const start = Math.max(Date.now(), s.next);
         s.next = start + interval;
-        if (start > Date.now()) await sleep(start - Date.now());
+        if (start > Date.now()) {
+            try { await sleep(start - Date.now(), signal); } catch (e) { release(); throw e; }
+        }
         if (signal?.aborted) { release(); throw signal.reason; }
         return release;
     }
@@ -1816,9 +1848,16 @@ export interface SearchPage {
     plan: SearchPlan;
     /**
      * Cursor of the next page; undefined on the last page, when `maxItems` or `maxScanned` was reached, or when the
-     * server's next link repeats the current request. JSON: save it to resume later with {@link StacClient.resume}.
+     * search was stopped (see `stopped`). JSON: save it to resume later with {@link StacClient.resume}.
      */
     next?: PageCursor;
+    /**
+     * Set on the last page when the server offered a next page and the client did not take it, to end a search
+     * that would not end by itself: `"repeat"` (the next link leads to a request already made), `"empty-pages"`
+     * (five pages in a row held no items), `"max-pages"` (the request's `maxPages` was reached). The items found so
+     * far are complete up to this page; more may exist.
+     */
+    stopped?: "repeat" | "empty-pages" | "max-pages";
     /**
      * Footprints of the page's items as GeoJSON: {@link itemFootprints} of `items` (feature ids are
      * {@link itemKey}s).
@@ -1924,12 +1963,18 @@ export class StacSearch {
             if (schema) this.replan();
         }
         let next: HttpRequestSpec | undefined = this.cursor?.next ?? this._plan.http;
-        let previous: HttpRequestSpec | undefined;
         let verify = !this.cursor && this.client.options.verify !== "never";
         let index = 0, scanned = 0, kept = 0;
         this._rejected = {};
+        // Every request of this run, so that a next link that leads back to one of them ends it; and the pages in a
+        // row that held nothing, because the limits on items never stop a server that sends none.
+        const sent = new Set<string>();
+        const requestKey = (r: HttpRequestSpec) => `${r.method} ${r.url}\n${JSON.stringify(r.body ?? null)}`;
+        const maxPages = this.request.maxPages ?? MAX_PAGES;
+        let empty = 0;
         while (next) {
             if (this.signal?.aborted) throw this.signal.reason;
+            sent.add(requestKey(next));
             let response: StacItemCollectionJson;
             const spec = JSON.stringify(next);
             try {
@@ -2008,17 +2053,20 @@ export class StacSearch {
             const total = response.numberMatched ?? response.context?.matched;
             const link = response.links?.find((l) => l.rel === "next");
             const following = link && kept < maxItems && scanned < maxScanned ? followNext(link, next) : undefined;
-            const loop = following && previous && following.url === next.url && JSON.stringify(following.body) === JSON.stringify(next.body);
+            empty = features.length === 0 ? empty + 1 : 0;
+            const stopped: SearchPage["stopped"] = !following ? undefined : sent.has(requestKey(following)) ? "repeat"
+                : empty >= EMPTY_PAGES ? "empty-pages" : index + 1 >= maxPages ? "max-pages" : undefined;
+            const loop = stopped !== undefined;
             const page: SearchPage = {
                 items: pageItems, index, returned: features.length, scanned, plan: this._plan,
                 matched: total !== undefined ? {value: total, exact: !(clientArea || clientPredicates)} : undefined,
                 next: following && !loop ? {request: this.request, next: following, encoding: this._plan.filterEncoding} : undefined,
+                ...(stopped ? {stopped} : {}),
                 footprints: () => itemFootprints(pageItems),
             };
             this.onProgress?.({step: "search", pages: index + 1, scanned, kept, ...(total !== undefined ? {matched: total} : {})});
             yield page;
             index++;
-            previous = next;
             next = page.next?.next;
         }
     }
@@ -2064,10 +2112,15 @@ export class StacSearch {
         /** False when the client filters items, so the server's total is an upper bound. */
         exact: boolean;
     } | undefined> {
-        this._first ??= (async () => {
-            for await (const page of this.pages()) return page;
-            return null;
-        })();
+        if (!this._first) {
+            const first = (async () => {
+                for await (const page of this.pages()) return page;
+                return null;
+            })();
+            this._first = first;
+            // A failure is not kept: the next call asks again.
+            first.catch(() => { if (this._first === first) this._first = undefined; });
+        }
         return (await this._first)?.matched;
     }
 

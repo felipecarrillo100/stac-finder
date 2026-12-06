@@ -9,7 +9,7 @@ import type {Bbox, GeoJsonArea, StacItemJson} from "./json.js";
  * Default score: cloud cover (lower is better), then recency.
  *
  * The score is the cloud cover in percent (`eo:cloud_cover`, else `cloud_cover`, else 50 when missing or not a
- * number) minus a tiny recency term (the datetime in milliseconds divided by 1e15, about 1.7 for 2024), so between
+ * number) minus a tiny recency term (the datetime in milliseconds divided by 1e15, about 0.0017 for 2024), so between
  * items of similar cloud cover the newer wins.
  *
  * @param item The STAC item to score.
@@ -332,7 +332,10 @@ export function itemKey(item: StacItemJson): string {
  * const found = await catalog.select(...); // catalog: a connected StacClient
  * const json = JSON.stringify(itemFootprints(found.items));
  * const crs84 = getReference("CRS:84");
- * const store = new MemoryStore({reference: crs84, data: new GeoJsonCodec().decode({content: json, contentType: "application/json"})});
+ * const decoded = new GeoJsonCodec().decode({content: json, contentType: "application/json"});
+ * const features = [];
+ * while (decoded.hasNext()) features.push(decoded.next());
+ * const store = new MemoryStore({reference: crs84, data: features});
  * map.layerTree.addChild(new FeatureLayer(new FeatureModel(store, {reference: crs84}), {label: "Footprints"}));
  * ```
  *

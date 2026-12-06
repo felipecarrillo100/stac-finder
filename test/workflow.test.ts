@@ -4,7 +4,7 @@
  */
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {
-    bboxesIntersect, itemFootprints, itemKey, StacFinderError, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, selectionToRequest, StacClient, StacError,
+    bboxesIntersect, itemFootprints, itemKey, StacFinderError, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, selectionToRequest, StacClient, StacError,
     type StacFinderRequest, type StacCollectionJson, type StacItemJson, type StacProgress,
 } from "../src/index.js";
 import {checkSelection, type CollectionDetails} from "../src/catalog.js";
@@ -182,7 +182,7 @@ describe("item keys and footprints", () => {
 
     it("gives the search request of a selection", () => {
         expect(selectionToRequest({collection: "s2", area: [15, 45, 16, 46], datetime: "2024", maxCloud: 20, where: {platform: {eq: "a"}}, bands: ["red"]}))
-            .toEqual({collections: ["s2"], area: [15, 45, 16, 46], datetime: "2024", where: {platform: {eq: "a"}, "eo:cloud_cover": {lt: 20}}, limit: 100, maxItems: SELECT_MAX_ITEMS});
+            .toEqual({collections: ["s2"], area: [15, 45, 16, 46], datetime: "2024", where: {platform: {eq: "a"}, "eo:cloud_cover": {lt: 20}}, limit: SELECT_PAGE_SIZE, maxItems: SELECT_MAX_ITEMS});
         expect(SELECT_MAX_ITEMS).toBe(400);
         expect(selectionToRequest({collection: "s2", maxItems: 1000}).maxItems).toBe(1000);
     });

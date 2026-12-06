@@ -141,8 +141,9 @@ picture whose URL happens to be a WMS request (a thumbnail) is not a service.
 
 ## Errors and problems
 
-Every error the library throws is a `StacFinderError` (`StacError` for requests and selections), and `check` and
-`select` report `problems`. Both carry a stable `code` and `params` beside the English `message`, so an application
+Errors about a catalog, a request or its data are `StacFinderError`s (`StacError` for requests and selections);
+an argument that cannot be right is refused with a `RangeError` or a `TypeError`. `check` and `select` report
+`problems`. Both carry a stable `code` and `params` beside the English `message`, so an application
 shows its own translated text:
 
 ```ts
