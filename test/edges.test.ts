@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {retryAfterMs, StacClient} from "../src/client.js";
+import {StacClient} from "../src/client.js";
+import {retryAfterMs} from "../src/transport.js";
 import {mediaTypeMatch} from "../src/catalog.js";
 import {accessFetch} from "../src/http.js";
 

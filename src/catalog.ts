@@ -16,6 +16,7 @@ import {normaliseDatetime, type SearchPlan, type StacSearchRequest} from "./plan
 import {serviceLinks, type ServiceKind} from "./services.js";
 import {bestPerPeriod, coverArea, defaultScore, groupItems, itemsCovering, periodOf, solarLongitude, type Period} from "./select.js";
 import type {StacProgress} from "./client.js";
+import {internalsOf} from "./internals.js";
 
 /** A collection, summarised for choosing data; see {@link StacClient.collections}.
  *
@@ -602,14 +603,14 @@ export async function selectItems(client: StacClient, selection: StacSelection &
                 .catch((e) => { if (options.signal?.aborted) throw e; throw new LightItemsUnusable(); });
             if (full.length !== light.items.length || full.some((item, n) => item.id !== light.items[n].id)) throw new LightItemsUnusable();
             const byLight = new Map(light.items.map((item, n) => [item, full[n]]));
-            client.learn({fieldsApplied: "yes"});
+            internalsOf(client).learn({fieldsApplied: "yes"});
             return {...light, items: full, lightCandidates: true,
                 candidates: light.candidates.map((c) => (byLight.has(c.item) ? {...c, item: byLight.get(c.item)!} : c)),
                 dropped: light.dropped};
         } catch (e) {
             if (!(e instanceof LightItemsUnusable)) throw e;
             // What came back cannot be used: this server's Fields extension is not used again, and the search runs in full.
-            client.learn({fieldsApplied: "broken"});
+            internalsOf(client).learn({fieldsApplied: "broken"});
         }
     }
     return runSelection(client, selection, options);

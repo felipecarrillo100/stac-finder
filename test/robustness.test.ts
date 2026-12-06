@@ -2,7 +2,7 @@
 // an order they do not keep, items from a source of the application's own, and catalogs read once.
 import {afterEach, describe, expect, it, vi} from "vitest";
 import {StacClient, type ItemSource, type StacItemJson} from "../src/index.js";
-import {statedLimit} from "../src/client.js";
+import {statedLimit} from "../src/search.js";
 
 afterEach(() => vi.unstubAllGlobals());
 

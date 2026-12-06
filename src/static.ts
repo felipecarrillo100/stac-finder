@@ -8,6 +8,7 @@ import {absolutize} from "./links.js";
 import {bboxesIntersect, bboxOf} from "./geometry.js";
 import type {Bbox} from "./json.js";
 import {codeOf, normaliseDatetime, type Degradation, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import {internalsOf} from "./internals.js";
 
 /** Defaults of `StacClientOptions.crawl`. */
 export const CRAWL_DEFAULTS = {maxDepth: 4, maxDocuments: 500, concurrency: 8} as const;
@@ -16,7 +17,7 @@ type Doc = { type?: string; id?: string; links?: StacLink[]; [key: string]: unkn
 
 /** The crawl limits of a client. */
 function limits(client: StacClient) {
-    return {...CRAWL_DEFAULTS, ...client.options.crawl};
+    return {...CRAWL_DEFAULTS, ...internalsOf(client).options.crawl};
 }
 
 /** Links of one relation, absolute (documents are absolutized when read). */
@@ -47,7 +48,7 @@ async function read(client: StacClient, url: string, signal?: AbortSignal): Prom
     if (!known) documents.set(client, known = new Map());
     const cached = known.get(url);
     if (cached) return cached;
-    const reading = client.send({method: "GET", url, headers: {Accept: "application/json"}}, signal).then(({json}) => absolutize(json as Doc, url));
+    const reading = internalsOf(client).transport.send({method: "GET", url, headers: {Accept: "application/json"}}, signal).then(({json}) => absolutize(json as Doc, url));
     known.set(url, reading);
     // A failure, an aborted read or an item is not kept.
     reading.then((doc) => { if ((doc as { type?: string })?.type === "Feature") known.delete(url); }, () => known.delete(url));
@@ -62,8 +63,8 @@ async function readOrSkip(client: StacClient, url: string, signal?: AbortSignal)
     try {
         return await read(client, url, signal);
     } catch (e) {
-        if (signal?.aborted || (client.options.crawl?.onError ?? "skip") === "throw") throw e;
-        client.noteCrawlProblem(url, e);
+        if (signal?.aborted || (internalsOf(client).options.crawl?.onError ?? "skip") === "throw") throw e;
+        internalsOf(client).noteCrawlProblem(url, e);
         return null;
     }
 }

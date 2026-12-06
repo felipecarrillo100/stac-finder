@@ -1,7 +1,6 @@
 /**
  * Errors of stac-finder: one base class with the problems of what was passed, for display and logging.
  */
-import type {StacError} from "./client.js";
 
 /**
  * One problem found in what the application passed: a STAC selection or a filter.
@@ -107,5 +106,44 @@ export class StacFinderError extends Error {
      */
     toJSON(): Record<string, unknown> {
         return {name: this.name, code: this.code, params: this.params, message: this.message, problems: this.problems, ...this.details()};
+    }
+}
+
+/**
+ * An error of a STAC API request, with the HTTP status, URL and response body when known; or of a selection that
+ * cannot succeed, with its problems.
+ *
+ * Errors of {@link StacClient.select} about the selection
+ * itself have {@link StacFinderError.problems | problems}: those of {@link StacClient.check}, and, when
+ * no item is left, one warning per requirement that excluded items. Those errors have no `status`. Request errors
+ * have an empty `problems` list.
+ *
+ * Whether a method throws or rejects follows its return type: `connect`, `collections`, `collection`, `select`,
+ * `items` and the other methods returning a promise reject; {@link StacClient.plan} and {@link StacClient.search}
+ * throw synchronously; the pages of a {@link StacSearch} throw from the async generator. {@link StacClient.check}
+ * makes no requests and reports problems in its result instead of throwing. An aborted signal rejects with the
+ * signal's reason (an `AbortError` `DOMException` by default), not with a `StacError`.
+ *
+ * @category Errors */
+export class StacError extends StacFinderError {
+    /**
+     * Creates an error; the client throws these, applications rarely need to.
+     *
+     * @param message Error message.
+     * @param status HTTP status of the response, undefined for network errors, timeouts and selection errors.
+     * @param url The URL that was requested.
+     * @param body The response body: parsed JSON, or text when it is not JSON.
+     * @param problems The problems of the selection, for errors of {@link StacClient.select} about the selection.
+     *   Default none.
+     * @param info The error's `code` and `params` (see {@link StacFinderError.code}). Default: `"http.status"` when
+     *   there is a status, else `"stac.error"`; `status` and `url` are always added to the params.
+     */
+    constructor(message: string, readonly status?: number, readonly url?: string, readonly body?: unknown,
+        problems: StacFinderProblem[] = [], info: { code?: string; params?: Record<string, unknown> } = {}) {
+        super(message, problems, {
+            code: info.code ?? (status !== undefined ? "http.status" : "stac.error"),
+            params: {...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...info.params},
+        });
+        this.name = "StacError";
     }
 }

@@ -5,19 +5,24 @@
  */
 import {assetBands, assetMediaType, isDataAsset, normaliseMediaType, type BandDescriptor} from "./bands.js";
 import {emptyProfile, parseCapabilities, type ServerProfile, type StacCapabilities} from "./capabilities.js";
-import type {Bbox, StacCatalogJson, StacCollectionJson, StacItemCollectionJson, StacItemJson, StacLink} from "./json.js";
-import {accessFetch, originOf, type AccessHook, type HttpRequestHeaders, type HttpRequestParameters, type StacFinderRequestListener} from "./http.js";
-import {codeOf, itemMatches, planSearch, type Degradation, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
-import type {Cql2Json} from "./cql2.js";
+import type {Bbox, StacCatalogJson, StacCollectionJson, StacItemJson, StacLink} from "./json.js";
+import {originOf, type AccessHook, type HttpRequestHeaders, type HttpRequestParameters, type StacFinderRequestListener} from "./http.js";
+import {codeOf, itemMatches, planSearch, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {itemFootprints} from "./select.js";
 import type {Bbox as AreaBbox, GeoJsonArea} from "./json.js";
-import {absolutize, linkHref, tidyDocument} from "./links.js";
+import {absolutize, linkHref} from "./links.js";
 import {stableAssetKey} from "./naming.js";
-import {collectionItemsPlan, crawlCollections, crawlItems, forgetDocuments, inParallel, staticPlan} from "./static.js";
+import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type Pick,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
-import {StacFinderError, type StacFinderProblem} from "./errors.js";
+import {StacError, type StacFinderProblem} from "./errors.js";
+import {setInternals} from "./internals.js";
+import {StacSearch} from "./search.js";
+import {Transport} from "./transport.js";
+
+export {StacError} from "./errors.js";
+export {StacSearch, followNext} from "./search.js";
 
 /** Options of {@link StacClient.connect}. All are optional.
  *
@@ -351,73 +356,13 @@ export interface StacProgress {
     pruned?: number;
 }
 
-/**
- * An error of a STAC API request, with the HTTP status, URL and response body when known; or of a selection that
- * cannot succeed, with its problems.
- *
- * Errors of {@link StacClient.select} about the selection
- * itself have {@link StacFinderError.problems | problems}: those of {@link StacClient.check}, and, when
- * no item is left, one warning per requirement that excluded items. Those errors have no `status`. Request errors
- * have an empty `problems` list.
- *
- * Whether a method throws or rejects follows its return type: `connect`, `collections`, `collection`, `select`,
- * `items` and the other methods returning a promise reject; {@link StacClient.plan} and {@link StacClient.search}
- * throw synchronously; the pages of a {@link StacSearch} throw from the async generator. {@link StacClient.check}
- * makes no requests and reports problems in its result instead of throwing. An aborted signal rejects with the
- * signal's reason (an `AbortError` `DOMException` by default), not with a `StacError`.
- *
- * @category Errors */
-/** The page limit of a search without a `maxPages` of its own. */
-const MAX_PAGES = 1000;
-/** The pages without items, one after the other, after which a search ends. */
-const EMPTY_PAGES = 5;
 /** How many lists of collections found by area and period are kept. */
 const SEARCHED_LISTS = 16;
 /** How many items are requested at the same time by {@link StacClient.items}. */
 const ITEM_REQUESTS = 8;
 
-export class StacError extends StacFinderError {
-    /**
-     * Creates an error; the client throws these, applications rarely need to.
-     *
-     * @param message Error message.
-     * @param status HTTP status of the response, undefined for network errors, timeouts and selection errors.
-     * @param url The URL that was requested.
-     * @param body The response body: parsed JSON, or text when it is not JSON.
-     * @param problems The problems of the selection, for errors of {@link StacClient.select} about the selection.
-     *   Default none.
-     * @param info The error's `code` and `params` (see {@link StacFinderError.code}). Default: `"http.status"` when
-     *   there is a status, else `"stac.error"`; `status` and `url` are always added to the params.
-     */
-    constructor(message: string, readonly status?: number, readonly url?: string, readonly body?: unknown,
-        problems: StacFinderProblem[] = [], info: { code?: string; params?: Record<string, unknown> } = {}) {
-        super(message, problems, {
-            code: info.code ?? (status !== undefined ? "http.status" : "stac.error"),
-            params: {...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...info.params},
-        });
-        this.name = "StacError";
-    }
-}
 
-/**
- * The wait a `Retry-After` header asks for, in milliseconds: delta-seconds or an HTTP date (RFC 9110, 10.2.3);
- * undefined when absent or unreadable.
- *
- * @internal
- */
-export function retryAfterMs(value: string | null, now = Date.now()): number | undefined {
-    if (!value) return undefined;
-    const text = value.trim();
-    if (/^\d+$/.test(text)) return Number(text) * 1000;
-    const date = Date.parse(text);
-    return Number.isNaN(date) ? undefined : Math.max(0, date - now);
-}
 
-/**
- * How many items a first page needs before most of them failing the filter means that the server ignored it. A
- * smaller page cannot tell an ignored filter from one applied loosely; its items are tested on the client either way.
- */
-const VERIFY_MIN_ITEMS = 5;
 
 /** How long a page of {@link COLLECTION_PAGE_SIZE} collections may take before the server's default page size is used. */
 const LARGE_PAGE_TIMEOUT_MS = 10_000;
@@ -427,15 +372,6 @@ const QUERYABLES_REL = "http://www.opengis.net/def/rel/ogc/1.0/queryables";
 /** Queryables are JSON Schema: asked for as such, with plain JSON accepted too. */
 const QUERYABLES_ACCEPT = "application/schema+json, application/json;q=0.9";
 
-/** Waits `ms`, or until `signal` aborts (it then rejects with the signal's reason): no wait outlives its request. */
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        if (signal?.aborted) { reject(signal.reason); return; }
-        const stop = () => { clearTimeout(timer); reject(signal!.reason); };
-        const timer = setTimeout(() => { signal?.removeEventListener("abort", stop); resolve(); }, ms);
-        signal?.addEventListener("abort", stop, {once: true});
-    });
-}
 
 /**
  * Collections asked for per page from a server that declares STAC Collection Search, which defines `limit` on
@@ -552,6 +488,7 @@ export class StacClient {
     readonly collectionId?: string;
     private _profile: ServerProfile;
     private readonly _options: StacClientOptions;
+    private readonly transport: Transport;
     private readonly _crawlProblems = new Map<string, { url: string; message: string; status?: number }>();
     private readonly _listeners = new Set<(p: ServerProfile) => void>();
     private _collections?: Promise<StacCollectionJson[]>;
@@ -564,7 +501,6 @@ export class StacClient {
     /** The URL the landing page was read from (relative links of a static catalog resolve against it). */
     private readonly _landingUrl: string;
     /** Pacing per origin: requests in flight, the start of the last one, and those waiting for a turn. */
-    private readonly _pace = new Map<string, { active: number; next: number; waiting: (() => void)[] }>();
 
     private constructor(url: string, landing: StacCatalogJson, capabilities: StacCapabilities, profile: ServerProfile, options: StacClientOptions,
         landingUrl = url, collectionId?: string) {
@@ -575,6 +511,12 @@ export class StacClient {
         this.capabilities = capabilities;
         this._profile = profile;
         this._options = options;
+        this.transport = new Transport(url, options);
+        setInternals(this, {
+            transport: this.transport, options,
+            learn: (update) => this.learn(update), noteItems: (items) => this.noteItems(items),
+            noteCrawlProblem: (at, error) => this.noteCrawlProblem(at, error), staticRoots: (collections) => this.staticRoots(collections),
+        });
     }
 
     /**
@@ -626,7 +568,7 @@ export class StacClient {
         for (const v of variants) {
             try {
                 // No retries: a failed landing page is usually CORS (deterministic), try the next variant at once.
-                landing = await probe.json<StacCatalogJson>(v, 1);
+                landing = await probe.transport.json<StacCatalogJson>(v, 1);
                 landingUrl = v;
                 if (v.endsWith("/")) probe._profile.trailingSlash = true;
                 break;
@@ -644,7 +586,7 @@ export class StacClient {
         const maybeApi = rels.has("conformance") || rels.has("search") || rels.has("data") || !(landing.type === "Catalog" || landing.type === "Collection");
         if (!landing.conformsTo?.length && maybeApi) {
             const link = landing.links?.find((l) => l.rel === "conformance")?.href ?? `${base}/conformance`;
-            conformance = await probe.json<{ conformsTo?: string[] }>(link).then((c) => c.conformsTo, () => undefined);
+            conformance = await probe.transport.json<{ conformsTo?: string[] }>(link).then((c) => c.conformsTo, () => undefined);
         }
         const capabilities = parseCapabilities(landing, conformance);
         // Relative hrefs (search, data, conformance, children) resolve against the landing page's own URL, for APIs
@@ -701,8 +643,8 @@ export class StacClient {
         return [...this._crawlProblems.values()].map((p) => ({...p}));
     }
 
-    /** @internal Records a document that could not be read while crawling. */
-    noteCrawlProblem(url: string, error: unknown): void {
+    /** Records a document that could not be read while crawling. */
+    private noteCrawlProblem(url: string, error: unknown): void {
         const status = (error as StacError)?.status;
         this._crawlProblems.set(url, {url, message: (error as Error)?.message ?? String(error), ...(status !== undefined ? {status} : {})});
     }
@@ -723,8 +665,8 @@ export class StacClient {
         return () => this._listeners.delete(listener);
     }
 
-    /** @internal Records the times of items read, for {@link StacClient.seenTimeExtent}. */
-    noteItems(items: readonly StacItemJson[]): void {
+    /** Records the times of items read, for {@link StacClient.seenTimeExtent}. */
+    private noteItems(items: readonly StacItemJson[]): void {
         for (const item of items) {
             const p = item.properties ?? {};
             const s = Date.parse(String(p.start_datetime ?? p.datetime ?? "")), e = Date.parse(String(p.end_datetime ?? p.datetime ?? ""));
@@ -811,8 +753,7 @@ export class StacClient {
         return {min, max, minSource, maxSource, openStart, openEnd, seen: seen.items};
     }
 
-    /** @internal */
-    learn(update: Partial<ServerProfile>): void {
+    private learn(update: Partial<ServerProfile>): void {
         // "Learned at" is the time of the last thing learnt: an update that changes nothing is not one, and nobody
         // is told (an application that saves the profile on change would write on every search).
         const before = JSON.stringify({...this._profile, learnedAt: ""});
@@ -899,8 +840,8 @@ export class StacClient {
         while (url && !seen.has(url) && out.length < 10000) {
             seen.add(url);
             const page: { collections?: StacCollectionJson[]; links?: StacLink[] } = timeoutMs
-                ? (await this.send({method: "GET", url, headers: {Accept: "application/json"}}, undefined, 1, timeoutMs)).json as never
-                : await this.json(url);
+                ? (await this.transport.send({method: "GET", url, headers: {Accept: "application/json"}}, undefined, 1, timeoutMs)).json as never
+                : await this.transport.json(url);
             for (const c of page.collections ?? []) absolutize(c, url, false);
             out.push(...(page.collections ?? []));
             url = linkHref(page, "next", url);
@@ -1054,7 +995,7 @@ export class StacClient {
         let doc = this._collectionDocs.get(id);
         if (!doc) {
             const url = `${this.collectionsUrl.replace(/\/+$/, "")}/${encodeURIComponent(id)}`;
-            doc = this.json<StacCollectionJson>(url).then((c) => absolutize(c, url));
+            doc = this.transport.json<StacCollectionJson>(url).then((c) => absolutize(c, url));
             this._collectionDocs.set(id, doc);
             const pending = doc;
             pending.catch(() => { if (this._collectionDocs.get(id) === pending) this._collectionDocs.delete(id); });
@@ -1138,7 +1079,7 @@ export class StacClient {
         const url = this.capabilities.staticCatalog ? undefined : await this.queryablesUrl(collection);
         if (url) {
             try {
-                schema = await this.json(url, undefined, QUERYABLES_ACCEPT);
+                schema = await this.transport.json(url, undefined, QUERYABLES_ACCEPT);
             } catch {
                 schema = null;
             }
@@ -1151,7 +1092,7 @@ export class StacClient {
     private async apiQueryables(): Promise<QueryablesSchema | null> {
         const url = await this.queryablesUrl();
         if (!url) return null;
-        return this.json<QueryablesSchema>(url, undefined, QUERYABLES_ACCEPT).catch(() => null);
+        return this.transport.json<QueryablesSchema>(url, undefined, QUERYABLES_ACCEPT).catch(() => null);
     }
 
     /** The collections of a static catalog, crawled once (a failure is not cached). */
@@ -1162,8 +1103,8 @@ export class StacClient {
         return pending;
     }
 
-    /** @internal Where a static search starts: the URLs of the requested collections, else the landing page. */
-    async staticRoots(collections: string[] | undefined): Promise<{ url: string; collection?: string }[]> {
+    /** Where a static search starts: the URLs of the requested collections, else the landing page. */
+    private async staticRoots(collections: string[] | undefined): Promise<{ url: string; collection?: string }[]> {
         if (!collections?.length) return [{url: this._landingUrl}];
         const {urls} = await this.staticCatalog();
         return collections.map((id) => {
@@ -1424,7 +1365,7 @@ export class StacClient {
          */
         source?: ItemSource;
     } = {}): StacSearch {
-        return new StacSearch(this, request, options.signal, undefined, options.onProgress, options.source);
+        return StacSearch.start(this, request, {signal: options.signal, onProgress: options.onProgress, source: options.source});
     }
 
     /**
@@ -1442,7 +1383,7 @@ export class StacClient {
         /** Called after every page, see {@link StacProgress}. */
         onProgress?: (progress: StacProgress) => void;
     } = {}): StacSearch {
-        return new StacSearch(this, cursor.request, options.signal, cursor, options.onProgress);
+        return StacSearch.start(this, cursor.request, {signal: options.signal, cursor, onProgress: options.onProgress});
     }
 
     /**
@@ -1478,7 +1419,7 @@ export class StacClient {
         // A few at a time: a time series may ask for hundreds.
         return inParallel(refs, ITEM_REQUESTS, async (r) => {
             const url = `${await this.itemsUrl(r.collection)}/${encodeURIComponent(r.id)}`;
-            return absolutize(await this.json<StacItemJson>(url), url);
+            return absolutize(await this.transport.json<StacItemJson>(url), url);
         });
     }
 
@@ -1634,115 +1575,10 @@ export class StacClient {
             return item ?? null;
         }
         const url = `${await this.itemsUrl(collection)}?limit=1`;
-        const page = absolutize(await this.json<{ features?: StacItemJson[] }>(url), url, false);
+        const page = absolutize(await this.transport.json<{ features?: StacItemJson[] }>(url), url, false);
         return page.features?.[0] ?? null;
     }
 
-    // ------------------------------------------------------------------------------------------- HTTP
-
-    /** @internal GET or POST with retries; throws StacError with status and body. */
-    async send(spec: HttpRequestSpec, signal?: AbortSignal, attempts?: number, timeoutMs?: number, networkAttempts?: number): Promise<{ status: number; json: unknown }> {
-        const f = this._options.fetch ?? fetch;
-        const retry = {attempts: 3, statuses: [429, 502, 503, 504], backoffMs: 1000, ...this._options.retry};
-        if (attempts !== undefined) retry.attempts = attempts;
-        const url = this._options.rewriteUrl ? this._options.rewriteUrl(spec.url) : spec.url;
-        let attempt = 0;
-        for (;;) {
-            let response: Response;
-            const done = await this.turn(spec.url, signal);
-            try {
-                const timeout = AbortSignal.timeout(timeoutMs ?? this._options.timeoutMs ?? 30000);
-                response = await accessFetch(url, this.accessFor(spec.url), {
-                    method: spec.method,
-                    headers: spec.headers,
-                    body: spec.method === "POST" && spec.body ? JSON.stringify(spec.body) : undefined,
-                    signal: signal ? anySignal([signal, timeout]) : timeout,
-                }, f, {onRequest: this._options.onRequest, kind: "stac-api", url: spec.url});
-                done();
-            } catch (e) {
-                done();
-                if (signal?.aborted) throw signal.reason;
-                // Failures without a status (network, CORS) may get fewer attempts than HTTP errors (networkAttempts).
-                if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
-                await sleep(retry.backoffMs * 2 ** attempt++, signal);
-                if (signal?.aborted) throw signal.reason;
-                continue;
-            }
-            const text = await response.text();
-            let json: unknown = undefined;
-            try { json = text ? JSON.parse(text) : undefined; } catch { json = text; }
-            if (response.ok) {
-                // Every STAC document and page is a JSON object. A success without one is an HTML page (an error
-                // page answering 200, a bot check answering 202 with an empty body) or nothing at all.
-                if (json === null || typeof json !== "object") {
-                    const start = typeof json === "string" && json.trim() ? JSON.stringify(json.trim().slice(0, 60).replace(/\s+/g, " ")) : "an empty body";
-                    throw new StacError(`HTTP ${response.status} from ${spec.url} is not JSON (it starts with ${start}): a bot check or an error page?`,
-                        response.status, spec.url, json, [], {code: "http.not-json"});
-                }
-                // Malformed parts (links, assets or item_assets that are not what STAC says) are dropped here, once.
-                return {status: response.status, json: tidyDocument(json)};
-            }
-            if (retry.statuses.includes(response.status) && attempt + 1 < retry.attempts) {
-                const wait = retryAfterMs(response.headers.get("Retry-After"));
-                if (wait !== undefined && wait > (retry.maxWaitMs ?? 60000)) {
-                    throw new StacError(`HTTP ${response.status} from ${spec.url}: the server asks to wait ${Math.round(wait / 1000)} s before trying again`,
-                        response.status, spec.url, json, [], {code: "http.retry-after-too-long", params: {waitMs: wait}});
-                }
-                await sleep(wait ?? retry.backoffMs * 2 ** attempt, signal);
-                attempt++;
-                if (signal?.aborted) throw signal.reason;
-                continue;
-            }
-            throw new StacError(`HTTP ${response.status} from ${spec.url}`, response.status, spec.url, json);
-        }
-    }
-
-    /**
-     * Waits for the request's turn as `pacing` says, and returns what to call when its response has arrived.
-     * Without pacing it returns at once.
-     */
-    private async turn(url: string, signal?: AbortSignal): Promise<() => void> {
-        const pacing = this._options.pacing;
-        const max = pacing?.maxConcurrent !== undefined && pacing.maxConcurrent >= 1 ? Math.floor(pacing.maxConcurrent) : Infinity;
-        const interval = Math.max(0, pacing?.minIntervalMs ?? 0);
-        if (max === Infinity && interval === 0) return () => {};
-        const origin = originOf(url) ?? "";
-        let state = this._pace.get(origin);
-        if (!state) this._pace.set(origin, state = {active: 0, next: 0, waiting: []});
-        const s = state;
-        // A place in line first, then the interval since the request before: both in arrival order.
-        if (s.active >= max) await new Promise<void>((go) => s.waiting.push(go));
-        else s.active++;
-        const release = () => {
-            const go = s.waiting.shift();
-            if (go) go(); else s.active--;
-        };
-        const start = Math.max(Date.now(), s.next);
-        s.next = start + interval;
-        if (start > Date.now()) {
-            try { await sleep(start - Date.now(), signal); } catch (e) { release(); throw e; }
-        }
-        if (signal?.aborted) { release(); throw signal.reason; }
-        return release;
-    }
-
-    /** The options of a request to `url`: the client's, on the API's origin only; or those of the access hook. */
-    private accessFor(url: string) {
-        const o = this._options;
-        if (o.access) return o.access(new URL(url), "stac-api");
-        if (originOf(url) !== originOf(this.url)) return null;
-        return {credentials: o.credentials, requestHeaders: o.requestHeaders, requestParameters: o.requestParameters};
-    }
-
-    /** @internal */
-    async json<T>(url: string, attempts?: number, accept = "application/json"): Promise<T> {
-        return (await this.send({method: "GET", url, headers: {Accept: accept}}, undefined, attempts)).json as T;
-    }
-
-    /** @internal */
-    get options(): StacClientOptions {
-        return this._options;
-    }
 }
 
 /** Queryables from a collection's summaries: ranges give minimum and maximum, lists give enum. */
@@ -1753,13 +1589,6 @@ function summaryQueryables(d: CollectionDescription): Queryable[] {
     });
 }
 
-function anySignal(signals: AbortSignal[]): AbortSignal {
-    const any = (AbortSignal as unknown as { any?: (s: AbortSignal[]) => AbortSignal }).any;
-    if (any) return any(signals);
-    const c = new AbortController();
-    for (const s of signals) s.addEventListener("abort", () => c.abort(s.reason), {once: true});
-    return c.signal;
-}
 
 /**
  * A description of collection JSON, without requests (exported as `describeCollectionJson`).
@@ -1870,431 +1699,5 @@ export interface SearchPage {
         /** One GeoJSON Feature per item of the page. */
         features: unknown[];
     };
-}
-
-/**
- * A running search, created by {@link StacClient.search} or {@link StacClient.resume}. Each call of pages, items or
- * collect starts the requests again from the first page (or the cursor); `matched` reads the first page once.
- *
- * @category Client
- */
-export class StacSearch {
-    private _plan: SearchPlan;
-    private _first?: Promise<SearchPage | null>;
-    /** The response of the first page, kept so that `matched()` and a later read do not request it twice. */
-    private _firstResponse?: { spec: string; response: StacItemCollectionJson };
-    private _excluded: FilterEncoding[] = [];
-    private _rejected: Record<string, number> = {};
-    /** Degradations found while searching (a filter refused), kept across re-plans. */
-    private _notes: Degradation[] = [];
-    /** The server applies the filter loosely (some items of the first page failed it): every item is tested here too. */
-    private _inexact = false;
-
-    /** @internal */
-    constructor(private readonly client: StacClient, private readonly request: StacSearchRequest,
-        private readonly signal?: AbortSignal, private readonly cursor?: PageCursor,
-        private readonly onProgress?: (progress: StacProgress) => void, private readonly source?: ItemSource) {
-        this._plan = source ? staticPlan(client.url, request, [], true) : client.plan(request, cursor ? excludeBefore(cursor.encoding) : []);
-    }
-
-    /**
-     * Items the client read but left out, counted per requirement: `collections`, `ids`, `datetime`, `area`, or
-     * `where.{property}` (a CQL2 `filter` counts as `filter`). Each item counts once, for the first requirement it
-     * fails in that order. Only requirements tested in the browser are counted (a static catalog, a collection's
-     * items endpoint, a filter the server cannot apply); what the server filters out is never seen. Counts are of
-     * the last read of the pages, and empty before.
-     *
-     * @returns a copy of the counts
-     */
-    get rejected(): Record<string, number> {
-        return {...this._rejected};
-    }
-
-    /** Counts the requirement an item left out on the client fails first. */
-    private reject(item: StacItemJson, parts: { area?: boolean; datetime?: boolean; predicates?: boolean; except?: boolean }): void {
-        const key = firstFailing(item, this.request, parts);
-        if (key) this._rejected[key] = (this._rejected[key] ?? 0) + 1;
-    }
-
-    /** Plans again (after something was learned), keeping the degradations found while searching. */
-    private replan(request: StacSearchRequest = this.request): void {
-        const plan = this.client.plan(request, this._excluded);
-        this._plan = this._notes.length ? {...plan, degradations: [...plan.degradations, ...this._notes]} : plan;
-    }
-
-    /** The request with its predicates replaced by a filter: what the client or the verification tests. */
-    private withFilter(filter: Cql2Json | undefined): StacSearchRequest {
-        const {where: _where, filter: _filter, ...rest} = this.request;
-        return filter === undefined ? rest : {...rest, filter};
-    }
-
-    /** The plan in use (it changes when verification finds that the server ignored a filter). */
-    get plan(): SearchPlan {
-        return this._plan;
-    }
-
-    /**
-     * Pages of matching items, following the server's next links.
-     *
-     * Stops after the last page, after `maxItems` items were kept, or after `maxScanned` items (default 2000) were
-     * scanned. Items that fail client-side checks (polygon, predicates) are left out of `items` but counted in
-     * `scanned`.
-     *
-     * @returns An async generator of pages.
-     * @throws {@link StacError} (from the generator) when a page request fails and cannot be recovered.
-     */
-    async *pages(): AsyncGenerator<SearchPage> {
-        if (this.source) {
-            yield* this.clientPages(this.source(this.request, {signal: this.signal}));
-            return;
-        }
-        if (this.client.capabilities.staticCatalog) {
-            yield* this.staticPages();
-            return;
-        }
-        const maxItems = this.request.maxItems ?? Infinity;
-        const maxScanned = this.request.maxScanned ?? 2000;
-        // A filter for one collection on a CQL2 server: its queryables decide which parts the server is sent.
-        const collections = this.request.collections ?? [];
-        if (!this.cursor && this.client.capabilities.filter && collections.length === 1
-            && (this.request.where !== undefined || this.request.filter !== undefined)) {
-            const schema = await this.client.queryablesSchema(collections[0]);
-            if (this.signal?.aborted) throw this.signal.reason;
-            if (schema) this.replan();
-        }
-        let next: HttpRequestSpec | undefined = this.cursor?.next ?? this._plan.http;
-        let verify = !this.cursor && this.client.options.verify !== "never";
-        let index = 0, scanned = 0, kept = 0;
-        this._rejected = {};
-        // Every request of this run, so that a next link that leads back to one of them ends it; and the pages in a
-        // row that held nothing, because the limits on items never stop a server that sends none.
-        const sent = new Set<string>();
-        const requestKey = (r: HttpRequestSpec) => `${r.method} ${r.url}\n${JSON.stringify(r.body ?? null)}`;
-        const maxPages = this.request.maxPages ?? MAX_PAGES;
-        let empty = 0;
-        while (next) {
-            if (this.signal?.aborted) throw this.signal.reason;
-            sent.add(requestKey(next));
-            let response: StacItemCollectionJson;
-            const spec = JSON.stringify(next);
-            try {
-                if (index === 0 && this._firstResponse?.spec === spec) {
-                    response = this._firstResponse.response;
-                } else {
-                    // Relative next links and asset hrefs resolve against the URL of the page that carried them.
-                    // A large first page is tried once: failing without a status, it is usually too big for the server's
-                    // gateway, and a smaller page (see recover) is quicker than retrying the same size.
-                    const pageLimit = Number(next.body?.limit ?? new URL(next.url).searchParams.get("limit"));
-                    const networkAttempts = index === 0 && pageLimit > 100 ? 1 : undefined;
-                    response = absolutize((await this.client.send(next, this.signal, undefined, undefined, networkAttempts)).json as StacItemCollectionJson, next.url, false);
-                    if (index === 0 && !this.cursor) this._firstResponse = {spec, response};
-                }
-            } catch (e) {
-                const recovered = this.recover(e as StacError, next, index === 0);
-                if (recovered) { next = recovered; continue; }
-                throw e;
-            }
-            const features = response.features ?? [];
-            if (index === 0) {
-                this.client.learn({counts: response.numberMatched !== undefined ? "numberMatched" : response.context?.matched !== undefined ? "context" : "none"});
-            }
-            // Verification: did the server apply the predicates it was sent? If not, re-plan and start again.
-            if (verify && features.length) {
-                const encoding = this._plan.filterEncoding;
-                if (encoding === "cql2-json" || encoding === "cql2-text" || encoding === "query") {
-                    // CQL2: only the part sent is checked (a split leaves the rest to the client); Query: all of `where`.
-                    const sent = encoding === "query" ? this.request : this.withFilter(this._plan.serverFilter);
-                    // Excluded periods are not checked: the server form is exact for instants only, and the Query extension has none.
-                    const violating = features.filter((f) => !safeMatches(f, sent, {area: false, datetime: false, except: false}));
-                    const key = encoding === "query" ? "queryApplied" : "filterApplied";
-                    // Most of a page fails the filter: the server ignored it. Planned again without that encoding.
-                    if (violating.length > features.length / 2 && features.length >= VERIFY_MIN_ITEMS) {
-                        this.client.learn({[key]: "ignored"});
-                        this._excluded.push(encoding);
-                        this.replan();
-                        next = this._plan.http;
-                        continue;
-                    }
-                    // A few items fail it (or the page is too small to tell): the server applies the filter, but not
-                    // exactly. It stays on the server, and every item is tested here too. Nothing is learned from it.
-                    if (violating.length) {
-                        this._inexact = true;
-                        this._notes.push({kind: "filter-inexact", failed: violating.length, of: features.length});
-                        this._plan = {...this._plan, degradations: [...this._plan.degradations, this._notes[this._notes.length - 1]]};
-                    } else this.client.learn({[key]: "yes"});
-                }
-                verify = false;
-            }
-            // The same for the order: is the first page sorted as asked? Told once per server, and said in the plan.
-            if (index === 0 && this._plan.serverApplies.includes("sortby") && this.client.profile.sortApplied === undefined) {
-                const ordered = inOrder(features, this.request.sortby![0]);
-                if (ordered !== undefined) {
-                    this.client.learn({sortApplied: ordered ? "yes" : "ignored"});
-                    if (!ordered) {
-                        this._notes.push({kind: "sort-ignored", reason: `the first page is not sorted by ${this.request.sortby![0].field}`});
-                        this._plan = {...this._plan, degradations: [...this._plan.degradations, this._notes[this._notes.length - 1]]};
-                    }
-                }
-            }
-            scanned += features.length;
-            this.client.noteItems(features);
-            const clientArea = this._plan.clientApplies.includes("polygon");
-            const clientPredicates = this._plan.clientApplies.includes("where/filter") || this._inexact;
-            const clientExcept = this._plan.clientApplies.includes("exceptDatetime");
-            const parts = {area: clientArea, datetime: false, predicates: clientPredicates, except: clientExcept};
-            // The client tests only what the server does not apply: the client part of a split filter.
-            const tested = !this._inexact && (this._plan.serverFilter !== undefined || this._plan.clientFilter !== undefined) ? this.withFilter(this._plan.clientFilter) : this.request;
-            const items = clientArea || clientPredicates || clientExcept || this._plan.clientApplies.includes("ids")
-                ? features.filter((f) => safeMatches(f, tested, parts) || (this.reject(f, parts), false))
-                : features;
-            const room = maxItems - kept;
-            const pageItems = items.slice(0, room);
-            kept += pageItems.length;
-            const total = response.numberMatched ?? response.context?.matched;
-            const link = response.links?.find((l) => l.rel === "next");
-            const following = link && kept < maxItems && scanned < maxScanned ? followNext(link, next) : undefined;
-            empty = features.length === 0 ? empty + 1 : 0;
-            const stopped: SearchPage["stopped"] = !following ? undefined : sent.has(requestKey(following)) ? "repeat"
-                : empty >= EMPTY_PAGES ? "empty-pages" : index + 1 >= maxPages ? "max-pages" : undefined;
-            const loop = stopped !== undefined;
-            const page: SearchPage = {
-                items: pageItems, index, returned: features.length, scanned, plan: this._plan,
-                matched: total !== undefined ? {value: total, exact: !(clientArea || clientPredicates)} : undefined,
-                next: following && !loop ? {request: this.request, next: following, encoding: this._plan.filterEncoding} : undefined,
-                ...(stopped ? {stopped} : {}),
-                footprints: () => itemFootprints(pageItems),
-            };
-            this.onProgress?.({step: "search", pages: index + 1, scanned, kept, ...(total !== undefined ? {matched: total} : {})});
-            yield page;
-            index++;
-            next = page.next?.next;
-        }
-    }
-
-    /**
-     * Matching items, one by one, across pages.
-     *
-     * @returns An async generator of items.
-     * @throws {@link StacError} (from the generator) when a page request fails and cannot be recovered.
-     */
-    async *items(): AsyncGenerator<StacItemJson> {
-        for await (const page of this.pages()) yield* page.items;
-    }
-
-    /**
-     * All matching items (up to `max`, or the request's maxItems).
-     *
-     * @param max Largest number of items to return. Default: no limit besides the request's `maxItems` and
-     *   `maxScanned`.
-     * @returns A promise of the items.
-     * @throws {@link StacError} (the promise rejects) when a page request fails and cannot be recovered.
-     */
-    async collect(max = Infinity): Promise<StacItemJson[]> {
-        const out: StacItemJson[] = [];
-        for await (const item of this.items()) {
-            out.push(item);
-            if (out.length >= max) break;
-        }
-        return out;
-    }
-
-    /**
-     * The server's total for the search, from the first page, when it reports one.
-     *
-     * The first page is requested once and the result cached; a later read of the pages reuses it.
-     *
-     * @returns A promise of the total, or undefined when the server reports none or there are no pages.
-     * @throws {@link StacError} (the promise rejects) when the first page cannot be read.
-     */
-    async matched(): Promise<{
-        /** The total. */
-        value: number;
-        /** False when the client filters items, so the server's total is an upper bound. */
-        exact: boolean;
-    } | undefined> {
-        if (!this._first) {
-            const first = (async () => {
-                for await (const page of this.pages()) return page;
-                return null;
-            })();
-            this._first = first;
-            // A failure is not kept: the next call asks again.
-            first.catch(() => { if (this._first === first) this._first = undefined; });
-        }
-        return (await this._first)?.matched;
-    }
-
-    /** Pages of a static catalog: crawled items, tested on the client. */
-    private async *staticPages(): AsyncGenerator<SearchPage> {
-        const roots = await this.client.staticRoots(this.request.collections);
-        const batch = this.request.limit ?? this.client.options.pageSize ?? 50;
-        const stats = {pruned: 0};
-        const area = this.request.area ? bboxOf(this.request.area) : undefined;
-        yield* this.clientPages(crawlItems(this.client, roots, {batch, maxScanned: this.request.maxScanned ?? 2000, signal: this.signal, area, stats}), stats);
-    }
-
-    /** Pages of items that do not come from a search (a crawl, an item source): every item is tested on the client. */
-    private async *clientPages(batches: AsyncIterable<StacItemJson[]>, stats: { pruned: number } = {pruned: 0}): AsyncGenerator<SearchPage> {
-        const maxItems = this.request.maxItems ?? Infinity;
-        const maxScanned = this.request.maxScanned ?? 2000;
-        let index = 0, scanned = 0, kept = 0;
-        this._rejected = {};
-        for await (const read of batches) {
-            if (this.signal?.aborted) throw this.signal.reason;
-            scanned += read.length;
-            this.client.noteItems(read);
-            const pageItems = read.filter((i) => safeMatches(i, this.request, {}) || (this.reject(i, {}), false)).slice(0, maxItems - kept);
-            kept += pageItems.length;
-            this.onProgress?.({step: "search", pages: index + 1, scanned, kept, ...(stats.pruned ? {pruned: stats.pruned} : {})});
-            yield {items: pageItems, index: index++, returned: read.length, scanned, plan: this._plan, footprints: () => itemFootprints(pageItems)};
-            if (kept >= maxItems || scanned >= maxScanned) return;
-        }
-    }
-
-    /** Recovers from errors that have a known cure; returns the request to retry, or undefined. */
-    private recover(error: StacError, spec: HttpRequestSpec, firstPage: boolean): HttpRequestSpec | undefined {
-        const limit = Number(spec.body?.limit ?? new URL(spec.url).searchParams.get("limit"));
-        // A first page that fails without an HTTP status is either a refused CORS preflight (POST not allowed) or a
-        // response too large for the server's gateway, which then answers 502 without CORS headers: what the browser
-        // shows as a network error (Earth Search with 500 Sentinel-2 items). A smaller page first, then GET.
-        if (firstPage && error.status === undefined && limit > 100) {
-            const smaller = Math.max(100, Math.floor(limit / 2));
-            this.client.learn({maxLimit: smaller});
-            this.replan({...this.request, limit: smaller});
-            return this._plan.http;
-        }
-        // POST refused (405), or a first-page POST that failed without an HTTP status (a CORS preflight refused by a
-        // server that only allows GET): GET from now on.
-        if (spec.method === "POST" && (error.status === 405 || (firstPage && error.status === undefined))) {
-            this.client.learn({postToGet: true});
-            if (firstPage) {
-                this.replan();
-                return this._plan.http;
-            }
-            return undefined;
-        }
-        // A filter the server refuses (400 on the first page): the next encoding, ending with the client.
-        const encoding = this._plan.filterEncoding;
-        if (firstPage && error.status === 400 && (encoding === "cql2-json" || encoding === "cql2-text")
-            && !(/limit/i.test(JSON.stringify(error.body ?? "")))) {
-            const body = error.body as { description?: unknown; detail?: unknown; message?: unknown } | undefined;
-            const message = String(body?.description ?? body?.detail ?? body?.message ?? error.message).slice(0, 300);
-            this._notes.push({kind: "filter-refused", encoding, message});
-            this._excluded.push(encoding);
-            this.replan();
-            return this._plan.http;
-        }
-        // Page size too large: 400 naming the limit, or gateway errors from oversized responses.
-        const sizeError = error.status === 413 || error.status === 502 || error.status === 504
-            || (error.status === 400 && /limit/i.test(JSON.stringify(error.body ?? "")));
-        if (firstPage && sizeError && limit > 10) {
-            // The maximum the server names in its answer, when it names one; else half, until it fits.
-            const stated = statedLimit(error.body, limit);
-            const smaller = stated ?? Math.floor(limit / 2);
-            this.client.learn({maxLimit: smaller});
-            this.replan({...this.request, limit: smaller});
-            return this._plan.http;
-        }
-        return undefined;
-    }
-}
-
-/**
- * The largest page size a server names when it refuses one: "exceeds maximum of 200", "must be less than or equal to
- * 500", "max limit: 100". Undefined when the answer names none below the size that was refused.
- *
- * @internal
- */
-export function statedLimit(body: unknown, refused: number): number | undefined {
-    const text = typeof body === "string" ? body : JSON.stringify(body ?? "");
-    const patterns = [
-        /maximum\s+(?:of|is|allowed(?:\s+is)?|limit(?:\s+is)?|value(?:\s+is)?)?\s*:?\s*(\d+)/i,
-        /(?:less than or equal to|<=|at most|no more than|not exceed|cannot exceed|must not be greater than|up to)\s*(\d+)/i,
-        /max(?:imum)?[_ ]?(?:limit|items|page[_ ]?size|results)\D{0,12}(\d+)/i,
-    ];
-    for (const p of patterns) {
-        const n = Number(p.exec(text)?.[1]);
-        if (Number.isInteger(n) && n >= 1 && n < refused) return n;
-    }
-    return undefined;
-}
-
-/**
- * Whether items are in the order of a sort field: true or false, or undefined when they do not tell (fewer than two
- * items have a value, or all values are equal).
- */
-function inOrder(items: StacItemJson[], sort: { field: string; direction: "asc" | "desc" }): boolean | undefined {
-    const name = sort.field.replace(/^properties\./, "");
-    const values = items.map((i) => (name === "id" ? i.id : name === "collection" ? i.collection : i.properties?.[name]))
-        .filter((v): v is string | number => typeof v === "number" || (typeof v === "string" && v !== ""))
-        // Times compare as times: servers write them with and without fractions and offsets.
-        .map((v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) && !Number.isNaN(Date.parse(v)) ? Date.parse(v) : v));
-    if (values.length < 2 || values.some((v) => typeof v !== typeof values[0])) return undefined;
-    let rising = 0, falling = 0;
-    for (let i = 1; i < values.length; i++) {
-        if (values[i] > values[i - 1]) rising++;
-        else if (values[i] < values[i - 1]) falling++;
-    }
-    if (!rising && !falling) return undefined;
-    return sort.direction === "asc" ? falling === 0 : rising === 0;
-}
-
-function excludeBefore(encoding: FilterEncoding): FilterEncoding[] {
-    const order: FilterEncoding[] = ["cql2-json", "cql2-text", "query", "client"];
-    const i = order.indexOf(encoding);
-    return i > 0 ? order.slice(0, i) : [];
-}
-
-/** The first requirement of `request` an item fails: collections, ids, datetime, area, then each `where` property. */
-function firstFailing(item: StacItemJson, request: StacSearchRequest, parts: { area?: boolean; datetime?: boolean; predicates?: boolean; except?: boolean }): string | undefined {
-    const {area = true, datetime = true, predicates = true, except = true} = parts;
-    const none = {area: false, datetime: false, predicates: false, except: false};
-    const fails = (r: StacSearchRequest, p: typeof parts) => !safeMatches(item, r, p);
-    if (request.collections?.length && fails({collections: request.collections}, none)) return "collections";
-    if (request.ids?.length && fails({ids: request.ids}, none)) return "ids";
-    if (datetime && request.datetime !== undefined && fails({datetime: request.datetime}, {...none, datetime: true})) return "datetime";
-    if (except && request.exceptDatetime?.length && fails({exceptDatetime: request.exceptDatetime}, {...none, except: true})) return "exceptDatetime";
-    if (area && request.area && fails({area: request.area}, {area: true, datetime: false, predicates: false})) return "area";
-    if (predicates) {
-        for (const [k, v] of Object.entries(request.where ?? {})) {
-            if (fails({where: {[k]: v}}, {predicates: true, area: false, datetime: false})) return `where.${k}`;
-        }
-        if (request.filter !== undefined && fails({filter: request.filter}, {predicates: true, area: false, datetime: false})) return "filter";
-    }
-    return undefined;
-}
-
-function safeMatches(item: StacItemJson, request: StacSearchRequest, parts: { area?: boolean; datetime?: boolean; predicates?: boolean; except?: boolean }): boolean {
-    try {
-        return itemMatches(item, request, parts);
-    } catch {
-        // An operator the client cannot evaluate: trust the server.
-        return true;
-    }
-}
-
-/**
- * The next request from a next link (method, headers, body and merge as the server gave them).
- *
- * The method is POST only when the link says so. Link headers are added to the current headers. For GET the
- * `Content-Type` header is dropped and there is no body. For POST the body is the link's body merged into the
- * current one when `merge` is true, else the link's body, else the current body.
- *
- * @param link The `next` link of a page.
- * @param current The request of the current page.
- * @returns The request of the next page.
- *
- * @category Client
- */
-export function followNext(link: StacLink, current: HttpRequestSpec): HttpRequestSpec {
-    const method = (link.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET";
-    const headers: Record<string, string> = {...current.headers};
-    for (const [k, v] of Object.entries(link.headers ?? {})) headers[k] = Array.isArray(v) ? v.join(", ") : v;
-    if (method === "GET") {
-        delete headers["Content-Type"];
-        return {method, url: link.href, headers};
-    }
-    const body = link.merge ? {...(current.body ?? {}), ...(link.body ?? {})} : (link.body ?? current.body);
-    return {method, url: link.href, headers: {...headers, "Content-Type": "application/json"}, body};
 }
 

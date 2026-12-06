@@ -6,6 +6,7 @@
     "lib": ["ES2022", "DOM"],
     "types": [],
     "declaration": true,
+    "stripInternal": true,
     "declarationMap": true,
     "sourceMap": true,
     "strict": true,
