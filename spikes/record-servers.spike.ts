@@ -21,7 +21,7 @@ it("records the test servers", async () => {
         writeFileSync(join(SERVER_FIXTURES, `${slug(t.name)}.json`), text);
         console.log(`${t.name}: ${exchanges.length} requests, ${Math.round(text.length / 1024)} KB, failed: ${expected.requests.failed.join("; ") || "none"}`);
     }));
-    writeFileSync(new URL("./COMPATIBILITY.md", import.meta.url), compatibility(loadFixtures()));
+    writeFileSync(new URL("../docs/compatibility.md", import.meta.url), compatibility(loadFixtures()));
 });
 
 /** The matrix of servers and capabilities: what each declares, and what the client did about it. */

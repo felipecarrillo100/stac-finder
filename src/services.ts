@@ -98,6 +98,9 @@ export function assetServiceKind(key: string, asset: Partial<StacAssetJson>): Se
     return undefined;
 }
 
+/** Whether a reference names a scheme that is not http or https (a relative reference names none). */
+const otherScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href.trim()) && !/^https?:/i.test(href.trim());
+
 /**
  * The map services of a catalog, a collection or an item: its links with the relations of the Web Map Links
  * extension (`wms`, `wmts`, `xyz`, `tilejson`, `pmtiles`, `3d-tiles`), then its assets that are services
@@ -121,7 +124,7 @@ export function serviceLinks(holder: { links?: StacLink[]; assets?: Record<strin
     for (const link of Array.isArray(holder.links) ? holder.links : []) {
         if (!isObject(link) || typeof link.href !== "string" || !RELS.has(link.rel)) continue;
         // A service is something to request: only http and https (or a relative reference) are handed on.
-        if (/^[a-z][a-z0-9+.-]*:/i.test(link.href.trim()) && !/^https?:/i.test(link.href.trim())) continue;
+        if (otherScheme(link.href)) continue;
         const kind = link.rel as ServiceKind;
         const mediaType = typeof link.type === "string" && link.type.trim() ? normaliseMediaType(link.type) : undefined;
         const layers = strings(kind === "wms" ? link["wms:layers"] : kind === "wmts" ? link["wmts:layer"] : kind === "pmtiles" ? link["pmtiles:layers"] : undefined);
@@ -139,7 +142,7 @@ export function serviceLinks(holder: { links?: StacLink[]; assets?: Record<strin
     }
     for (const [key, asset] of Object.entries(isObject(holder.assets) ? holder.assets : {})) {
         const kind = assetServiceKind(key, asset);
-        if (!kind || typeof asset.href !== "string") continue;
+        if (!kind || typeof asset.href !== "string" || otherScheme(asset.href)) continue;
         const mediaType = typeof asset.type === "string" && asset.type.trim() ? normaliseMediaType(asset.type) : undefined;
         const tiles = kind === "xyz" ? tilesOf(mediaType) : undefined;
         out.push({kind, href: asset.href, ...(typeof asset.title === "string" && asset.title ? {title: asset.title} : {}), ...(mediaType ? {mediaType} : {}),

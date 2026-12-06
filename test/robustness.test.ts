@@ -116,10 +116,12 @@ describe("pacing", () => {
             starts.push(Date.now());
             return json({...COLLECTION, id: url.pathname.split("/").pop()});
         }));
-        const client = await StacClient.connect("https://api.test/v1", {pacing: {minIntervalMs: 30}});
+        const client = await StacClient.connect("https://api.test/v1", {pacing: {minIntervalMs: 100}});
         await Promise.all(["a", "b", "c"].map((id) => client.collection(id)));
-        expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(25);
-        expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(25);
+        // The interval is between the turns given; a busy machine delays a start by a few milliseconds, so the
+        // margin is wide (it was 5 ms of 30, and failed once under load).
+        expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(70);
+        expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(70);
     });
 });
 

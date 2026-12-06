@@ -1,6 +1,6 @@
 {
   "name": "stac-finder",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "STAC client for web map applications: STAC APIs and static catalogs, collection filters, item search and picking with CQL2, credentials sent only to the origins they belong to",
   "type": "module",
   "main": "./lib/index.js",
@@ -29,7 +29,16 @@
     "src/",
     "README.md",
     "CHANGELOG.md",
-    "LICENSE"
+    "LICENSE",
+    "api/",
+    "docs/concepts.md",
+    "docs/searching.md",
+    "docs/authentication.md",
+    "docs/static-catalogs.md",
+    "docs/security.md",
+    "docs/troubleshooting.md",
+    "docs/migration-0.x.md",
+    "docs/compatibility.md"
   ],
   "sideEffects": false,
   "scripts": {

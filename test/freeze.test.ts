@@ -271,6 +271,16 @@ describe("standards", () => {
     });
 });
 
+describe("connect", () => {
+    it("puts the trailing slash at the end of the path, not after a query string", async () => {
+        const asked: string[] = [];
+        const fetch = (async (input: string | URL | Request) => { asked.push(String(input)); return json(404, {}); }) as typeof globalThis.fetch;
+        await StacClient.connect("https://q.test/v1?token=X", {fetch, verify: "never", retry: {attempts: 1}}).catch(() => undefined);
+        expect(asked.some((u) => u.includes("token=X/"))).toBe(false);
+        expect(asked).toContain("https://q.test/v1/?token=X");
+    });
+});
+
 describe("what a catalog sends is not trusted", () => {
     it("T2: an answer larger than the limit is cancelled and refused", async () => {
         const big = JSON.stringify(page([{...feature("a"), properties: {datetime: "2024-06-01T00:00:00Z", filler: "x".repeat(5000)}}]));
@@ -293,6 +303,8 @@ describe("what a catalog sends is not trusted", () => {
     it("T4: a service or an asset with another scheme is not handed on as something to open", () => {
         const holder = {links: [{rel: "wms", href: "javascript:alert(1)"}, {rel: "wms", href: "https://maps.test/wms", "wms:layers": ["a"]}, {rel: "xyz", href: "data:text/html,x"}]};
         expect(serviceLinks(holder as never).map((s) => s.href)).toEqual(["https://maps.test/wms"]);
+        const published = {links: [], assets: {tilejson: {href: "javascript:alert(1)", type: "application/json", roles: ["tiles"]}, wmts: {href: "https://maps.test/wmts", roles: ["wmts"]}}};
+        expect(serviceLinks(published as never).map((s) => s.href).filter((h) => !h.startsWith("https:"))).toEqual([]);
         const item = {...feature("a"), assets: {evil: {href: "javascript:alert(1)", type: "image/tiff; application=geotiff"}, good: {href: "https://data.test/a.tif", type: "image/tiff; application=geotiff"}}};
         expect(resolveAsset(item as never, "evil").readable).toBe("no");
         expect(resolveAsset(item as never, "good").readable).toBe("yes");

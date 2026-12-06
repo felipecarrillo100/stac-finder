@@ -1,6 +1,6 @@
 /**
  * `stac-finder/cog`: from the STAC items the user picked to the list of sources a Cloud Optimized GeoTIFF reader
- * opens. The result is plain data in the shape `GeoTiffTileSetModel.create({sources})` of `ria-geotiff` takes; this
+ * opens. The result is plain data in the shape `GeoTiffTileSetModel.create(spec)` of `ria-geotiff` takes; this
  * module imports nothing from that package, and that package nothing from this one.
  *
  * ```ts
@@ -325,7 +325,7 @@ const drop = <T extends object>(o: T): T => {
 
 /**
  * The files of STAC items as sources for a Cloud Optimized GeoTIFF reader: every GeoTIFF data asset of every item,
- * with its bands named and described, ready for `GeoTiffTileSetModel.create({sources})` of `ria-geotiff`.
+ * with its bands named and described, ready for `GeoTiffTileSetModel.create(spec)` of `ria-geotiff`.
  *
  * - **Bands**: named by the asset key, with the role the catalog gives (`red`, `nir`) and aliases, by the rule of
  *   `nameBands`; title, unit, wavelength, data type, scale, offset and statistics where the catalog has them.

@@ -308,7 +308,7 @@ export interface StacCandidate {
  * vegetation or canopy height, relief shading and hillshade. A hint, not a guarantee: open such a collection with
  * `dataType: RasterDataType.ELEVATION` when it is right for you.
  *
- * @param collection The collection JSON (`CollectionDetails.raw`, or a collection of `StacClient.listCollections`).
+ * @param collection The collection JSON (`CollectionDetails.raw`, or a collection of `StacClient.collectionsJson`).
  * @returns The evidence (`'its description says "digital terrain model"'`), or `null` when nothing points to elevation.
  *
  * @example
@@ -344,7 +344,7 @@ export function elevationHint(collection: StacCollectionJson): string | null {
  * single-band asset gives its key, a multiband asset one name per band (`{key}_{band name}`, else `{key}_b{n}`),
  * made valid identifiers. Items can describe their assets differently from the collection, so the result is an
  * estimate of what an item gives. For what the bands mean, see {@link collectionRoles}.
- * @param description The collection, as described by `describeCollectionJson` (or `StacClient.describeCollection`).
+ * @param description The collection, as `StacClient.collection` gives it (or `describeCollection` of `stac-finder/toolkit`).
  * @returns Band names, in asset order; empty when the collection has no item_assets.
  * @example
  * ```ts
@@ -360,7 +360,7 @@ export function collectionBands(description: CollectionDescription): string[] {
 /**
  * The roles a collection's items would give (from item_assets): what their bands mean (`red`, `nir`, `swir16`),
  * by the rule of {@link nameBands}. A style written with roles works on every collection that has them.
- * @param description The collection, as described by `describeCollectionJson` (or `StacClient.describeCollection`).
+ * @param description The collection, as `StacClient.collection` gives it (or `describeCollection` of `stac-finder/toolkit`).
  * @returns The roles, in asset order; empty when the collection declares no common names.
  * @example
  * ```ts

@@ -1,5 +1,5 @@
 // From items to the sources a COG reader opens: the hand-off of stac-finder/cog.
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {StacFinderError, type StacCollectionJson, type StacItemJson} from "../src/index.js";
@@ -210,5 +210,37 @@ describe("cogSources: the files of items, described for a COG reader", () => {
             expect(r.sources.some((s) => !s.lazy), source).toBe(true);
             expect(r.sources.every((s) => s.bands.every((b) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(b.name))), source).toBe(true);
         }
+    });
+});
+
+// The same file is committed in ria-geotiff (test/fixtures/cog-specs.json), whose tests check that every spec in it
+// is one its model accepts, and open one of them. So neither library needs the other to know the hand-off still
+// fits: UPDATE_FIXTURES=1 rewrites the file here, and the copy is then taken to ria-geotiff.
+describe("the specs handed to a COG reader, pinned for the reader's own tests", () => {
+    it("writes what test/fixtures/cog-specs.json holds", () => {
+        const file = join(FIXTURES, "cog-specs.json");
+        // Over the test files of ria-geotiff (Sentinel-2, UTM 33N), under a host its tests map to their own server.
+        const local = (id: string, date: string) => item(id, {
+            red: {href: "https://fixtures.test/s2-red-10m.tif", type: TIFF, title: "Red", "eo:bands": [{name: "B04", common_name: "red"}],
+                "raster:bands": [{scale: 0.0001, offset: -0.1, nodata: 0, data_type: "uint16"}]},
+            nir: {href: "https://fixtures.test/s2-nir-10m.tif", type: TIFF, title: "Near infrared", "eo:bands": [{name: "B08", common_name: "nir"}],
+                "raster:bands": [{scale: 0.0001, offset: -0.1, nodata: 0, data_type: "uint16"}]},
+            scl: {href: "https://fixtures.test/s2-scl-20m.tif", type: TIFF, roles: ["data"]},
+        }, {datetime: date, "proj:code": "EPSG:32633"});
+        const pc = {...real("Planetary Computer Sentinel-2")[0], links: [{rel: "self", href: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/x"}]};
+        const float = item("f", {data: {href: "https://x.test/float.tif", type: TIFF, "raster:bands": [{nodata: "nan", data_type: "float32", unit: "m"}]}});
+        const specs = [
+            {name: "one item, opened over the reader's test files", opens: true, spec: cogSources([local("a", "2024-06-01T10:00:00Z")], {open: ["red", "nir"]}).spec},
+            {name: "one item, true colour", spec: cogSources([s2("a")]).spec},
+            {name: "a mosaic of two items of one date", spec: cogSources([s2("a"), s2("b")]).spec},
+            {name: "a time series of two dates", spec: cogSources([s2("a", "2023-06-01T10:00:00Z"), s2("b", "2024-06-01T10:00:00Z")], {per: "year"}).spec},
+            {name: "files that need signing", spec: cogSources([pc]).spec},
+            {name: "tiles of a terrain model", spec: cogSources(real("swisstopo swissALTI3D")).spec},
+            {name: "a no-data value that is not a number", spec: cogSources([float]).spec},
+        ];
+        const now = `${JSON.stringify({about: "Specs written by cogSources of stac-finder/cog, read by the tests of ria-geotiff. Written by stac-finder's test/cog.test.ts (UPDATE_FIXTURES=1).", specs}, null, 2)}\n`;
+        if (process.env.UPDATE_FIXTURES || !existsSync(file)) writeFileSync(file, now);
+        expect(now).toBe(readFileSync(file, "utf8"));
+        expect(JSON.stringify(specs)).toContain('"nodata":"nan"');
     });
 });

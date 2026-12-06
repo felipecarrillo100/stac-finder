@@ -581,7 +581,9 @@ export class StacClient {
         const base = url.replace(/\/+$/, "");
         const profile = readProfile(options.profile, base) ?? emptyProfile(base);
         const probe = new StacClient(base, {}, parseCapabilities({}), profile, options);
-        const variants = profile.trailingSlash ? [`${base}/`, base] : [base, `${base}/`];
+        // The slash goes at the end of the path: a URL may have a query string after it.
+        const slashed = base.replace(/^([^?#]*?)\/*(?=[?#]|$)/, "$1/");
+        const variants = profile.trailingSlash ? [slashed, base] : [base, slashed];
         let landing: StacCatalogJson | undefined;
         let landingUrl = base;
         let lastError: unknown;
@@ -590,7 +592,7 @@ export class StacClient {
                 // No retries: a failed landing page is usually CORS (deterministic), try the next variant at once.
                 landing = await probe.transport.json<StacCatalogJson>(v, 1);
                 landingUrl = v;
-                if (v.endsWith("/")) probe._profile.trailingSlash = true;
+                if (v === slashed) probe._profile.trailingSlash = true;
                 break;
             } catch (e) {
                 lastError = e;
@@ -1689,7 +1691,7 @@ function summaryQueryables(d: CollectionDescription): Queryable[] {
 
 
 /**
- * A description of collection JSON, without requests (exported as `describeCollectionJson`).
+ * A description of collection JSON, without requests (exported as `describeCollection` by `stac-finder/toolkit`).
  *
  * Takes the first bbox as the overall extent (3D boxes reduced to 2D), the first interval, and the data assets of
  * `item_assets` with their bands. `commonNames` maps each EO common name to the first asset that has it.

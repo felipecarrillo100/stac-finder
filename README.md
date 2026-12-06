@@ -1,12 +1,10 @@
 # stac-finder
 
-STAC client for web map applications: STAC APIs and static catalogs, collection filters, item search and picking
-with CQL2, with credentials sent only to the origins they belong to. It works with any map library; its demo uses
-LuciadRIA.
+A STAC client for web map applications. It reads STAC APIs and static catalogs, filters collections, searches and
+picks items, and says what each asset is, as plain STAC JSON. It works with any map library and sends credentials
+only to the origin they were given for.
 
-stac-finder finds data. It returns plain STAC JSON (collections, items, assets), and another library opens the assets:
-[ria-geotiff](https://github.com/felipecarrillo100/ria-geotiff) for Cloud Optimized GeoTIFFs. The two do not
-depend on each other: the application passes items from one to the other.
+stac-finder finds data; it does not read pixels. Another library opens the assets it finds.
 
 ## Install
 
@@ -23,131 +21,178 @@ It runs on Node 20 or later and in current browsers, and is published as ES modu
 stac-finder has no dependency on LuciadRIA. Its `HttpRequestOptions` (`credentials`, `requestHeaders`,
 `requestParameters`) has the same shape as LuciadRIA's, so an application passes the same objects to both.
 
-## Workflow
+## Entry points
+
+| Import | What it holds | Stability |
+|---|---|---|
+| `stac-finder` | The client, its options and results, errors, asset and band descriptions, signers, map services | Frozen at 1.0.0 |
+| `stac-finder/cog` | `cogSources`: STAC items to a plain list of Cloud Optimized GeoTIFF sources | Frozen at 1.0.0 |
+| `stac-finder/toolkit` | The lower-level parts: the planner, CQL2 helpers, item grouping and coverage helpers | Not frozen: may change in a minor release |
+
+## Quick start
 
 ```ts
-import {StacClient} from "stac-finder";
+import {StacClient, describeAssets} from "stac-finder";
 
-// 1. Capabilities: connect to an API, a static catalog or a collection URL.
+// Connect to a STAC API, a static catalog or a collection URL.
 const client = await StacClient.connect("https://earth-search.aws.element84.com/v1");
-const collections = await client.collections({area: [15.0, 45.1, 15.1, 45.2], regional: true});
 
-// 2. Choose: check a selection against the collection, then search and pick.
-const collection = await client.collection("sentinel-2-c1-l2a");
-const problems = client.check({collection: collection.id, area: [15.0, 45.1, 15.1, 45.2], datetime: "2024"}, collection);
-const found = await client.select({
-    collection: collection.id, area: [15.0, 45.1, 15.1, 45.2], datetime: "2024", maxCloud: 20,
-    pick: {coverage: "full", per: "month"},
-});
+// List the collections that overlap an area and a period.
+const area: [number, number, number, number] = [15.0, 45.1, 15.1, 45.2];   // west, south, east, north
+const collections = await client.collections({area, datetime: "2024"});
+console.log(collections.map((c) => `${c.id}: ${c.title ?? ""}`));
 
-// 3. Open: found.items go to the library that reads their assets. For COGs, see "Opening COGs" below.
+// Search items, page by page.
+const search = client.search({collections: ["sentinel-2-c1-l2a"], area, datetime: "2024-07", maxItems: 100});
+for await (const page of search.pages()) {
+    console.log(`page ${page.index}: ${page.items.length} items`, page.matched?.value);
+    for (const item of page.items) {
+        // Choose the assets a reader can open.
+        const rasters = describeAssets(item).filter((a) => a.kind === "raster" && a.access.readable !== "no");
+        console.log(item.id, rasters.map((a) => a.key));
+    }
+}
 ```
 
-- **Collections** are filtered on the server when it declares STAC Collection Search (map view and period), then
-  every test runs again in the client (media types, text, regional), so every server gives the same answer.
-- **Search** uses CQL2 on the server when the server declares it, the Query extension otherwise, and tests the rest
-  in the client (`ogc-cql2`). `search().plan` says what ran where.
-- **Static catalogs** are crawled through their links; an area search skips children whose extent misses the area
-  (`crawl.linkBbox` gives extents the catalog does not declare).
-- **Pick** chooses the best items: covering the area, the least cloudy, one per period for a time series. On a
-  server with the Fields extension the search reads light items (only what picking needs) and then the picked ones
-  in full: several times less data, and the only way some servers allow large pages.
-- **Servers as they are:** a filter or an order the server ignores is noticed on the first page and said in the
-  plan; a page size it refuses is replaced by the maximum it names; `pacing` spaces the requests of long jobs;
-  what was learned is in `client.profile`, to save and pass to the next `connect`. `spikes/COMPATIBILITY.md`
-  shows it for eight real servers.
-- **Items of your own:** `client.search(request, {source})` tests the items of an `ItemSource` (a file of items,
-  an index the application can read, such as stac-geoparquet) against the request, instead of asking the server.
+Everything returned is plain JSON: STAC documents as the catalog publishes them, and summaries made from them.
+
+## Collections
+
+`collections(filter)` gives summaries for a list; `collection(id)` gives one collection in detail. The catalog's
+own JSON is in `collectionsJson(filter)` and `collectionJson(id)`.
+
+```ts
+const regional = await client.collections({area, datetime: ["2020", null], q: "sentinel", regional: true});
+for (const c of regional) console.log(c.id, c.bbox, c.interval, c.bands, c.mediaTypes, c.services);
+
+const details = await client.collection(regional[0].id);
+console.log(details.queryables.map((q) => q.name), details.assets.map((a) => a.key));
+```
+
+The server filters first when it declares STAC Collection Search (area and period). Every test then runs again
+in the client, so every server gives the same answer. See [Searching](docs/searching.md).
+
+## Searching, and what the plan says
+
+A search request is portable: `area`, `datetime`, `where`, `sortby`. The client compiles it for the server at
+hand. `search.plan` says which parts the server applies, which the client tests on the items returned, and what
+was degraded. `describePlan` gives the same in words.
+
+```ts
+const search = client.search({
+    collections: [collectionId], area, datetime: ["2024-01-01", "2024-12-31"],
+    where: {"eo:cloud_cover": {lt: 20}},
+    sortby: [{field: "datetime", direction: "desc"}],
+});
+const items = await search.collect(200);
+
+const plan = search.plan;
+console.log(plan.filterEncoding);                    // "cql2-json", "cql2-text", "query", "client" or "none"
+console.log(plan.serverApplies.map((p) => p.part));  // ["collections", "datetime", "filter", "bbox", "sortby"]
+console.log(plan.clientApplies.map((p) => p.part));  // [] when the server applies everything
+console.log(plan.degradations.map((d) => d.kind));   // ["datetime-normalised"]
+const words = describePlan(plan);
+show(`Server: ${words.server.join(", ")}. Client: ${words.client.join(", ") || "nothing"}.`);
+```
+
+CQL2 is used when the server declares it, the Query extension otherwise, and the client tests what is left. A
+filter the server ignores or refuses is noticed on the first page, and the search falls back. See
+[Searching](docs/searching.md) and [Concepts](docs/concepts.md).
+
+## Selecting
+
+`check` finds the problems of a selection before any request. `select` searches a collection and picks the best
+items: covering the area, the least cloudy, one per period for a time series.
+
+```ts
+const selection = {collection: collectionId, area, datetime: "2024", maxCloud: 20, requireBands: ["red", "nir"]};
+
+const details = await client.collection(collectionId);
+for (const p of client.check(selection, details)) show(p.severity, p.path, translate(p.code, p.params));
+
+const found = await client.select({...selection, pick: {coverage: "best", per: "month"}});
+console.log(found.periods, found.items.length, found.problems.map((p) => p.code));
+for (const c of found.candidates) console.log(c.item.id, c.period, c.picked ? "picked" : c.reason);
+```
+
+`requireBands` is a check, not a filter: `check` reports band roles the collection does not offer, and the items
+found hold every band they have.
 
 ## Describing assets
 
 `describeAsset(item, key)` and `describeAssets(item)` say, as plain JSON, what an asset is and what a reader needs
-to open it. They work for any format and for the assets of a collection too, and request nothing:
+to open it. They work for any format and for the assets of a collection too, and request nothing.
 
 ```ts
-import {describeAssets, probeAssetSize} from "stac-finder";
-
 for (const a of describeAssets(item, {collection})) {
-    a.kind;        // "raster" | "datacube" | "vector" | "point-cloud" | "3d" | "archive" | "item-index" | "image" | "document" | "unknown"
+    a.kind;        // "raster", "datacube", "vector", "point-cloud", "3d", "archive", "service", "item-index", "image", "document", "unknown"
     a.mediaType;   // canonically spelled; mediaTypeInferred when it comes from the file extension
     a.access;      // {readable: "yes" | "signed" | "needs-auth" | "no", reason?: {code, params}, signer?: "planetary-computer"}
     a.size;        // {bytes, source: "file:size"} when the catalog gives it; probeAssetSize(a) asks the server
     a.archive;     // {format: "zip", holds: "application/vnd.shp"} for application/x.shapefile+zip
-    a.crs;         // {code: "EPSG:2056", source: "asset"} | {wkt2, source: "item"} | {noCode: true, ...} | {source: "none"}
+    a.crs;         // {code: "EPSG:2056", source: "asset"}, or {source: "none"} when only the file says
     a.content;     // raster bands, datacube dimensions and variables, table columns, point cloud schema
 }
 ```
 
-- **Kind** is for choosing a reader, not a name for people: which formats to call "COG" or "GeoPackage" is the
-  application's choice.
-- **Coordinate reference:** what the catalog states and where (asset, then item, then collection), read whether or
-  not the Projection extension is declared. `source: "none"` means the reference is only in the file. Whether a map
-  library knows a code or can parse the WKT is for the reader to say.
-- **Contents** come from the Datacube, Table and Point Cloud extensions, and from the band fields for rasters. What
-  an item or a collection states is inherited by the assets that hold that kind of data, not by thumbnails,
-  documents or item indexes.
+`kind` is for choosing a reader, not a name for people. The coordinate reference is what the catalog states
+(asset, then item, then collection); `source: "none"` means the reference is only in the file.
 
-## Opening COGs
+## Opening COGs (optional)
 
-`stac-finder/cog` is a separate entry point for applications that open Cloud Optimized GeoTIFFs: it turns the items
-you picked into a list of files with their bands described. The list is plain data, in the shape
-[ria-geotiff](https://github.com/felipecarrillo100/ria-geotiff) takes; the two packages do not import each other,
-and nothing else in stac-finder needs this entry point.
+`stac-finder/cog` is a separate entry point. `cogSources(items)` turns STAC items into a plain list of files with
+their bands described. It reads no file. The list has the shape that
+[ria-geotiff](https://github.com/felipecarrillo100/ria-geotiff), a separate and optional library, takes in
+`GeoTiffTileSetModel.create(spec, runtime)`. The two packages do not import each other, and nothing else in
+stac-finder needs this entry point. An application that uses another reader builds its own list from the items.
 
 ```ts
-import {StacClient, DEFAULT_SIGNERS} from "stac-finder";
+import {DEFAULT_SIGNERS} from "stac-finder";
 import {cogSources} from "stac-finder/cog";
 import {GeoTiffTileSetModel} from "ria-geotiff";
 
 const found = await client.select({collection: "sentinel-2-l2a", area, datetime: "2024-07", pick: {coverage: "best"}});
-const {spec, bands, skipped} = cogSources(found.items);
+const {spec, bands, skipped, notes} = cogSources(found.items);
 const model = await GeoTiffTileSetModel.create(spec, {signers: DEFAULT_SIGNERS});
 ```
 
-`spec` is plain JSON: the list of files, with what they all share said once (`defaults`), what each band name
-means said once (`bandDescriptions`), and what the files are to each other (`combine`). Add what is yours to say
-(`{...spec, style: "ndvi"}`, `{...spec, terrain: true}`), or save it.
-
-- **Bands** are named by their asset key (`B04` on Planetary Computer, `red` on Earth Search) and carry what they
-  mean as a role (`red`, `nir`), plus aliases, title, unit, wavelength, data type, scale, offset and the catalog's
-  statistics. A style written with roles, `(nir - red) / (nir + red)`, works on every catalog. `nameBands` is the
-  rule; `names` and `roles` fill in what a catalog leaves out.
-- **Mosaic or time series:** the same asset of several items is one band in several files. With
-  `cogSources(items, {per: "month"})` each source says its period, and `periods` lists them.
-- **Only the bands needed are opened:** true colour (or the bands of `open`) of every item at once, so a mosaic
-  is complete from the start; the files of the other bands, and of the other periods of a time series, are
-  `lazy`, opened when a style first reads them.
-- **Access:** URLs stay unsigned and name their signer (`sign: "planetary-computer"`); the spec says
-  `access: "none"` for every source, so the catalog's token is never sent to the storage. With
-  `access: "application"` it does not, and the reader's own rule (or its `access` hook) decides.
-- **What was left out** is in `skipped`, with a code: an asset a browser cannot reach, an item in another
-  coordinate reference. `notes` says what a user may want to know: items of several dates combined as one
-  mosaic (`"cog.dates-as-mosaic"`). `elevation` says when the data looks like terrain.
+`spec` is plain JSON: `sources` (the files), `defaults` (what they all share), `bandDescriptions` (what each band
+name means) and `combine` (`"bands"`, `"mosaic"` or `"time"`). `skipped` lists the assets left out, each with a
+code. URLs stay unsigned and name their signer; every source says `access: "none"`, so the catalog's token is
+never sent to the storage.
 
 ## Map services
 
 `serviceLinks(holder)` lists the map services a catalog, a collection or an item points to: the links of the Web
-Map Links extension (`wms`, `wmts`, `xyz`, `tilejson`, `pmtiles`, `3d-tiles`) and the assets that are services
-(a TileJSON asset, a tile template). Each is plain JSON with what a map library needs:
+Map Links extension (`wms`, `wmts`, `xyz`, `tilejson`, `pmtiles`, `3d-tiles`) and the assets that are services.
 
 ```ts
-import {serviceLinks} from "stac-finder";
-
-for (const s of serviceLinks(collection)) {
-    // {kind: "wms", href, layers: ["CLMS_UA_LCU_S2021_V025ha"], transparent: true, mediaType: "image/png", from: "link"}
-    // {kind: "tilejson", href, from: "asset", key: "tilejson"}
+for (const s of serviceLinks(collectionJson)) {
+    if (s.kind === "wms") addWmsLayer(s.href, s.layers ?? [], {transparent: s.transparent, format: s.mediaType});
+    else if (s.kind === "xyz") addTileLayer(s.href, s.servers);
 }
 ```
 
-`CollectionSummary.services` gives the kinds a collection points to, for a list that shows or filters them. A
-picture whose URL happens to be a WMS request (a thumbnail) is not a service.
+A link with a scheme other than http or https is left out. `CollectionSummary.services` gives the kinds a
+collection points to, for a list that shows or filters them.
 
 ## Errors and problems
 
-Errors about a catalog, a request or its data are `StacFinderError`s (`StacError` for requests and selections);
-an argument that cannot be right is refused with a `RangeError` or a `TypeError`. `check` and `select` report
-`problems`. Both carry a stable `code` and `params` beside the English `message`, so an application
-shows its own translated text:
+The library throws one class, `StacFinderError`, when a catalog, a request or its data is the trouble. It
+carries:
+
+| Field | Meaning |
+|---|---|
+| `code` | A stable identifier: `"http.status"`, `"connect.failed"`, `"select.no-item"` |
+| `params` | The values the message is made of, by name |
+| `problems` | The problems of what was passed, one by one; empty for a request error |
+| `status?`, `url?`, `body?` | The response behind the error, when there is one. `body` is cut to 2,000 characters |
+| `cause` | The error underneath, when there is one |
+| `message` | English text, for developers and logs |
+
+An argument that cannot be right is refused with a `RangeError` or a `TypeError`. An aborted request rejects with
+the signal's reason. `check` and `select` report `problems` (`StacFinderProblem`: `code`, `params`, `path`,
+`severity`, `message`).
 
 ```ts
 try {
@@ -156,64 +201,81 @@ try {
     if (!(e instanceof StacFinderError)) throw e;
     show(translate(e.code, e.params));                         // "select.no-item", {collection, found, ...}
     for (const p of e.problems) show(translate(p.code, p.params), p.path, p.severity);
+    console.error(JSON.stringify(e));                          // code, params, message, problems, status, url, body
 }
 ```
 
-| Code | Params | Meaning |
-|---|---|---|
-| `http.status` | `status`, `url` | The server answered with an error status. |
-| `http.network` | `url`, `reason` | No answer: network, CORS or timeout. |
-| `http.not-json` | `status`, `url` | A success that is not JSON: an error page or a bot check. |
-| `http.retry-after-too-long` | `status`, `url`, `waitMs` | The server asks to wait longer than `retry.maxWaitMs`. |
-| `connect.failed` | `url`, `reason`, `status?` | The landing page could not be read. |
-| `catalog.collection-not-found` | `collection`, `url` | A static catalog has no such collection within the crawl limits. |
-| `items.not-found` | `items` | Items asked for by id do not exist. |
-| `search.unsupported` | `url` | The API has no item search. |
-| `search.one-collection-required` | | An API without item search is searched one collection at a time. |
-| `selection.invalid` | `collection` | The selection has errors: see `problems`. |
-| `select.no-item` | `collection`, `found`, `skipped`, `scanned`, `truncated` | No item is left after picking: see `problems`. |
-| `stac.error` | | Any other error of the library. |
-
-`AssetDescription.access.reason` uses `access.requester-pays`, `access.no-http-url` (`scheme`),
-`access.mixed-content` and `access.authentication-required` (`refs`).
-
-Problem codes:
-
-| Code | Severity | Params |
-|---|---|---|
-| `selection.collection-unknown` | error | `collection` |
-| `selection.max-items-invalid` | error | `maxItems`, `limit` |
-| `selection.area-outside-extent` | error | `bbox` |
-| `selection.datetime-outside-interval` | error | `interval` |
-| `selection.except-excludes-everything` | error | `index` |
-| `selection.except-covers-datetime` | error | `index` |
-| `selection.bands-not-offered` | error | `missing`, `bands` |
-| `selection.bands-unchecked` | warning | `missing`, `bands` |
-| `selection.property-not-described` | warning | `property` |
-| `selection.media-types-invalid` | error | `mediaTypes` |
-| `select.interrupted` | warning | `page`, `status?`, `scanned` |
-| `select.mosaic-picked` | warning | |
-| `select.other-references-dropped` | warning | `items`, `references` |
-| `select.media-types-absent`, `select.media-types-not-reached` | warning | `read`, `mediaTypes` |
-| `select.excluded-by-filter` | warning | `requirement`, `excluded`, `read` |
-| `select.excluded-by-months` | warning | `excluded`, `found`, `months` |
-| `select.excluded-by-coverage` | warning | `excluded`, `found`, `bestCoverage` |
-| `select.nothing-found` | warning | `filters` |
-
-A code keeps its meaning and its params within a major version. `search().plan.degradations` are identified by
-their `kind` in the same way.
+Codes are the contract; message texts may change. The codes are listed in
+[Troubleshooting](docs/troubleshooting.md#codes).
 
 ## Protected data
 
-Every request carries `credentials`, `requestHeaders` and `requestParameters` (`HttpRequestOptions`, the same shape
-as LuciadRIA's).
-They are sent only to the origin of the URL they were given for; a redirect to another origin is refused. An
-`access` hook decides per request instead, for example to return a renewed token.
+Every request of the client carries `credentials`, `requestHeaders` and `requestParameters`
+(`HttpRequestOptions`). They are sent only to the origin of the URL they were given for. An `access` hook decides
+per request instead, for example to return a renewed token; it may be asynchronous.
+
+```ts
+const client = await StacClient.connect(catalogUrl, {
+    access: async (url) => (url.origin === new URL(catalogUrl).origin
+        ? {requestHeaders: {Authorization: `Bearer ${token}`}}
+        : null),
+});
+```
+
+See [Authentication](docs/authentication.md) and [Security](docs/security.md).
+
+## Stability
+
+- **What is frozen.** Version 1.0.0 freezes `stac-finder` and `stac-finder/cog`: everything
+  [`api/stac-finder.api.txt`](api/stac-finder.api.txt) lists. A breaking change to it comes only with a new major
+  version.
+- **What a minor version may add.** Exports; optional fields of options and results; error codes; problem codes;
+  values of the open lists (`PlanPart.part`, `Degradation`, `SearchPage.stopped`, service kinds and asset kinds).
+  An application must therefore tolerate a code or a value it does not know: give a `switch` a default branch.
+- **Codes are the contract.** Message texts are for people and may change in any release.
+- **The toolkit is not frozen.** `stac-finder/toolkit` (the planner, the CQL2 helpers, the lower-level functions)
+  may change in a minor version. Such a change is said in the changelog.
+- **Saved shapes carry a version**: `ServerProfile.version` and `PageCursor.version`. `connect` ignores a saved
+  profile of another version; `resume` refuses a cursor of another version with the code `cursor.version`.
+- **Runtime.** Node 20 or later and current browsers; ES modules only.
+
+## Not in 1.0
+
+- Filters on OGC API Features items endpoints: there the server gets `bbox`, `datetime` and `limit`, and the
+  client tests the rest.
+- The schemes of the STAC Authentication extension: an asset that declares one is reported as `"needs-auth"`.
+- The Render extension.
+- `intersects` over GET: a geometry in a GET search is sent as its bbox and tested on the client.
+- Credentials scoped to a path: the scope is the origin.
+- A logger option: `onRequest` reports each request.
+- Splitting an area at the antimeridian: `check` and `select` warn about such an area.
+- Reading GeoParquet item indexes: an application that can read one passes its items as an `ItemSource`.
+
+## Documentation
+
+| Page | What it covers |
+|---|---|
+| [Concepts](docs/concepts.md) | STAC in one page, the server profile, the plan, problems and errors |
+| [Searching](docs/searching.md) | Collections, search requests, pages, cursors, `select` and `check` |
+| [Authentication](docs/authentication.md) | Credentials, the `access` hook, redirects, signers, `onRequest` |
+| [Static catalogs](docs/static-catalogs.md) | How a catalog without a search endpoint is crawled, and its limits |
+| [Security](docs/security.md) | What the library does with what a catalog sends, and what it does not protect against |
+| [Troubleshooting](docs/troubleshooting.md) | Symptoms, causes, and the table of error and problem codes |
+| [Migrating from 0.x](docs/migration-0.x.md) | Every 0.1.0 name with its 1.0.0 name |
+| [Compatibility](docs/compatibility.md) | What eight real servers declare and what the client did with them |
+
+`npm run docs` writes the API reference to `build/docs`. The changes of each release are in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Scripts
 
-`npm run verify` type-checks, tests, builds and lints the package.
-`npm run docs` writes the API reference to `build/docs`.
+| Script | What it does |
+|---|---|
+| `npm run verify` | Type-checks, tests, builds and lints the package |
+| `npm test` | Runs the tests (no network) |
+| `npm run test:live` | Runs the tests against public servers (network; not part of `verify`) |
+| `npm run docs` | Writes the API reference to `build/docs` |
+| `npm run demo` | Starts the demo, which uses LuciadRIA |
 
 ## License
 

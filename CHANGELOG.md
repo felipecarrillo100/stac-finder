@@ -1,6 +1,30 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 1.0.0 (unreleased)
+
+The first published version. 0.1.0 was never published: it was the version the API was fine-tuned in, and each
+change is listed below. Every old name and its new place is in [`docs/migration-0.x.md`](docs/migration-0.x.md).
+
+### The freeze (2026-12-06)
+
+- **The API is frozen from 1.0.0**: `stac-finder` and `stac-finder/cog` change incompatibly only in a new major
+  version. `stac-finder/toolkit` is not frozen and may change in a minor version. The README's "Stability"
+  section says what a minor version may add (exports, optional fields, codes, values of the open lists).
+- **The frozen surface is a committed list**, `api/stac-finder.api.txt`: the exports of the two frozen entries
+  and the members of their types. `test/api-surface.test.ts` compares it with the sources, so a change to the
+  promise is a diff made on purpose (`UPDATE_API=1`).
+- **ESLint** (typescript-eslint) with the rules that find mistakes: `no-floating-promises`,
+  `no-misused-promises`, `await-thenable`, `no-unused-vars`. It runs inside `npm run verify`.
+- **`npm run test:coverage`** with a floor two points under what was measured at 1.0.0 (statements 91 %,
+  branches 84 %, functions 92 %, lines 95 %).
+- **A workflow** (`.github/workflows/verify.yml`) runs `verify`, the documentation check and the coverage floor
+  on Node 20 and 22.
+- **Documents**: the README is rewritten around the 1.0 names, and `docs/` holds `concepts.md`, `searching.md`,
+  `authentication.md`, `static-catalogs.md`, `security.md`, `troubleshooting.md`, `migration-0.x.md` and
+  `compatibility.md` (moved from `spikes/COMPATIBILITY.md`). Every TypeScript example in them is type-checked
+  by `test/docs.test.ts`.
+- **The hand-off to a COG reader is pinned**: `test/fixtures/cog-specs.json` holds specs written by
+  `cogSources`; the same file is in ria-geotiff's tests, which check that its model accepts each of them.
 
 ### What a catalog sends is not trusted (2026-12-06)
 
@@ -12,10 +36,12 @@
   client option `allowLink(url)` lets an application refuse more (for example every host but the catalog's):
   such a link fails with `link.refused`.
 - **Assets and services with another scheme are not offered for opening.** Such an asset is `readable: "no"`;
-  such a service link is left out of `serviceLinks`.
+  such a service, published as a link or as an asset, is left out of `serviceLinks`.
 - **Names from the server cannot reach a prototype.** The records keyed by them (`commonNames`, the band
   descriptions `cogSources` writes, the headers of a `next` link) have no prototype, so an asset called
   `__proto__` is a band like any other.
+- **`connect` with a query string in the URL** tried `…?token=X/` as the variant with a trailing slash; the
+  slash now goes at the end of the path.
 - **`coverageOf` tests the bounding box of an item before its outline**, which is what costs time with thousands
   of items.
 - **The abort fallback removes its listeners** (runtimes without `AbortSignal.any`).
