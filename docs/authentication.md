@@ -152,7 +152,7 @@ const mine: AssetSigner = {
     sign: async (url) => `${url}${url.includes("?") ? "&" : "?"}sig=${await signatureFor(url)}`,
 };
 const signers = [...DEFAULT_SIGNERS, mine];
-const resolved = resolveAsset(item, assetKey, signers);
+const resolved = resolveAsset(item, assetKey, {signers});
 ```
 
 `planetaryComputerSigner({endpoint, fetch})` makes a Planetary Computer signer with its own tokens. Both options
@@ -175,7 +175,7 @@ signer.signs?.("https://elsewhere.example.com/scene.tif");                      
 
 ## `resolveAsset`
 
-`resolveAsset(item, key, signers?)` gives the URL to read for an asset and says whether a browser can read it. It
+`resolveAsset(item, key, {signers}?)` gives the URL to read for an asset and says whether a browser can read it. It
 makes no request.
 
 ```ts

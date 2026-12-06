@@ -23,6 +23,8 @@ change is listed below. Every old name and its new place is in [`docs/migration-
   `authentication.md`, `static-catalogs.md`, `security.md`, `troubleshooting.md`, `migration-0.x.md` and
   `compatibility.md` (moved from `spikes/COMPATIBILITY.md`). Every TypeScript example in them is type-checked
   by `test/docs.test.ts`.
+- **`resolveAsset(item, key, {signers})`**: the signers go in an options object, as in `describeAsset`, so that
+  an option can be added later. The list alone is still accepted.
 - **The hand-off to a COG reader is pinned**: `test/fixtures/cog-specs.json` holds specs written by
   `cogSources`; the same file is in ria-geotiff's tests, which check that its model accepts each of them.
 

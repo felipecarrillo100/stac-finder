@@ -308,6 +308,11 @@ describe("what a catalog sends is not trusted", () => {
         const item = {...feature("a"), assets: {evil: {href: "javascript:alert(1)", type: "image/tiff; application=geotiff"}, good: {href: "https://data.test/a.tif", type: "image/tiff; application=geotiff"}}};
         expect(resolveAsset(item as never, "evil").readable).toBe("no");
         expect(resolveAsset(item as never, "good").readable).toBe("yes");
+        // The signers go in an options object (room for more options later); the list alone is accepted too.
+        const mine = {id: "mine", matches: () => true, sign: async (u: string) => `${u}?k=1`};
+        expect(typeof resolveAsset(item as never, "good", {signers: [mine]}).sign).toBe("function");
+        expect(typeof resolveAsset(item as never, "good", [mine]).sign).toBe("function");
+        expect(resolveAsset(item as never, "good", {signers: []}).sign).toBeUndefined();
     });
 
     it("T13: a name from the server cannot reach a prototype", () => {

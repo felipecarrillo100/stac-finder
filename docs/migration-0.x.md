@@ -280,7 +280,7 @@ const resolved = resolveAsset(item, key);
 // 1.0.0
 const mine: AssetSigner = ...;
 const signer = planetaryComputerSigner({endpoint: "https://proxy.example.com/sas"});
-const resolved = resolveAsset(item, key, [signer, mine]);     // or [...DEFAULT_SIGNERS, mine]
+const resolved = resolveAsset(item, key, {signers: [signer, mine]});     // or [...DEFAULT_SIGNERS, mine]
 ```
 
 A signer of your own keeps working unchanged: the second argument of `sign` is optional, and so is `signs`.

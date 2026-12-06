@@ -212,7 +212,8 @@ function requesterPays(asset: StacAssetJson, item: StacItemJson): boolean {
  *
  * @param item The STAC item.
  * @param key The asset key in `item.assets`.
- * @param signers Signers to try, in order. Default {@link DEFAULT_SIGNERS}; pass `[]` to disable signing.
+ * @param options `{signers}`: the signers to try, in order. Default {@link DEFAULT_SIGNERS}; `{signers: []}` disables
+ *   signing. The list itself is accepted in place of the options.
  * @returns The resolved asset, with its bands.
  * @throws {@link StacFinderError} (`asset.not-found`) when the item has no asset with that key.
  * @example
@@ -230,7 +231,8 @@ function requesterPays(asset: StacAssetJson, item: StacItemJson): boolean {
  *
  * @category Assets and bands
  */
-export function resolveAsset(item: StacItemJson, key: string, signers: readonly AssetSigner[] = DEFAULT_SIGNERS): ResolvedAsset {
+export function resolveAsset(item: StacItemJson, key: string, options: readonly AssetSigner[] | { signers?: readonly AssetSigner[] } = {}): ResolvedAsset {
+    const signers = (Array.isArray(options) ? options : (options as { signers?: readonly AssetSigner[] }).signers) ?? DEFAULT_SIGNERS;
     const asset: StacAssetJson | undefined = item.assets[key];
     if (!asset) throw new StacFinderError(`Item ${item.id} has no asset "${key}"`, [], {code: "asset.not-found", params: {item: item.id, key}});
     const bands = assetBands(asset, item);
