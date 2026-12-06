@@ -458,6 +458,12 @@ describe("assets", () => {
         const other = item("O", {}, undefined, {B04: {href: "https://mine.blob.core.windows.net/c/B04.tif", type: "image/tiff"}});
         expect(sign.matches("https://mine.blob.core.windows.net/c/B04.tif", other)).toBe(false);
         expect(resolveAsset(other, "B04").readable).toBe("yes");
+        // Named by its id, it signs Azure blob URLs (with or without an old token) and no other host.
+        expect(sign.signs!("https://acct.blob.core.windows.net/cont/a.tif")).toBe(true);
+        expect(sign.signs!("https://acct.blob.core.windows.net/cont/a.tif?sig=old")).toBe(true);
+        expect(sign.signs!("https://evil.example/acct.blob.core.windows.net/a.tif")).toBe(false);
+        expect(sign.signs!("https://acct.blob.core.windows.net.evil.example/cont/a.tif")).toBe(false);
+        expect(sign.signs!("http://acct.blob.core.windows.net/cont/a.tif")).toBe(false);
     });
 });
 

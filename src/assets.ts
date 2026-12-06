@@ -20,6 +20,16 @@ export interface AssetSigner {
      */
     matches(url: string, item?: StacItemJson): boolean;
     /**
+     * Whether this signer may sign a URL when a source names it by its `id` (as the sources of `cogSources` do, and
+     * a manifest). A reader of the sources (ria-geotiff) asks this before it lets a named signer sign: a list of
+     * sources from elsewhere must not be able to send a signer to a host it does not sign for. Optional; without
+     * it `matches(url)` is asked.
+     *
+     * @param url The URL of a source that names this signer.
+     * @returns True when the signer signs URLs like this one.
+     */
+    signs?(url: string): boolean;
+    /**
      * Signs a URL, for example by appending a token. A model calls it once when it opens the input, and again
      * when a read fails (it then reopens the file with the new URL and retries the read once). It is not called
      * for every range request, so tokens must stay valid for a while; return a cached token while it is valid.
@@ -104,7 +114,9 @@ const tokens = new Map<string, Promise<{ token: string; expiry: number }>>();
  * The result is both a function (`sign(url)`) and an {@link AssetSigner} (`id`, `matches`, `sign`), so it can be
  * passed wherever either is expected. As a signer it matches Azure blob URLs without a token of items that come
  * from the Planetary Computer ({@link isPlanetaryComputerItem}); without an item (plain input URLs) it matches
- * nothing: pass it as the input's `sign` for such URLs. Signing removes any existing SAS parameters from the URL before appending the new
+ * nothing: pass it as the input's `sign` for such URLs. Named by its id (`sign: "planetary-computer"`), it signs
+ * Azure blob URLs and no other (`signs`): the token it adds is the Planetary Computer's anonymous one for that
+ * storage account and container, so nothing of the application's goes anywhere. Signing removes any existing SAS parameters from the URL before appending the new
  * token. URLs that are not Azure blob URLs are returned unchanged. The token cache is shared by all signers with
  * the same endpoint.
  *
@@ -144,7 +156,9 @@ export function planetaryComputerSigner(endpoint = "https://planetarycomputer.mi
         return `${base}${base.includes("?") ? "&" : "?"}${token}`;
     };
     const matches = (url: string, item?: StacItemJson) => isPlanetaryComputerUrl(url) && item !== undefined && isPlanetaryComputerItem(item);
-    return Object.assign(sign, {id: "planetary-computer", matches, sign});
+    // Asked by name: any Azure blob URL (signed or not: an expired token is replaced), and nothing else.
+    const signs = (url: string) => /^https:\/\/[a-z0-9]+\.blob\.core\.windows\.net\//.test(url);
+    return Object.assign(sign, {id: "planetary-computer", matches, signs, sign});
 }
 
 /**

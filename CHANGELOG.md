@@ -2,6 +2,13 @@
 
 ## 0.1.0 (unreleased)
 
+### A signer says what it signs when named (2026-12-06)
+
+- **`AssetSigner.signs(url)`**, optional: whether the signer may sign a URL when a source names it by its `id`.
+  ria-geotiff now asks this (else `matches(url)`) before a named signer signs, so that a list of sources from
+  elsewhere cannot send a signer to another host. The Planetary Computer signer, which takes no URL without its
+  item, answers yes for Azure blob URLs and no other.
+
 ### `stac-finder/cog`, and bands with a name, a role and aliases (2026-11-27)
 
 - **`cogSources` opens every tile of a mosaic at once.** The sources no longer carry `extent` and `resolution`, and
