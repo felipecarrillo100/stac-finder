@@ -20,7 +20,6 @@ import {assetBands, isDataAsset, isGeoTiffAsset, type BandSummary} from "./bands
 import {elevationHint} from "./catalog.js";
 import {assetCrs} from "./describe.js";
 import {StacFinderError} from "./errors.js";
-import type {HttpRequestOptions} from "./http.js";
 import type {StacAssetJson, StacCollectionJson, StacItemJson} from "./json.js";
 import {nameBands, resolveBandName, type NamedAsset} from "./naming.js";
 import {periodOf, solarLongitude, type Period} from "./select.js";
@@ -57,7 +56,8 @@ export interface CogBand {
 
 /**
  * One file to open: its URL and what the catalog knows about it. The shape of a source of `ria-geotiff`
- * (`GeoTiffSource`); plain JSON unless `access` or `sign` is a function.
+ * (`GeoTiffSource`); plain JSON. What is true of every source is not repeated here: it is in the spec's `defaults`
+ * and `bandDescriptions` ({@link CogSpec}).
  *
  * @category Opening COGs
  */
@@ -81,14 +81,48 @@ export interface CogSource {
     lazy?: boolean;
     /**
      * Who signs the URL before it is read: the `id` of a signer (`"planetary-computer"`), to be found in the
-     * `signers` the reader is given; or the signing function, for a signer without an id.
+     * `signers` the reader is given. A signer without an id is not named: give it to the reader, which asks every
+     * signer whether a URL is its own.
      */
-    sign?: string | ((url: string) => Promise<string>);
+    sign?: string;
     /**
      * `"none"`: a URL found in a catalog, to which the application's credentials, headers and parameters are never
-     * sent. Or the hook given to {@link cogSources} as `access`, which decides them per request.
+     * sent.
      */
-    access: "none" | ((url: URL, kind: string) => HttpRequestOptions | null);
+    access?: "none";
+}
+
+/**
+ * The list of files as a reader opens it: the first argument of `GeoTiffTileSetModel.create` of `ria-geotiff`
+ * (its `SourcesSpec`), as plain JSON. Add what is the application's to say (`style`, `terrain: true`, `tileSize`)
+ * and give it to the reader; or save it: with `type` and `version` it is a manifest.
+ *
+ * @category Opening COGs
+ */
+export interface CogSpec {
+    /** The files, in the order of the items and their assets. */
+    sources: CogSource[];
+    /**
+     * What is true of every source, said once: `access: "none"` (unless the application's credentials are meant
+     * for the files), and the coordinate reference, the signer and the no-data value when all sources share them.
+     */
+    defaults?: {
+        /** See {@link CogSource.access}. */
+        access?: "none";
+        /** See {@link CogSource.crsName}. */
+        crsName?: string;
+        /** See {@link CogSource.sign}. */
+        sign?: string;
+        /** See {@link CogSource.nodata}. */
+        nodata?: number;
+    };
+    /** What each band name means (role, aliases, title, unit, scale, ...), said once for all the files that hold it. */
+    bandDescriptions?: Record<string, Omit<CogBand, "name" | "band">>;
+    /**
+     * What the files are to each other: `"time"` when they are grouped by period (`per`) and there are several
+     * periods, `"mosaic"` when several items give the same bands, `"bands"` when every band is in one file.
+     */
+    combine?: "bands" | "mosaic" | "time";
 }
 
 /**
@@ -132,11 +166,12 @@ export interface CogSourcesOptions {
      */
     collection?: StacCollectionJson;
     /**
-     * How the files are reached, when they need more than a signed URL: called by the reader before each request
-     * to a file, it returns the credentials, headers and parameters for it, or `null` for none. Without it the
-     * sources say `access: "none"`: the token of the catalog is not the token of the storage.
+     * Whether the application's credentials, headers and parameters may go to the files. Default `"none"`: the
+     * spec says `access: "none"` for every source, because the token of the catalog is not the token of the
+     * storage. `"application"` leaves that out: the reader then sends its options to the files on the origins it
+     * was given them for, or asks its own `access` hook per request (for storage with a token of its own).
      */
-    access?: (url: URL, kind: string) => HttpRequestOptions | null;
+    access?: "none" | "application";
     /** Signers that are tried on each URL. Default: {@link "stac-finder"!DEFAULT_SIGNERS | DEFAULT_SIGNERS} (Planetary Computer). */
     signers?: AssetSigner[];
     /**
@@ -152,9 +187,9 @@ export interface CogSourcesOptions {
  * @category Opening COGs
  */
 export interface CogSources {
-    /** The files, in the order of the items and their assets. Give them to the reader as they are. */
-    sources: CogSource[];
-    /** Where each source comes from: the item's id and the asset key, in the order of `sources`. */
+    /** What to open: give it to the reader as it is, or with a style or `terrain: true` added. */
+    spec: CogSpec;
+    /** Where each source comes from: the item's id and the asset key, in the order of `spec.sources`. */
     from: {
         /** The id of the item. */
         item: string;
@@ -179,13 +214,24 @@ export interface CogSources {
     /** The coordinate reference the catalog states for the sources (`"EPSG:32633"`), when it states one. */
     reference?: string;
     /**
-     * Present when the data looks like elevation: open it as terrain (`dataType: RasterDataType.ELEVATION` in
-     * `ria-geotiff`) when that is right for the application. `reason` is the evidence, in English.
+     * Present when the data looks like elevation: open it as terrain (`{...spec, terrain: true}` in `ria-geotiff`)
+     * when that is right for the application. `reason` is the evidence, in English.
      */
     elevation?: {
         /** The evidence: `'its keywords include "DEM"'`. */
         reason: string;
     };
+    /**
+     * What the application may want to tell its user about the result, as codes with their values:
+     * `"cog.dates-as-mosaic"` (`dates`): the items are of several dates and were not grouped by period (`per`), so
+     * they are one mosaic in which, where they overlap, the first item with data hides the others.
+     */
+    notes: {
+        /** The code. */
+        code: string;
+        /** The values that go with it. */
+        params?: Record<string, unknown>;
+    }[];
     /** Assets that were left out, and why. */
     skipped: {
         /** The id of the item. */
@@ -204,6 +250,36 @@ export interface CogSources {
             params?: Record<string, unknown>;
         };
     }[];
+}
+
+/** What a list of sources says more than once, said once: `defaults` and `bandDescriptions`. */
+function saidOnce(sources: CogSource[]): Pick<CogSpec, "sources" | "defaults" | "bandDescriptions"> {
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+    const defaults: Record<string, unknown> = {};
+    for (const key of ["access", "crsName", "sign", "nodata"] as const) {
+        const first = sources[0][key];
+        // NaN is not JSON: a no-data value of NaN stays with its source.
+        if (first !== undefined && !(typeof first === "number" && Number.isNaN(first)) && sources.every((x) => same(x[key], first))) defaults[key] = first;
+    }
+    const details = new Map<string, { said: Omit<CogBand, "name" | "band">; same: boolean }>();
+    for (const x of sources) {
+        for (const b of x.bands) {
+            const {name, band: _band, ...said} = b;
+            const known = details.get(name);
+            if (!known) details.set(name, {said, same: true});
+            else if (!same(known.said, said)) known.same = false;
+        }
+    }
+    const catalog: NonNullable<CogSpec["bandDescriptions"]> = {};
+    for (const [name, d] of details) if (d.same && Object.keys(d.said).length) catalog[name] = d.said;
+    const out = sources.map((x) => {
+        const copy = {...x} as Record<string, unknown>;
+        for (const key of Object.keys(defaults)) delete copy[key];
+        copy.bands = x.bands.map((b) => (catalog[b.name] ? (b.band !== undefined ? {name: b.name, band: b.band} : {name: b.name}) : b));
+        return copy as unknown as CogSource;
+    });
+    return {sources: out, ...(Object.keys(defaults).length ? {defaults: defaults as CogSpec["defaults"]} : {}),
+        ...(Object.keys(catalog).length ? {bandDescriptions: catalog} : {})};
 }
 
 /** Asset roles that mean class or mask values (STAC best-practice roles). */
@@ -259,7 +335,9 @@ const drop = <T extends object>(o: T): T => {
  *   the other periods are `lazy`: opened when a style first reads them.
  * - **Classes and masks** are resampled with nearest neighbour ({@link isCategoricalAsset}).
  * - **Access**: the URLs are unsigned; a source that needs signing names its signer (`sign`), and every source
- *   says `access: "none"` unless an `access` hook is given.
+ *   says `access: "none"` (once, in the spec's `defaults`) unless `access: "application"` is asked.
+ * - **Said once**: what all sources share goes into the spec's `defaults`, and what a band name means into its
+ *   `bandDescriptions`; a source then lists its band names.
  * - **One coordinate reference**: when the items state different ones (two UTM zones), the sources of the most
  *   frequent one are kept and the others are listed in `skipped`.
  *
@@ -329,8 +407,8 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
                 nodata: described[0]?.nodata,
                 resampling: options.resampling?.[key] ?? options.resampling?.[asset.stableKey] ?? (isCategoricalAsset(key, assets[key]) ? "nearest" as const : undefined),
                 crsName: crs.code,
-                sign: resolved.sign ? signer?.id ?? resolved.sign : undefined,
-                access: options.access ?? "none" as const,
+                sign: resolved.sign ? signer?.id : undefined,
+                access: options.access === "application" ? undefined : "none" as const,
             });
             entries.push({source, item, key, named});
         });
@@ -387,8 +465,17 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     }
     const hint = options.collection ? elevationHint(options.collection)
         : ((key) => (key ? `its items have an asset "${key}"` : null))(kept.map((e) => e.key).find((k) => /^(dem|dtm|dsm|elevation|height)$/i.test(k)));
+    // Several dates as one mosaic: said, because where they overlap the first item hides the others.
+    const notes: CogSources["notes"] = [];
+    const dates = new Set(kept.map((e) => String(e.item.properties?.datetime ?? e.item.properties?.start_datetime ?? "").slice(0, 10)).filter(Boolean));
+    if (!options.per && dates.size > 1) notes.push({code: "cog.dates-as-mosaic", params: {dates: dates.size}});
+    const sources = kept.map((e) => e.source);
+    const names = sources.flatMap((x) => x.bands.map((b) => b.name));
+    const combine = periods && periods.length > 1 ? "time" as const : periods ? undefined
+        : new Set(names).size === names.length ? "bands" as const : "mosaic" as const;
     return {
-        sources: kept.map((e) => e.source),
+        spec: {...saidOnce(sources), ...(combine ? {combine} : {})},
+        notes,
         from: kept.map((e) => ({item: e.item.id, key: e.key})),
         bands: [...bands.values()],
         ...(periods ? {periods} : {}),

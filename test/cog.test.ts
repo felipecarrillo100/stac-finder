@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
 import {StacFinderError, type StacCollectionJson, type StacItemJson} from "../src/index.js";
-import {cogSources, isCategoricalAsset} from "../src/cog.js";
+import {cogSources, isCategoricalAsset, type CogSource, type CogSourcesOptions, type CogSpec} from "../src/cog.js";
 import {FIXTURES} from "./helpers.js";
 
 const {cases} = JSON.parse(readFileSync(join(FIXTURES, "band-naming.json"), "utf8")) as { cases: { source: string; item: StacItemJson }[] };
@@ -25,9 +25,19 @@ const s2 = (id: string, date = "2024-06-01T10:00:00Z", extra: Record<string, unk
     thumbnail: {href: `https://e84.test/${id}/t.jpg`, type: "image/jpeg", roles: ["thumbnail"]},
 }, {datetime: date, ...extra});
 
+/** The sources of a spec as a reader opens them: its defaults and band descriptions applied to each. */
+function expanded(spec: CogSpec): CogSource[] {
+    return spec.sources.map((x) => ({...spec.defaults, ...x, bands: x.bands.map((b) => ({...spec.bandDescriptions?.[b.name], ...b}))}) as CogSource);
+}
+/** cogSources, with `sources` as a reader sees them. */
+const cog = (items: StacItemJson[], options?: CogSourcesOptions) => {
+    const result = cogSources(items, options);
+    return {...result, sources: expanded(result.spec)};
+};
+
 describe("cogSources: the files of items, described for a COG reader", () => {
     it("gives one source per GeoTIFF data asset, with the band described once", () => {
-        const {sources, from, bands, skipped, periods, elevation} = cogSources([s2("a")]);
+        const {sources, from, bands, skipped, periods, elevation} = cog([s2("a")]);
         expect(from).toEqual(["red", "green", "blue", "nir", "scl"].map((key) => ({item: "a", key})));
         expect(sources[0]).toEqual({url: "https://e84.test/a/B04.tif", access: "none", nodata: 0,
             bands: [{name: "red", band: 1, role: "red", aliases: ["B04"], title: "Red", wavelength: 0.665, dataType: "uint16", scale: 0.0001, offset: -0.1}]});
@@ -43,19 +53,19 @@ describe("cogSources: the files of items, described for a COG reader", () => {
     });
 
     it("opens the bands asked for, by name, alias or role; the first band when true colour is not there", () => {
-        const lazy = (open?: string[] | "all") => cogSources([s2("a")], open ? {open} : {}).sources.filter((s) => !s.lazy).map((s) => s.bands[0].name);
+        const lazy = (open?: string[] | "all") => cog([s2("a")], open ? {open} : {}).sources.filter((s) => !s.lazy).map((s) => s.bands[0].name);
         expect(lazy(["nir", "B04"])).toEqual(["red", "nir"]);
         expect(lazy("all")).toEqual(["red", "green", "blue", "nir", "scl"]);
         expect(lazy(["nope"])).toEqual(["red"]);
         const dem = item("d", {elevation: {href: "https://x.test/dem.tif", type: TIFF}, slope: {href: "https://x.test/slope.tif", type: TIFF}});
-        const r = cogSources([dem]);
+        const r = cog([dem]);
         expect(r.sources.map((s) => s.lazy ?? false)).toEqual([false, true]);
         expect(r.elevation).toEqual({reason: 'its items have an asset "elevation"'});
     });
 
     it("makes a mosaic of the same asset of several items: every tile of the bands shown is opened at once", () => {
         const tiles = [0, 1, 2].map((i) => s2(`t${i}`, "2024-06-01T10:00:00Z", {"proj:code": "EPSG:32632", "proj:bbox": [i * 1000, 0, (i + 1) * 1000, 1000], "proj:shape": [100, 100]}));
-        const {sources, reference} = cogSources(tiles);
+        const {sources, reference} = cog(tiles);
         const of = (name: string) => sources.filter((s) => s.bands[0].name === name).map((s) => [s.lazy ?? false, s.crsName]);
         // A mosaic is all of its tiles: none waits, whatever the catalog says about where each one is.
         expect(of("red")).toEqual([[false, "EPSG:32632"], [false, "EPSG:32632"], [false, "EPSG:32632"]]);
@@ -68,31 +78,31 @@ describe("cogSources: the files of items, described for a COG reader", () => {
 
     it("groups items by period for a time series: the period shown first is opened, the others wait", () => {
         const items = [s2("jun-a", "2024-06-03T10:00:00Z"), s2("jul", "2024-07-04T10:00:00Z"), s2("jun-b", "2024-06-20T10:00:00Z")];
-        const {sources, periods, bands} = cogSources(items, {per: "month", open: ["red"]});
+        const {sources, periods, bands} = cog(items, {per: "month", open: ["red"]});
         expect(periods).toEqual(["2024-06", "2024-07"]);
         expect(sources.filter((s) => s.bands[0].name === "red").map((s) => [s.period, s.lazy ?? false])).toEqual([["2024-06", true], ["2024-07", false], ["2024-06", true]]);
         expect(bands.map((b) => b.name)).toEqual(["red", "green", "blue", "nir", "scl"]);   // each band once, whatever the periods
-        expect(cogSources(items).sources.every((s) => s.period === undefined)).toBe(true);
+        expect(cog(items).sources.every((s) => s.period === undefined)).toBe(true);
     });
 
     it("carries the catalog's statistics, so that a first stretch needs no pixels", () => {
         const withStats = item("s", {dem: {href: "https://x.test/dem.tif", type: TIFF, "raster:bands": [{data_type: "float32", unit: "m",
             statistics: {minimum: 193.4, maximum: 4634, mean: 1307.2, stddev: 809.5, valid_percent: 99},
             histogram: {count: 4, min: 193.4, max: 4634, buckets: [10, 30, 20, 5]}}]}});
-        expect(cogSources([withStats]).sources[0].bands[0]).toEqual({name: "dem", band: 1, unit: "m", dataType: "float32",
+        expect(cog([withStats]).sources[0].bands[0]).toEqual({name: "dem", band: 1, unit: "m", dataType: "float32",
             statistics: {minimum: 193.4, maximum: 4634, mean: 1307.2, stddev: 809.5, histogram: {min: 193.4, max: 4634, counts: [10, 30, 20, 5]}}});
         const bad = item("s", {dem: {href: "https://x.test/dem.tif", type: TIFF, "raster:bands": [{statistics: {minimum: 5, maximum: 1}}]}});
-        expect(cogSources([bad]).sources[0].bands[0].statistics).toBeUndefined();
+        expect(cog([bad]).sources[0].bands[0].statistics).toBeUndefined();
     });
 
     it("names the bands of a multiband asset, and takes names and roles the catalog does not give", () => {
         const [naip] = real("Planetary Computer NAIP");
-        const r = cogSources([naip]);
+        const r = cog([naip]);
         expect(r.sources).toHaveLength(1);
         expect(r.sources[0].bands.map((b) => [b.name, b.band, b.role])).toEqual([["image_Red", 1, "red"], ["image_Green", 2, "green"], ["image_Blue", 3, "blue"], ["image_NIR", 4, "nir"]]);
         expect(r.sources[0].lazy).toBeUndefined();
         const cbers = item("cb", {tci: {href: "https://x.test/tci.tif", type: TIFF, roles: ["data"]}});
-        expect(cogSources([cbers], {names: {tci: ["r", "g", "b"]}, roles: {tci: ["red", "green", "blue"]}}).sources[0].bands)
+        expect(cog([cbers], {names: {tci: ["r", "g", "b"]}, roles: {tci: ["red", "green", "blue"]}}).sources[0].bands)
             .toEqual([{name: "r", band: 1, role: "red"}, {name: "g", band: 2, role: "green"}, {name: "b", band: 3, role: "blue"}]);
     });
 
@@ -104,27 +114,46 @@ describe("cogSources: the files of items, described for a COG reader", () => {
             red: {href: "https://x.test/red.tif", type: TIFF, "eo:bands": [{common_name: "red"}]},
         });
         expect(Object.keys(c.assets).map((k) => isCategoricalAsset(k, c.assets[k]))).toEqual([true, true, true, false]);
-        expect(cogSources([c]).sources.map((s) => s.resampling)).toEqual(["nearest", "nearest", "nearest", undefined]);
-        expect(cogSources([c], {resampling: {scl: "bilinear", red: "nearest"}}).sources.map((s) => s.resampling)).toEqual(["nearest", "nearest", "bilinear", "nearest"]);
+        expect(cog([c]).sources.map((s) => s.resampling)).toEqual(["nearest", "nearest", "nearest", undefined]);
+        expect(cog([c], {resampling: {scl: "bilinear", red: "nearest"}}).sources.map((s) => s.resampling)).toEqual(["nearest", "nearest", "bilinear", "nearest"]);
     });
 
     it("names the signer of a file that needs signing, and leaves the URL unsigned", () => {
         // The recorded item is trimmed: its self link says where it is from, as a search result does.
         const pc = {...real("Planetary Computer Sentinel-2")[0], links: [{rel: "self", href: "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/x"}]};
-        const {sources} = cogSources([pc]);
+        const {sources} = cog([pc]);
         expect(sources.every((s) => s.sign === "planetary-computer" && s.access === "none" && !s.url.includes("sig="))).toBe(true);
         expect(sources.filter((s) => !s.lazy).map((s) => s.bands[0].name)).toEqual(["B02", "B03", "B04"]);   // true colour, by role
-        // A signer without an id is handed over as its function.
+        // A signer without an id is not named: the reader is given it, and asks it whether a URL is its own.
         const anonymous = {matches: (url: string) => url.startsWith("https://e84.test/"), sign: async (url: string) => `${url}?k=1`};
-        const signed = cogSources([s2("a")], {signers: [anonymous]}).sources[0];
-        expect(typeof signed.sign).toBe("function");
-        expect(cogSources([s2("a")], {signers: []}).sources[0].sign).toBeUndefined();
+        const signed = cog([s2("a")], {signers: [anonymous]}).sources[0];
+        expect(signed.sign).toBeUndefined();
+        expect(cog([s2("a")], {signers: []}).sources[0].sign).toBeUndefined();
     });
 
-    it("says access none for discovered files, or carries the application's hook", () => {
-        const hook = () => ({requestHeaders: {Authorization: "Bearer storage"}});
-        expect(cogSources([s2("a")]).sources.every((s) => s.access === "none")).toBe(true);
-        expect(cogSources([s2("a")], {access: hook}).sources.every((s) => s.access === hook)).toBe(true);
+    it("says access none for discovered files, once; or leaves the files to the application's own rule", () => {
+        const kept = cogSources([s2("a")]);
+        expect(kept.spec.defaults).toMatchObject({access: "none"});
+        expect(kept.spec.sources.every((s) => s.access === undefined)).toBe(true);     // said once, not per source
+        const open = cogSources([s2("a")], {access: "application"});
+        expect(open.spec.defaults?.access).toBeUndefined();
+        expect(open.spec.sources.every((s) => s.access === undefined)).toBe(true);
+    });
+
+    it("says once what all sources share, and what a band name means; and what the files are to each other", () => {
+        const one = cogSources([s2("a")], {open: "all"}).spec;
+        expect(one.combine).toBe("bands");
+        expect(one.bandDescriptions?.red).toEqual({role: "red", aliases: ["B04"], title: "Red", wavelength: 0.665, dataType: "uint16", scale: 0.0001, offset: -0.1});
+        expect(one.sources[0]).toEqual({url: "https://e84.test/a/B04.tif", bands: [{name: "red", band: 1}], nodata: 0});
+        const two = cogSources([s2("a"), s2("b", "2024-07-01T10:00:00Z")]);
+        expect(two.spec.combine).toBe("mosaic");
+        // Two dates, not grouped by period: one mosaic, and that is said.
+        expect(two.notes).toEqual([{code: "cog.dates-as-mosaic", params: {dates: 2}}]);
+        expect(cogSources([s2("a"), s2("b")]).notes).toEqual([]);
+        const series = cogSources([s2("a"), s2("b", "2024-07-01T10:00:00Z")], {per: "month"});
+        expect([series.spec.combine, series.notes]).toEqual(["time", []]);
+        // Plain JSON, whatever the signers.
+        expect(JSON.parse(JSON.stringify(two.spec))).toEqual(two.spec);
     });
 
     it("leaves out what cannot be read or does not fit, and says why", () => {
@@ -133,13 +162,13 @@ describe("cogSources: the files of items, described for a COG reader", () => {
             pays: {href: "s3://usgs/x.tif", type: TIFF, "storage:requester_pays": true},
             s3: {href: "s3://bucket/y.tif", type: TIFF},
         });
-        const r = cogSources([mixed], {assets: ["red", "pays", "s3", "gone"]});
+        const r = cog([mixed], {assets: ["red", "pays", "s3", "gone"]});
         expect(r.sources.map((s) => s.url)).toEqual(["https://x.test/red.tif"]);
         expect(r.skipped).toEqual([{item: "m", key: "gone", reason: {code: "cog.no-such-asset"}}, {item: "m", key: "pays", reason: {code: "access.requester-pays"}},
             {item: "m", key: "s3", reason: {code: "access.no-http-url", params: {scheme: "s3"}}}]);
         // Two UTM zones: the most frequent reference stays.
         const zones = [s2("a", undefined, {"proj:code": "EPSG:32632"}), s2("b", undefined, {"proj:code": "EPSG:32632"}), s2("c", undefined, {"proj:code": "EPSG:32633"})];
-        const z = cogSources(zones, {assets: ["red"]});
+        const z = cog(zones, {assets: ["red"]});
         expect([z.reference, z.from.map((f) => f.item)]).toEqual(["EPSG:32632", ["a", "b"]]);
         expect(z.skipped).toEqual([{item: "c", key: "red", reason: {code: "cog.other-reference", params: {reference: "EPSG:32633", kept: "EPSG:32632"}}}]);
     });
@@ -147,11 +176,11 @@ describe("cogSources: the files of items, described for a COG reader", () => {
     it("refuses items without a readable GeoTIFF, saying what they hold instead", () => {
         const vector = item("v", {data: {href: "https://x.test/d.gpkg", type: "application/geopackage+sqlite3"}, zip: {href: "https://x.test/d.zip", type: "application/zip"}});
         let error: unknown;
-        try { cogSources([vector]); } catch (e) { error = e; }
+        try { cog([vector]); } catch (e) { error = e; }
         expect(error).toBeInstanceOf(StacFinderError);
         expect(error).toMatchObject({code: "cog.no-geotiff", params: {held: ["data (application/geopackage+sqlite3)", "zip (application/zip)"]}});
         expect((error as Error).message).toMatch(/they hold data \(application\/geopackage\+sqlite3\), zip/);
-        expect(() => cogSources([])).toThrow(/at least one item/);
+        expect(() => cog([])).toThrow(/at least one item/);
     });
 
     it("takes the reference and the elevation hint from the collection when the items say nothing", () => {
@@ -159,21 +188,21 @@ describe("cogSources: the files of items, described for a COG reader", () => {
             extent: {spatial: {bbox: [[5, 45, 11, 48]]}, temporal: {interval: [[null, null]]}}, links: [],
             item_assets: {data: {type: TIFF, "proj:code": "EPSG:2056"}}} as unknown as StacCollectionJson;
         const tile = item("t", {data: {href: "https://x.test/t.tif", type: TIFF}});
-        const r = cogSources([tile], {collection});
+        const r = cog([tile], {collection});
         expect([r.sources[0].crsName, r.reference, r.elevation]).toEqual(["EPSG:2056", "EPSG:2056", {reason: 'its keywords include "DEM"'}]);
     });
 
     it("gives the tiles of a mosaic the same band names, on real per-tile keys", () => {
         const tiles = real("swisstopo swissALTI3D");
-        const r = cogSources(tiles);
+        const r = cog(tiles);
         expect(new Set(r.sources.filter((_, i) => r.from[i].key.includes("_0.5_")).map((s) => s.bands[0].name)).size).toBe(1);
         expect(r.bands.map((b) => b.name)).toEqual(["_0_5_2056_5728_tif", "_2_2056_5728_tif"]);
-        expect(cogSources(tiles, {assets: ["2_2056_5728.tif"]}).sources).toHaveLength(tiles.length);   // chosen by the key without the item id
+        expect(cog(tiles, {assets: ["2_2056_5728.tif"]}).sources).toHaveLength(tiles.length);   // chosen by the key without the item id
     });
 
     it("describes real items of four catalogs so that a style by roles finds one band each", () => {
         for (const source of ["Planetary Computer Sentinel-2", "Earth Search Sentinel-2", "INPE Sentinel-2 cube", "Planetary Computer Landsat"]) {
-            const r = cogSources(real(source));
+            const r = cog(real(source));
             for (const role of ["red", "green", "blue", "nir", "swir16"]) {
                 expect(r.bands.filter((b) => b.role === role || b.name === role).length, `${source} ${role}`).toBeGreaterThanOrEqual(1);
                 expect(r.bands.filter((b) => b.role === role).length, `${source} ${role}`).toBeLessThanOrEqual(1);

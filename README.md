@@ -97,9 +97,13 @@ import {cogSources} from "stac-finder/cog";
 import {GeoTiffTileSetModel} from "ria-geotiff";
 
 const found = await client.select({collection: "sentinel-2-l2a", area, datetime: "2024-07", pick: {coverage: "best"}});
-const {sources, bands, skipped} = cogSources(found.items);
-const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNERS});
+const {spec, bands, skipped} = cogSources(found.items);
+const model = await GeoTiffTileSetModel.create(spec, {signers: DEFAULT_SIGNERS});
 ```
+
+`spec` is plain JSON: the list of files, with what they all share said once (`defaults`), what each band name
+means said once (`bandDescriptions`), and what the files are to each other (`combine`). Add what is yours to say
+(`{...spec, style: "ndvi"}`, `{...spec, terrain: true}`), or save it.
 
 - **Bands** are named by their asset key (`B04` on Planetary Computer, `red` on Earth Search) and carry what they
   mean as a role (`red`, `nir`), plus aliases, title, unit, wavelength, data type, scale, offset and the catalog's
@@ -110,10 +114,12 @@ const model = await GeoTiffTileSetModel.create({sources, signers: DEFAULT_SIGNER
 - **Only the bands needed are opened:** true colour (or the bands of `open`) of every item at once, so a mosaic
   is complete from the start; the files of the other bands, and of the other periods of a time series, are
   `lazy`, opened when a style first reads them.
-- **Access:** URLs stay unsigned and name their signer (`sign: "planetary-computer"`); every source says
-  `access: "none"`, so the catalog's token is never sent to the storage, unless you pass an `access` hook.
+- **Access:** URLs stay unsigned and name their signer (`sign: "planetary-computer"`); the spec says
+  `access: "none"` for every source, so the catalog's token is never sent to the storage. With
+  `access: "application"` it does not, and the reader's own rule (or its `access` hook) decides.
 - **What was left out** is in `skipped`, with a code: an asset a browser cannot reach, an item in another
-  coordinate reference. `elevation` says when the data looks like terrain.
+  coordinate reference. `notes` says what a user may want to know: items of several dates combined as one
+  mosaic (`"cog.dates-as-mosaic"`). `elevation` says when the data looks like terrain.
 
 ## Map services
 

@@ -2,6 +2,20 @@
 
 ## 0.1.0 (unreleased)
 
+### `cogSources` returns a spec (2026-12-06)
+
+For ria-geotiff 1.0, whose `create(spec, runtime)` takes the description of the data apart from how it is run.
+
+- **`cogSources(items).spec`** replaces `.sources`: `{sources, defaults, bandDescriptions, combine}`, plain JSON,
+  to give to `GeoTiffTileSetModel.create` as it is (or with `style` or `terrain: true` added). What all sources
+  share (`access: "none"`, the coordinate reference, the signer, the no-data value) is said once in `defaults`;
+  what a band name means once in `bandDescriptions`; `combine` is `"bands"`, `"mosaic"` or `"time"`.
+- **`notes`**: `"cog.dates-as-mosaic"` when items of several dates are combined without `per`: they are one
+  mosaic, in which the first item with data hides the others where they overlap.
+- **`access`** is now `"none"` (default) or `"application"`; a hook is no longer carried in the sources (it is the
+  reader's `access`, in its runtime). A signer without an `id` is no longer handed over as a function: give it to
+  the reader, which asks each signer whether a URL is its own.
+
 ### A signer says what it signs when named (2026-12-06)
 
 - **`AssetSigner.signs(url)`**, optional: whether the signer may sign a URL when a source names it by its `id`.
