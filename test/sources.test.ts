@@ -68,9 +68,9 @@ describe("StacClient: capabilities and choice", () => {
         stubCatalog([]);
         const catalog = await StacClient.connect("https://stac.test/v1");
         const details = await catalog.collection("s2");
-        expect(catalog.check({collection: "s2", area: [15, 45.1, 15.1, 45.2], datetime: "2024", bands: ["red", "nir"], maxCloud: 5}, details)).toEqual([]);
-        const problems = catalog.check({collection: "s2", area: [100, 0, 101, 1], datetime: "2010", bands: ["red", "swir16"], where: {platform: {eq: "x"}}});
-        expect(problems.map((p) => [p.path, p.severity])).toEqual([["area", "error"], ["datetime", "error"], ["bands", "error"], ["where.platform", "warning"]]);
+        expect(catalog.check({collection: "s2", area: [15, 45.1, 15.1, 45.2], datetime: "2024", requireBands: ["red", "nir"], maxCloud: 5}, details)).toEqual([]);
+        const problems = catalog.check({collection: "s2", area: [100, 0, 101, 1], datetime: "2010", requireBands: ["red", "swir16"], where: {platform: {eq: "x"}}});
+        expect(problems.map((p) => [p.path, p.severity])).toEqual([["area", "error"], ["datetime", "error"], ["requireBands", "error"], ["where.platform", "warning"]]);
         expect(catalog.check({collection: "nope"})[0]).toMatchObject({path: "collection", severity: "error"});
     });
 
@@ -96,8 +96,8 @@ describe("StacClient: capabilities and choice", () => {
     it("does not cache a failed collection list (regression)", async () => {
         stubCatalog([], {failCollections: 1});
         const catalog = await StacClient.connect("https://stac.test/v1", {retry: {attempts: 1}});
-        await expect(catalog.listCollections()).rejects.toThrow();
-        expect((await catalog.listCollections()).length).toBe(2);
+        await expect(catalog.collectionsJson()).rejects.toThrow();
+        expect((await catalog.collectionsJson()).length).toBe(2);
     });
 
     it("requests the first page once for matched() and the items (regression)", async () => {

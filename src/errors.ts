@@ -32,13 +32,20 @@ export interface StacFinderProblem {
 }
 
 /**
- * The base class of every error this library throws or rejects with: {@link StacError}. Built-in errors
- * (`RangeError` for invalid options, the signal's reason when a request is aborted) are not of this class.
+ * The error of this library: what it throws or rejects with when a catalog, a request or its data is the trouble.
+ * An argument that cannot be right (a programmer's mistake) is refused with a built-in `RangeError` or
+ * `TypeError`, and an aborted request rejects with the signal's reason: those are not of this class.
  *
- * One shape for display and logging: `message`, `name` (the class), {@link StacFinderError.code} with
- * {@link StacFinderError.params} (for a translated text), {@link StacFinderError.problems} (possibly empty)
- * and {@link StacFinderError.details} (the fields of the subclass, such as `status` and `url`). `JSON.stringify(error)`
- * gives all of it, see {@link StacFinderError.toJSON}.
+ * One shape for display and logging: `message`, {@link StacFinderError.code} with {@link StacFinderError.params}
+ * (for a translated text), {@link StacFinderError.problems} (possibly empty), and, when a request is behind it,
+ * `status`, `url` and `body`. `JSON.stringify(error)` gives all of it, see {@link StacFinderError.toJSON}.
+ *
+ * Errors of {@link StacClient.select} about the selection itself have `problems`: those of
+ * {@link StacClient.check}, and, when no item is left, one warning per requirement that excluded items. Those
+ * errors have no `status`. Request errors have an empty `problems` list.
+ *
+ * Methods that return a promise reject; the pages of a search throw from the async generator;
+ * {@link StacClient.check} makes no requests and reports problems in its result instead of throwing.
  *
  * @example
  * ```ts
@@ -73,19 +80,39 @@ export class StacFinderError extends Error {
      *
      * @param message human readable description, available as `error.message`
      * @param problems the problems one by one; default none
-     * @param info the error's `code` (default `"stac.error"`) and `params` (default none)
+     * @param info the error's `code` (default `"stac.error"`) and `params` (default none); and, when a request is
+     *   behind it, the `status`, `url` and `body` of the response, and the `cause`
      */
-    constructor(message: string, problems: StacFinderProblem[] = [], info: { code?: string; params?: Record<string, unknown> } = {}) {
+    constructor(message: string, problems: StacFinderProblem[] = [], info: {
+        code?: string; params?: Record<string, unknown>; status?: number; url?: string; body?: unknown; cause?: unknown;
+    } = {}) {
         super(message);
         this.name = "StacFinderError";
         this.problems = problems;
         this.code = info.code ?? "stac.error";
         this.params = info.params ?? {};
+        if (info.status !== undefined) this.status = info.status;
+        if (info.url !== undefined) this.url = info.url;
+        if (info.body !== undefined) this.body = shortBody(info.body);
+        if (info.cause !== undefined) this.cause = info.cause;
     }
 
+    /** The HTTP status of the response behind the error; undefined when there was none (the network, a selection). */
+    readonly status?: number;
+    /** The URL that was requested, when a request is behind the error. */
+    readonly url?: string;
     /**
-     * The fields of the subclass that are set, for display: for example `{status: 404, url: "..."}` for a
-     * {@link StacError}. A lower-level error (`originalError`) is given as its message.
+     * What the server answered, when a response is behind the error: parsed JSON, or text when it is not JSON.
+     * Kept short: an answer longer than 2000 characters is cut (as text), so that an error is never as large as
+     * what a server chose to send.
+     */
+    readonly body?: unknown;
+    /** The error underneath, when there is one (a network failure, a filter that cannot be read): the standard `Error.cause`. */
+    override cause?: unknown;
+
+    /**
+     * The fields beyond the message that are set, for display: for example `{status: 404, url: "..."}`. The error
+     * underneath (`cause`) is given as its message.
      * `name`, `message`, `stack`, `problems`, `code` and `params` are not included.
      *
      * @returns a new object with every field that is not undefined
@@ -109,41 +136,23 @@ export class StacFinderError extends Error {
     }
 }
 
+/** An answer as an error keeps it: as it is when short, else its first 2000 characters as text. */
+function shortBody(body: unknown): unknown {
+    const text = typeof body === "string" ? body : (() => { try { return JSON.stringify(body); } catch { return String(body); } })();
+    return text !== undefined && text.length > 2000 ? `${text.slice(0, 2000)}…` : body;
+}
+
 /**
- * An error of a STAC API request, with the HTTP status, URL and response body when known; or of a selection that
- * cannot succeed, with its problems.
+ * An error with a request behind it, by the arguments the library has always written them with.
  *
- * Errors of {@link StacClient.select} about the selection
- * itself have {@link StacFinderError.problems | problems}: those of {@link StacClient.check}, and, when
- * no item is left, one warning per requirement that excluded items. Those errors have no `status`. Request errors
- * have an empty `problems` list.
- *
- * Whether a method throws or rejects follows its return type: `connect`, `collections`, `collection`, `select`,
- * `items` and the other methods returning a promise reject; {@link StacClient.plan} and {@link StacClient.search}
- * throw synchronously; the pages of a {@link StacSearch} throw from the async generator. {@link StacClient.check}
- * makes no requests and reports problems in its result instead of throwing. An aborted signal rejects with the
- * signal's reason (an `AbortError` `DOMException` by default), not with a `StacError`.
- *
- * @category Errors */
-export class StacError extends StacFinderError {
-    /**
-     * Creates an error; the client throws these, applications rarely need to.
-     *
-     * @param message Error message.
-     * @param status HTTP status of the response, undefined for network errors, timeouts and selection errors.
-     * @param url The URL that was requested.
-     * @param body The response body: parsed JSON, or text when it is not JSON.
-     * @param problems The problems of the selection, for errors of {@link StacClient.select} about the selection.
-     *   Default none.
-     * @param info The error's `code` and `params` (see {@link StacFinderError.code}). Default: `"http.status"` when
-     *   there is a status, else `"stac.error"`; `status` and `url` are always added to the params.
-     */
-    constructor(message: string, readonly status?: number, readonly url?: string, readonly body?: unknown,
-        problems: StacFinderProblem[] = [], info: { code?: string; params?: Record<string, unknown> } = {}) {
-        super(message, problems, {
-            code: info.code ?? (status !== undefined ? "http.status" : "stac.error"),
-            params: {...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...info.params},
-        });
-        this.name = "StacError";
-    }
+ * @internal
+ */
+export function requestError(message: string, status?: number, url?: string, body?: unknown, problems: StacFinderProblem[] = [],
+    info: { code?: string; params?: Record<string, unknown>; cause?: unknown } = {}): StacFinderError {
+    return new StacFinderError(message, problems, {
+        code: info.code ?? (status !== undefined ? "http.status" : "stac.error"),
+        params: {...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...info.params},
+        ...(status !== undefined ? {status} : {}), ...(url !== undefined ? {url} : {}), ...(body !== undefined ? {body} : {}),
+        ...(info.cause !== undefined ? {cause: info.cause} : {}),
+    });
 }

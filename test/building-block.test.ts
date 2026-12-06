@@ -1,9 +1,10 @@
 // What an application that embeds the library relies on: stable codes on errors and problems, documents read
 // tolerantly, and telling what a JSON document is without a request.
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {identifyStacDocument, StacClient, StacError, StacFinderError, type StacFinderProblem} from "../src/index.js";
+import {identifyStacDocument, StacClient, StacFinderError, type StacFinderProblem} from "../src/index.js";
 import {checkSelection} from "../src/catalog.js";
 import {tidyDocument} from "../src/links.js";
+import {requestError} from "../src/errors.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,12 +18,12 @@ const COLLECTION = {type: "Collection", id: "c", description: "", license: "MIT"
 
 describe("codes on errors and problems", () => {
     it("gives every error a code and params, in its JSON too", () => {
-        const http = new StacError("HTTP 404 from https://api.test/x", 404, "https://api.test/x");
+        const http = requestError("HTTP 404 from https://api.test/x", 404, "https://api.test/x");
         expect(http.code).toBe("http.status");
         expect(http.params).toEqual({status: 404, url: "https://api.test/x"});
-        expect(JSON.parse(JSON.stringify(http))).toMatchObject({name: "StacError", code: "http.status", params: {status: 404}, status: 404});
+        expect(JSON.parse(JSON.stringify(http))).toMatchObject({name: "StacFinderError", code: "http.status", params: {status: 404}, status: 404});
         expect(http.details()).toEqual({status: 404, url: "https://api.test/x"});
-        expect(new StacError("other").code).toBe("stac.error");
+        expect(new StacFinderError("other").code).toBe("stac.error");
         expect(new StacFinderError("x", [], {code: "a.b", params: {n: 1}})).toMatchObject({code: "a.b", params: {n: 1}});
     });
 
@@ -35,11 +36,11 @@ describe("codes on errors and problems", () => {
             throw new TypeError("Failed to fetch");
         }));
         const client = await StacClient.connect("https://api.test/v1", {retry: {attempts: 1}});
-        const code = async (id: string) => client.describeCollection(id).then(() => "none", (e: StacError) => `${e.code} ${JSON.stringify(e.params)}`);
+        const code = async (id: string) => client.collection(id).then(() => "none", (e: StacFinderError) => `${e.code} ${JSON.stringify(e.params)}`);
         expect(await code("gone")).toBe('http.status {"status":404,"url":"https://api.test/v1/collections/gone"}');
         expect(await code("html")).toBe('http.not-json {"status":200,"url":"https://api.test/v1/collections/html"}');
         expect(await code("down")).toMatch(/^http\.network \{"url":"https:\/\/api\.test\/v1\/collections\/down","reason":"Failed to fetch"\}$/);
-        const failed = await StacClient.connect("https://down.test/api", {retry: {attempts: 1}}).catch((e: StacError) => e);
+        const failed = await StacClient.connect("https://down.test/api", {retry: {attempts: 1}}).catch((e: StacFinderError) => e);
         expect(failed).toMatchObject({code: "connect.failed", params: {url: "https://down.test/api"}});
     });
 
@@ -47,12 +48,12 @@ describe("codes on errors and problems", () => {
         const details = {id: "c", bbox: [0, 0, 10, 10], subBboxes: [], interval: ["2020-01-01T00:00:00Z", "2021-01-01T00:00:00Z"], bands: ["red"],
             properties: [], bandNaming: "common-names", keywords: [], mediaTypes: [], mediaTypeSource: "none", queryables: [{name: "platform", source: "queryables"}],
             assets: [], raw: COLLECTION} as unknown as Parameters<typeof checkSelection>[1];
-        const problems = checkSelection({collection: "c", area: [20, 20, 21, 21], datetime: "2030", exceptDatetime: [[null, null]], bands: ["nir"],
+        const problems = checkSelection({collection: "c", area: [20, 20, 21, 21], datetime: "2030", exceptDatetime: [[null, null]], requireBands: ["nir"],
             maxCloud: 10, maxItems: 0}, details);
         const byCode = Object.fromEntries(problems.map((p: StacFinderProblem) => [p.code, p]));
         expect(Object.keys(byCode).sort()).toEqual(["selection.area-outside-extent", "selection.bands-not-offered", "selection.datetime-outside-interval",
             "selection.except-excludes-everything", "selection.max-items-invalid", "selection.property-not-described"]);
-        expect(byCode["selection.bands-not-offered"]).toMatchObject({path: "bands", severity: "error", params: {missing: ["nir"], bands: ["red"]}});
+        expect(byCode["selection.bands-not-offered"]).toMatchObject({path: "requireBands", severity: "error", params: {missing: ["nir"], bands: ["red"]}});
         expect(byCode["selection.property-not-described"]).toMatchObject({path: "maxCloud", severity: "warning", params: {property: "eo:cloud_cover"}});
         expect(byCode["selection.area-outside-extent"].params).toEqual({bbox: [0, 0, 10, 10]});
         for (const p of problems) expect(p.message.length).toBeGreaterThan(0);
@@ -68,10 +69,10 @@ describe("codes on errors and problems", () => {
             return json({}, 404);
         }));
         const client = await StacClient.connect("https://api.test/v1");
-        const invalid = await client.select({collection: "c", area: [20, 20, 21, 21]}).catch((e: StacError) => e) as StacError;
+        const invalid = await client.select({collection: "c", area: [20, 20, 21, 21]}).catch((e: StacFinderError) => e) as StacFinderError;
         expect(invalid).toMatchObject({code: "selection.invalid", params: {collection: "c"}});
         expect(invalid.problems.map((p) => p.code)).toEqual(["selection.area-outside-extent"]);
-        const empty = await client.select({collection: "c", area: [1, 1, 2, 2]}).catch((e: StacError) => e) as StacError;
+        const empty = await client.select({collection: "c", area: [1, 1, 2, 2]}).catch((e: StacFinderError) => e) as StacFinderError;
         expect(empty).toMatchObject({code: "select.no-item", params: {collection: "c", found: 0}});
         expect(empty.problems.map((p) => p.code)).toEqual(["select.nothing-found"]);
     });

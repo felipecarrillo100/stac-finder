@@ -3,10 +3,8 @@
  * engine. Each test failed before its fix.
  */
 import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from "vitest";
-import {
-    collectionBands, collectionRoles, cql2Predicate, describeCollectionJson, evaluateCql2, mediaTypesFilter, itemMediaTypes, normaliseMediaType, toCql2Text, footprintOf, bboxOf, groupItems, periodOf,
-    assetMediaType, elevationHint, resolveAsset, solarLongitude, StacClient, StacError, type StacCollectionJson, type StacItemJson,
-} from "../src/index.js";
+import {mediaTypesFilter, itemMediaTypes, normaliseMediaType, toCql2Text, footprintOf, bboxOf, assetMediaType, elevationHint, resolveAsset, StacClient, StacFinderError, type StacCollectionJson, type StacItemJson} from "../src/index.js";
+import {collectionBands, collectionRoles, cql2Predicate, describeCollection, evaluateCql2, groupItems, periodOf, solarLongitude} from "../src/toolkit.js";
 import {bboxesIntersect} from "../src/geometry.js";
 import {startRangeServer} from "./helpers.js";
 
@@ -100,21 +98,21 @@ describe("select: one coordinate reference", () => {
         expect(one).toMatchObject({dropped: [], problems: []});
     });
 
-    it("6. declares StacError.problems", async () => {
+    it("6. declares StacFinderError.problems", async () => {
         const problem = {code: "selection.area-outside-extent", path: "area", severity: "error" as const, message: "outside"};
-        expect(new StacError("x", undefined, undefined, undefined, [problem]).problems).toEqual([problem]);
+        expect(new StacFinderError("x", [problem]).problems).toEqual([problem]);
         stubCatalog([]);
         const catalog = await StacClient.connect("https://stac.test/v1");
-        const error = await catalog.select({collection: "s2", area}).catch((e: StacError) => e);
-        expect(error).toBeInstanceOf(StacError);
-        expect((error as StacError).problems).toEqual([{code: "select.nothing-found", params: {filters: ["the area"]}, path: "", severity: "warning", message: "the search found no item: widen the area"}]);
+        const error = await catalog.select({collection: "s2", area}).catch((e: StacFinderError) => e);
+        expect(error).toBeInstanceOf(StacFinderError);
+        expect((error as StacFinderError).problems).toEqual([{code: "select.nothing-found", params: {filters: ["the area"]}, path: "", severity: "warning", message: "the search found no item: widen the area"}]);
     });
 
     it("5. calls the client's rewriteUrl with the URL only", async () => {
         stubCatalog([]);
         const rewriteUrl = vi.fn((url: string) => url);
         const catalog = await StacClient.connect("https://stac.test/v1", {rewriteUrl});
-        await catalog.listCollections();
+        await catalog.collectionsJson();
         expect(rewriteUrl).toHaveBeenCalled();
         for (const call of rewriteUrl.mock.calls) expect(call.length).toBe(1);
     });
@@ -208,7 +206,7 @@ describe("STAC helpers", () => {
             return new Response(JSON.stringify(body), {headers: {"Content-Type": "application/json"}});
         }));
         const catalog = await StacClient.connect("https://stac.test/v1");
-        expect((await catalog.findCollections({bbox: [175, 0, 176, 1]})).map((c) => c.id)).toEqual(["pacific"]);
+        expect((await catalog.collectionsJson({area: [175, 0, 176, 1]})).map((c) => c.id)).toEqual(["pacific"]);
         expect((await catalog.collections({area: [-179, 0, -178, 1]})).map((c) => c.id)).toEqual(["pacific"]);
     });
 
@@ -247,8 +245,8 @@ describe("STAC helpers", () => {
             vis: {href: "https://x.test/v.tif", type: "image/tiff", roles: ["data"], "eo:bands": [{name: "x-1"}, {}]},
         };
         const collection = {id: "c", item_assets: assets} as unknown as StacCollectionJson;
-        expect(collectionBands(describeCollectionJson(collection))).toEqual(["b_1", "_2nd", "vis_x_1", "vis_b2"]);
-        expect(collectionRoles(describeCollectionJson(collection))).toEqual(["nir"]);   // nir08 stands in for nir
+        expect(collectionBands(describeCollection(collection))).toEqual(["b_1", "_2nd", "vis_x_1", "vis_b2"]);
+        expect(collectionRoles(describeCollection(collection))).toEqual(["nir"]);   // nir08 stands in for nir
     });
 
     it("20. reads 3D bboxes as footprints, and refuses a bbox of a geometry without positions", () => {
@@ -256,6 +254,6 @@ describe("STAC helpers", () => {
         expect(footprintOf(item)).toEqual([[[[10, 20], [11, 20], [11, 21], [10, 21], [10, 20]]]]);
         expect(bboxOf({type: "Point", coordinates: [3, 4]})).toEqual([3, 4, 3, 4]);
         expect(bboxOf({type: "LineString", coordinates: [[0, 1], [2, -1]]})).toEqual([0, -1, 2, 1]);
-        expect(() => bboxOf({type: "MultiPolygon", coordinates: []})).toThrow(RangeError);
+        expect(() => bboxOf({type: "MultiPolygon", coordinates: []})).toThrow(expect.objectContaining({code: "geometry.empty"}));
     });
 });

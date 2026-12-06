@@ -2,12 +2,13 @@
  * Static catalogs (no item search): collections found by following `child` links, items by following `item` (and
  * `child`) links, everything bounded, and every item tested on the client.
  */
-import {StacError, type StacClient} from "./client.js";
+import type {StacClient} from "./client.js";
+import {requestError} from "./errors.js";
 import type {StacCollectionJson, StacItemJson, StacLink} from "./json.js";
 import {absolutize} from "./links.js";
 import {bboxesIntersect, bboxOf} from "./geometry.js";
 import type {Bbox} from "./json.js";
-import {codeOf, normaliseDatetime, type Degradation, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import {codeOf, normaliseDatetime, type Degradation, type SearchPlan, type StacSearchRequest, type PlanPart} from "./plan.js";
 import {internalsOf} from "./internals.js";
 
 /** Defaults of `StacClientOptions.crawl`. */
@@ -200,12 +201,12 @@ export async function* crawlItems(client: StacClient, roots: { url: string; coll
  */
 export function staticPlan(landingUrl: string, request: StacSearchRequest, secretHeaders: string[], source = false): SearchPlan {
     const maxScanned = request.maxScanned ?? 2000;
-    const clientApplies: string[] = [];
-    if (request.collections?.length) clientApplies.push("collections");
-    if (request.ids?.length) clientApplies.push("ids");
-    if (request.datetime !== undefined) clientApplies.push("datetime");
-    if (request.area) clientApplies.push("area");
-    if (request.where !== undefined || request.filter !== undefined) clientApplies.push("where/filter");
+    const clientApplies: PlanPart[] = [];
+    if (request.collections?.length) clientApplies.push({part: "collections"});
+    if (request.ids?.length) clientApplies.push({part: "ids"});
+    if (request.datetime !== undefined) clientApplies.push({part: "datetime"});
+    if (request.area) clientApplies.push({part: "area"});
+    if (request.where !== undefined || request.filter !== undefined) clientApplies.push({part: "filter"});
     const degradations: Degradation[] = [source
         ? {kind: "item-source", reason: "the items come from an item source: each item is tested in the browser", maxScanned}
         : {kind: "static-catalog", reason: "the catalog has no item search: its item links are followed and each item is tested in the browser", maxScanned}];
@@ -229,21 +230,21 @@ export function staticPlan(landingUrl: string, request: StacSearchRequest, secre
 export function collectionItemsPlan(apiUrl: string, request: StacSearchRequest, pageSize: number, secretHeaders: string[]): SearchPlan {
     const collection = request.collections?.[0];
     if (!collection || request.collections!.length > 1) {
-        throw new StacError("This API has no STAC item search: its collections are searched one at a time; give exactly one collection", undefined, undefined, undefined, [], {code: "search.one-collection-required"});
+        throw requestError("This API has no STAC item search: its collections are searched one at a time; give exactly one collection", undefined, undefined, undefined, [], {code: "search.one-collection-required"});
     }
     const url = new URL(`${apiUrl}/collections/${encodeURIComponent(collection)}/items`);
-    const serverApplies = ["collections"];
-    const clientApplies: string[] = [];
+    const serverApplies: PlanPart[] = [{part: "collections"}];
+    const clientApplies: PlanPart[] = [];
     url.searchParams.set("limit", String(request.limit ?? pageSize));
     if (request.area) {
         url.searchParams.set("bbox", bboxOf(request.area).join(","));
-        serverApplies.push("bbox");
-        if (!Array.isArray(request.area)) clientApplies.push("polygon");
+        serverApplies.push({part: "bbox"});
+        if (!Array.isArray(request.area)) clientApplies.push({part: "geometry"});
     }
     const datetime = normaliseDatetime(request.datetime);
-    if (datetime) { url.searchParams.set("datetime", datetime); serverApplies.push("datetime"); }
-    if (request.ids?.length) clientApplies.push("ids");
-    if (request.where !== undefined || request.filter !== undefined) clientApplies.push("where/filter");
+    if (datetime) { url.searchParams.set("datetime", datetime); serverApplies.push({part: "datetime"}); }
+    if (request.ids?.length) clientApplies.push({part: "ids"});
+    if (request.where !== undefined || request.filter !== undefined) clientApplies.push({part: "filter"});
     const maxScanned = request.maxScanned ?? 2000;
     const degradations: Degradation[] = [{kind: "collection-items", reason: "the API has no STAC item search: the collection's items endpoint is read and filtered in the browser", maxScanned}];
     if (request.where !== undefined || request.filter !== undefined) degradations.push({kind: "filter-client-side", reason: "an items endpoint applies no filter", maxScanned});

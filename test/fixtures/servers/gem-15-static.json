@@ -76,8 +76,8 @@
   "counts": "unknown",
   "postToGet": false,
   "trailingSlash": false,
-  "fieldsApplied": null,
-  "sortApplied": null
+  "fieldsApplied": "unknown",
+  "sortApplied": "unknown"
  }
 },
 "exchanges": [

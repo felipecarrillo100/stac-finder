@@ -103,7 +103,7 @@ describe("pacing", () => {
             return json({...COLLECTION, id: url.pathname.split("/").pop()});
         }));
         const client = await StacClient.connect("https://api.test/v1", {pacing: {maxConcurrent: 2}});
-        const read = await Promise.all(["a", "b", "c", "d", "e", "f"].map((id) => client.describeCollection(id)));
+        const read = await Promise.all(["a", "b", "c", "d", "e", "f"].map((id) => client.collection(id)));
         expect(read.map((c) => c.id)).toEqual(["a", "b", "c", "d", "e", "f"]);
         expect(peak).toBe(2);
     });
@@ -117,7 +117,7 @@ describe("pacing", () => {
             return json({...COLLECTION, id: url.pathname.split("/").pop()});
         }));
         const client = await StacClient.connect("https://api.test/v1", {pacing: {minIntervalMs: 30}});
-        await Promise.all(["a", "b", "c"].map((id) => client.describeCollection(id)));
+        await Promise.all(["a", "b", "c"].map((id) => client.collection(id)));
         expect(starts[1] - starts[0]).toBeGreaterThanOrEqual(25);
         expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(25);
     });
@@ -171,7 +171,7 @@ describe("select with the Fields extension", () => {
         expect(found.items.map((i) => i.id)).toEqual(["b"]);
         expect(found.lightCandidates).toBeUndefined();
         expect(searches(calls).map((c) => c.body?.fields !== undefined)).toEqual([true, false]);
-        expect(client.profile.fieldsApplied).toBe("broken");
+        expect(client.profile.fieldsApplied).toBe("no");
         await client.select({collection: "c"});
         expect(searches(calls).map((c) => c.body?.fields !== undefined)).toEqual([true, false, false]);
     });
@@ -182,7 +182,7 @@ describe("select with the Fields extension", () => {
         const found = await client.select({collection: "c"});
         expect(found.items[0].assets.data).toBeDefined();
         expect(searches(calls).map((c) => c.body?.fields !== undefined)).toEqual([true, false]);
-        expect(client.profile.fieldsApplied).toBe("broken");
+        expect(client.profile.fieldsApplied).toBe("no");
     });
 });
 
@@ -196,7 +196,7 @@ describe("an order the server does not keep", () => {
         const search = client.search(request);
         expect((await search.collect()).map((i) => i.id)).toEqual(["a", "b", "c"]);
         expect(search.plan.degradations.map((d) => d.kind)).toContain("sort-ignored");
-        expect(client.profile.sortApplied).toBe("ignored");
+        expect(client.profile.sortApplied).toBe("no");
         expect(client.plan(request).degradations.map((d) => d.kind)).toContain("sort-ignored");
     });
 
@@ -213,7 +213,7 @@ describe("an order the server does not keep", () => {
         api({conformsTo: SORT, items: [item("x", 10, "2024-01-01"), item("y", 10, "2024-01-02")]});
         const client = await StacClient.connect("https://api.test/v1");
         await client.search(request).collect();
-        expect(client.profile.sortApplied).toBeUndefined();
+        expect(client.profile.sortApplied).toBe("unknown");
     });
 });
 
@@ -330,7 +330,7 @@ describe("a filter the server applies loosely", () => {
         const client = await StacClient.connect("https://api.test/v1");
         const search = client.search(request);
         expect((await search.collect()).map((i) => i.id)).toEqual(["b"]);
-        expect(client.profile.filterApplied).toBe("ignored");
+        expect(client.profile.filterApplied).toBe("no");
         expect(search.plan.filterEncoding).toBe("client");
         expect(searches(calls).length).toBeGreaterThan(1);
     });

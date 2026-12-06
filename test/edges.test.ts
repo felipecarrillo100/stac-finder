@@ -70,7 +70,7 @@ describe("Retry-After and slow pages", () => {
             ? json({type: "Catalog", id: "t", stac_version: "1.1.0", conformsTo: ["https://api.stacspec.org/v1.0.0/core"], links: [{rel: "data", href: "https://api.test/v1/collections"}]})
             : json({detail: "slow down"}, 429, {"Retry-After": "120"})));
         const client = await StacClient.connect("https://api.test/v1");
-        await expect(client.listCollections()).rejects.toThrow(/asks to wait 120 s/);
+        await expect(client.collectionsJson()).rejects.toThrow(/asks to wait 120 s/);
     });
 
     it("lists collections with the default page size when a large page does not come", async () => {
@@ -87,7 +87,7 @@ describe("Retry-After and slow pages", () => {
             return json({collections: [{type: "Collection", id: "a", links: []}], links: []});
         }));
         const client = await StacClient.connect("https://api.test/v1");
-        expect((await client.listCollections()).map((c) => c.id)).toEqual(["a"]);
+        expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["a"]);
         expect(urls.filter((u) => u.includes("/collections"))).toEqual(["https://api.test/v1/collections?limit=1000", "https://api.test/v1/collections"]);
     });
 });
@@ -125,7 +125,7 @@ describe("item indexes", () => {
 
 describe("free text and paths from links", () => {
     it("sends q as a list of terms for basic free text and as one string for advanced", async () => {
-        const {parseCapabilities, planSearch, emptyProfile} = await import("../src/index.js");
+        const {parseCapabilities, planSearch, emptyProfile} = await import("../src/toolkit.js");
         const landing = (uri: string) => ({type: "Catalog", id: "t", stac_version: "1.1.0", links: [{rel: "search", href: "https://x/search", method: "POST"}],
             conformsTo: ["https://api.stacspec.org/v1.0.0/core", "https://api.stacspec.org/v1.0.0/item-search", uri]});
         const basic = planSearch("https://x/search", {q: "sentinel, landsat cloud"}, parseCapabilities(landing("https://api.stacspec.org/v1.0.0-rc.1/item-search#free-text") as never), emptyProfile("https://x"));
@@ -149,7 +149,7 @@ describe("free text and paths from links", () => {
             return json({detail: "not found"}, 404);
         }));
         const client = await StacClient.connect("https://api.test/v1");
-        expect((await client.items([{collection: "c", id: "a"}])).map((i) => i.id)).toEqual(["a"]);
+        expect((await client.items([{collection: "c", id: "a"}])).items.map((i) => i.id)).toEqual(["a"]);
         expect(urls.some((u) => u.includes("/items/"))).toBe(false);
         expect((await client.queryables("c")).map((q) => q.name)).toEqual(["eo:cloud_cover"]);
         expect(urls.some((u) => u.includes("queryables"))).toBe(false);
@@ -230,9 +230,9 @@ describe("filtering collections by media type", () => {
         }));
         const client = await StacClient.connect("https://api.test/v1");
         const ids = (list: { id: string }[]) => list.map((c) => c.id);
-        expect(ids(await client.findCollections({mediaTypes: [COG]}))).toEqual(["cog", "bare"]);
-        expect(ids(await client.findCollections({mediaTypes: [COG], mediaTypesUnsure: "drop"}))).toEqual(["cog"]);
-        expect(ids(await client.findCollections({mediaTypes: []}))).toEqual(["cog", "zip", "bare"]);
+        expect(ids(await client.collectionsJson({mediaTypes: [COG]}))).toEqual(["cog", "bare"]);
+        expect(ids(await client.collectionsJson({mediaTypes: [COG], mediaTypesUnsure: "drop"}))).toEqual(["cog"]);
+        expect(ids(await client.collectionsJson({mediaTypes: []}))).toEqual(["cog", "zip", "bare"]);
         // Thumbnails do not count, and summaries carry what item_assets say.
         const summaries = await client.collections();
         expect(summaries.map((c) => [c.id, c.mediaTypeSource, c.mediaTypes])).toEqual([
@@ -257,11 +257,11 @@ describe("reloading collections", () => {
             return json({collections: version === 1 ? [c("a")] : [c("a"), c("b")], links: []});
         }));
         const client = await StacClient.connect("https://api.test/v1");
-        expect((await client.listCollections()).map((c) => c.id)).toEqual(["a"]);
+        expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["a"]);
         version = 2;
-        expect((await client.listCollections()).map((c) => c.id)).toEqual(["a"]);   // cached
+        expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["a"]);   // cached
         client.reloadCollections();
-        expect((await client.listCollections()).map((c) => c.id)).toEqual(["a", "b"]);
+        expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["a", "b"]);
         expect(urls.filter((u) => u.includes("/collections")).length).toBe(2);
     });
 });
@@ -331,7 +331,7 @@ describe("excluded periods (exceptDatetime)", () => {
     const span = (s: string, e: string) => item({datetime: null, start_datetime: s, end_datetime: e});
 
     it("leaves out items whose time overlaps a period, instants and spans alike", async () => {
-        const {itemMatches} = await import("../src/index.js");
+        const {itemMatches} = await import("../src/toolkit.js");
         const r = {exceptDatetime: ["2020-03/2020-05"]};
         expect(itemMatches(at("2020-04-10T00:00:00Z"), r)).toBe(false);
         expect(itemMatches(at("2020-05-31T23:59:59Z"), r)).toBe(false);
@@ -349,7 +349,8 @@ describe("excluded periods (exceptDatetime)", () => {
     });
 
     it("sends basic CQL2 to servers with CQL2, and tests on the client elsewhere", async () => {
-        const {parseCapabilities, planSearch, emptyProfile, toCql2Text, exceptFilter} = await import("../src/index.js");
+        const {parseCapabilities, planSearch, emptyProfile, exceptFilter} = await import("../src/toolkit.js");
+        const {toCql2Text} = await import("../src/index.js");
         expect(toCql2Text(exceptFilter(["2020-03/2020-05"])!)).toBe(
             "((start_datetime IS NULL) AND ((datetime < TIMESTAMP('2020-03-01T00:00:00Z')) OR (datetime > TIMESTAMP('2020-05-31T23:59:59.999Z'))))"
             + " OR (end_datetime < TIMESTAMP('2020-03-01T00:00:00Z')) OR (start_datetime > TIMESTAMP('2020-05-31T23:59:59.999Z'))");
@@ -363,14 +364,14 @@ describe("excluded periods (exceptDatetime)", () => {
         expect(sent).toContain("end_datetime");
         expect(sent).not.toContain("start_datetime");
         expect(sent).not.toContain("isNull");
-        expect(a.clientApplies).not.toContain("where/filter");
-        expect(a.clientApplies).toContain("exceptDatetime");
+        expect(a.clientApplies.map((p) => p.part)).not.toContain("filter");
+        expect(a.clientApplies.map((p) => p.part)).toContain("except-datetime");
 
         const query = parseCapabilities({conformsTo: [C("item-search"), C("item-search#query")]});
         const b = planSearch("https://x/search", request, query, emptyProfile("https://x"));
         expect(b.filterEncoding).toBe("query");
         expect(b.http.body?.query).toEqual({"eo:cloud_cover": {lt: 5}});
-        expect(b.clientApplies).toContain("exceptDatetime");
+        expect(b.clientApplies.map((p) => p.part)).toContain("except-datetime");
         expect(b.degradations.find((d) => d.kind === "filter-split")).toBeTruthy();
 
         const bare = planSearch("https://x/search", {exceptDatetime: ["2020"]}, parseCapabilities({conformsTo: [C("item-search")]}), emptyProfile("https://x"));
@@ -409,7 +410,7 @@ describe("excluded periods (exceptDatetime)", () => {
         vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).includes("/collections")
             ? json({collections: [col("old", ["2001-01-01T00:00:00Z", "2005-01-01T00:00:00Z"]), col("long", ["2001-01-01T00:00:00Z", null])], links: []}) : json(landing)));
         const client = await StacClient.connect("https://x/");
-        const kept = await client.findCollections({exceptDatetime: [[null, "2010-01-01"]], server: false});
+        const kept = await client.collectionsJson({exceptDatetime: [[null, "2010-01-01"]], server: false});
         expect(kept.map((c) => c.id)).toEqual(["long"]);
     });
 });

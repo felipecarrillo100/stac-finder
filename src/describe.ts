@@ -8,6 +8,7 @@ import {resolveAsset, DEFAULT_SIGNERS, type AssetSigner} from "./assets.js";
 import {assetBands, assetMediaType, EXTENSION_TYPES, type BandDescriptor} from "./bands.js";
 import type {StacAssetJson, StacCollectionJson, StacItemJson} from "./json.js";
 import {assetServiceKind} from "./services.js";
+import {StacFinderError} from "./errors.js";
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v : undefined);
@@ -395,7 +396,7 @@ const isItem = (holder: StacItemJson | StacCollectionJson): holder is StacItemJs
  *   `collection`: the collection of an item, for what the item itself does not state (coordinate reference,
  *   contents).
  * @returns The description.
- * @throws `RangeError` when the holder has no asset with that key.
+ * @throws {@link StacFinderError} (`asset.not-found`) when the holder has no asset with that key.
  * @example
  * ```ts
  * const d = describeAsset(item, "visual");
@@ -406,9 +407,12 @@ const isItem = (holder: StacItemJson | StacCollectionJson): holder is StacItemJs
  * @category Assets and bands
  */
 export function describeAsset(holder: StacItemJson | StacCollectionJson, key: string,
-    options: { signers?: AssetSigner[]; collection?: StacCollectionJson } = {}): AssetDescription {
+    options: { signers?: readonly AssetSigner[]; collection?: StacCollectionJson } = {}): AssetDescription {
     const asset = holder.assets?.[key];
-    if (!isObject(asset)) throw new RangeError(`${isItem(holder) ? "Item" : "Collection"} ${holder.id} has no asset "${key}"`);
+    if (!isObject(asset)) {
+        throw new StacFinderError(`${isItem(holder) ? "Item" : "Collection"} ${holder.id} has no asset "${key}"`, [],
+            {code: "asset.not-found", params: {[isItem(holder) ? "item" : "collection"]: holder.id, key}});
+    }
     const item = isItem(holder) ? holder : undefined;
     const collection = item ? options.collection : holder as StacCollectionJson;
     const roles = Array.isArray(asset.roles) ? asset.roles.filter((r): r is string => typeof r === "string") : [];
@@ -454,7 +458,7 @@ export function describeAsset(holder: StacItemJson | StacCollectionJson, key: st
  *
  * @category Assets and bands
  */
-export function describeAssets(holder: StacItemJson | StacCollectionJson, options: { signers?: AssetSigner[]; collection?: StacCollectionJson } = {}): AssetDescription[] {
+export function describeAssets(holder: StacItemJson | StacCollectionJson, options: { signers?: readonly AssetSigner[]; collection?: StacCollectionJson } = {}): AssetDescription[] {
     return Object.entries(holder.assets ?? {}).filter(([, a]) => isObject(a) && typeof a.href === "string").map(([key]) => describeAsset(holder, key, options));
 }
 
@@ -478,7 +482,7 @@ export function describeAssets(holder: StacItemJson | StacCollectionJson, option
  * @category Assets and bands
  */
 export async function probeAssetSize(asset: Pick<AssetDescription, "href" | "access">,
-    options: { signers?: AssetSigner[]; signal?: AbortSignal; fetch?: typeof fetch } = {}): Promise<AssetDescription["size"] | undefined> {
+    options: { signers?: readonly AssetSigner[]; signal?: AbortSignal; fetch?: typeof fetch } = {}): Promise<AssetDescription["size"] | undefined> {
     if (asset.access.readable === "no" || asset.access.readable === "needs-auth") return undefined;
     try {
         let url = asset.href;

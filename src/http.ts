@@ -45,11 +45,12 @@ export interface HttpRequestOptions {
 
 /**
  * What a request is for, as passed to an {@link AccessHook}: `"stac-api"` (STAC API, catalog, collection and item
- * documents) or `"stac-asset"` (a STAC asset). A hook written for a library with more kinds can be passed as it is:
- * it is only called with these two.
+ * documents), the only kind of request this library makes with the client's options. A hook written for a library
+ * with more kinds can be passed as it is: it is only called with this one. Further kinds may be added in a minor
+ * version.
  *
  * @category Protected data */
-export type AccessKind = "stac-api" | "stac-asset";
+export type AccessKind = "stac-api";
 
 /**
  * Decides per request which credentials, headers and parameters to send, replacing the library's rule (options only
@@ -61,7 +62,7 @@ export type AccessKind = "stac-api" | "stac-asset";
  *
  * @category Protected data
  */
-export type AccessHook = (url: URL, kind: AccessKind) => HttpRequestOptions | null;
+export type AccessHook = (url: URL, kind: AccessKind) => HttpRequestOptions | null | Promise<HttpRequestOptions | null>;
 
 /**
  * The fetch `credentials` mode of the `credentials` option (`true`, `false` or a fetch mode, as in LuciadRIA).

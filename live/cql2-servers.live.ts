@@ -5,7 +5,8 @@
  * area is reported and skipped, not failed: the test is about agreement, not availability.
  */
 import {describe, expect, it} from "vitest";
-import {cql2Predicate, requestFilter, StacClient, StacError, type StacItemJson, type StacSearchRequest, type WhereComparison} from "../src/index.js";
+import {StacClient, StacFinderError, type StacItemJson, type StacSearchRequest, type WhereComparison} from "../src/index.js";
+import {cql2Predicate, requestFilter} from "../src/toolkit.js";
 
 interface Server {
     name: string;
@@ -56,9 +57,9 @@ async function available<T>(context: { skip: (note?: string) => never }, run: ()
     try {
         return await run();
     } catch (e) {
-        const status = (e as StacError).status;
+        const status = (e as StacFinderError).status;
         // Down, rate-limited (429), or a bot check answering 202 with HTML (Digital Earth Australia, to Node's fetch).
-        if (e instanceof StacError && (status === undefined || status === 429 || status === 202 || status >= 500) && !/filter/i.test(e.message)) {
+        if (e instanceof StacFinderError && (status === undefined || status === 429 || status === 202 || status >= 500) && !/filter/i.test(e.message)) {
             context.skip(`server unavailable: ${e.message.slice(0, 120)}`);
         }
         throw e;

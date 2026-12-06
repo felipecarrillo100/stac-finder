@@ -68,8 +68,8 @@ export interface CogSource {
     bands: CogBand[];
     /** The period the file belongs to, when the items are grouped by period (`per`): `"2024-07"`. */
     period?: string;
-    /** The value that means "no data", of the file's first band. `NaN` is written as it is. */
-    nodata?: number;
+    /** The value that means "no data", of the file's first band. `"nan"` stands for NaN, which JSON cannot hold. */
+    nodata?: number | "nan";
     /** `"nearest"` for classes and bit masks; absent for continuous values (the reader's default). */
     resampling?: "nearest" | "bilinear";
     /** The coordinate reference the catalog states for the file (`"EPSG:32633"`). */
@@ -115,7 +115,7 @@ export interface CogSpec {
         /** See {@link CogSource.sign}. */
         sign?: string;
         /** See {@link CogSource.nodata}. */
-        nodata?: number;
+        nodata?: number | "nan";
     };
     /** What each band name means (role, aliases, title, unit, scale, ...), said once for all the files that hold it. */
     bandDescriptions?: Record<string, Omit<CogBand, "name" | "band">>;
@@ -174,7 +174,7 @@ export interface CogSourcesOptions {
      */
     access?: "none" | "application";
     /** Signers that are tried on each URL. Default: {@link "stac-finder"!DEFAULT_SIGNERS | DEFAULT_SIGNERS} (Planetary Computer). */
-    signers?: AssetSigner[];
+    signers?: readonly AssetSigner[];
     /**
      * The reader rewrites URLs (its `rewriteUrl` option, a proxy): `http://` URLs are kept although the page is
      * `https://`. Default false: they are skipped, as a browser would block them.
@@ -259,8 +259,7 @@ function saidOnce(sources: CogSource[]): Pick<CogSpec, "sources" | "defaults" | 
     const defaults: Record<string, unknown> = {};
     for (const key of ["access", "crsName", "sign", "nodata"] as const) {
         const first = sources[0][key];
-        // NaN is not JSON: a no-data value of NaN stays with its source.
-        if (first !== undefined && !(typeof first === "number" && Number.isNaN(first)) && sources.every((x) => same(x[key], first))) defaults[key] = first;
+        if (first !== undefined && sources.every((x) => same(x[key], first))) defaults[key] = first;
     }
     const details = new Map<string, { said: Omit<CogBand, "name" | "band">; same: boolean }>();
     for (const x of sources) {
@@ -405,7 +404,8 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
             const crs = assetCrs(assets[key], {item, key, ...(options.collection ? {collection: options.collection} : {})});
             const source: CogSource = drop({
                 url: resolved.href, bands, period,
-                nodata: described[0]?.nodata,
+                // NaN as JSON holds it: a spec that is saved keeps it.
+                nodata: typeof described[0]?.nodata === "number" && Number.isNaN(described[0].nodata) ? "nan" as const : described[0]?.nodata,
                 resampling: options.resampling?.[key] ?? options.resampling?.[asset.stableKey] ?? (isCategoricalAsset(key, assets[key]) ? "nearest" as const : undefined),
                 crsName: crs.code,
                 sign: resolved.sign ? signer?.id : undefined,

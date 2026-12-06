@@ -3,7 +3,8 @@
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {describe, expect, it} from "vitest";
-import {assetServiceKind, describeAssets, describeCollectionJson, serviceLinks, type StacCollectionJson, type StacItemJson} from "../src/index.js";
+import {assetServiceKind, describeAssets, serviceLinks, type StacCollectionJson, type StacItemJson} from "../src/index.js";
+import {describeCollection} from "../src/toolkit.js";
 import {summarise} from "../src/catalog.js";
 import {FIXTURES} from "./helpers.js";
 
@@ -20,7 +21,7 @@ describe("serviceLinks", () => {
         ]);
         const [wms] = serviceLinks(cases["cdse-clms-wms"].item!);
         expect(wms).toMatchObject({kind: "wms", href: "https://mapserver.dataspace.copernicus.eu/ogc?SERVICE=WMS", layers: ["CLMS_UA_LCU_S2021_V025ha"], from: "link"});
-        expect(summarise(describeCollectionJson(collection)).services).toEqual(["wms"]);
+        expect(summarise(describeCollection(collection)).services).toEqual(["wms"]);
     });
 
     it("reads a TileJSON asset as a service, and describeAsset calls it one", () => {
@@ -82,6 +83,6 @@ describe("serviceLinks", () => {
         expect(serviceLinks({})).toEqual([]);
         expect(serviceLinks(null)).toEqual([]);
         expect(serviceLinks({links: "x", assets: []} as never)).toEqual([]);
-        expect(summarise(describeCollectionJson(cases["pc-daymet-zarr"].collection!)).services).toEqual([]);
+        expect(summarise(describeCollection(cases["pc-daymet-zarr"].collection!)).services).toEqual([]);
     });
 });

@@ -2,6 +2,46 @@
 
 ## 0.1.0 (unreleased)
 
+### The 1.0 API (2026-12-06)
+
+The names and shapes that 1.0.0 freezes. Every old name is listed with its new one in `docs/migration-0.x.md`.
+
+- **Entries:** `stac-finder` (the client, its options and results, errors, assets and bands, signers, services)
+  and `stac-finder/cog` are frozen. **`stac-finder/toolkit`** (new) holds the lower-level parts and may change in
+  a minor release: the planner (`planSearch`, `splitFilter`, `requestFilter`, `itemMatches`), the CQL2 helpers,
+  the selection helpers (`coverArea`, `bestPerPeriod`, `itemsCovering`, ...), `coverageOf`, `parseCapabilities`,
+  `followNext`, `selectionToRequest`, the limits' constants.
+- **Collections:** `collections(filter)` and `collection(id)` give summaries; `collectionsJson(filter?)` and
+  `collectionJson(id)` give the catalog's own JSON. `findCollections`, `listCollections` and `describeCollection`
+  are gone. The filter takes `area` (a bbox or a geometry), no longer `bbox`.
+- **One datetime type**, `DatetimeInput`, for collection filters, searches and selections: `"2024"` now works in
+  all three, and dates are read one way (`Date.parse` on free text is gone).
+- **`PickOptions`** (was `Pick`, which hid TypeScript's own); **`requireBands`** in a selection (was `bands`: it
+  is a check, not a filter); **`method`** is `"auto"` or `"GET"` (`"POST"` did not force POST).
+- **A plan's parts are data:** `serverApplies` and `clientApplies` are lists of `{part, detail?}`, not sentences;
+  `describePlan(plan)` gives the words for display.
+- **One error class, `StacFinderError`**, with `code`, `params`, `problems`, the standard `cause`, and `status`,
+  `url` and `body` (at most 2000 characters) when a response is behind it. `StacError` is gone. A missing asset
+  (`asset.not-found`), an empty geometry (`geometry.empty`) and a filter that cannot be read (`filter.invalid`)
+  have codes; an argument that cannot be right stays a `RangeError` or `TypeError`. `search()` never throws at
+  once: a request that cannot be planned fails when its pages are read. "Collection not found" in a static
+  catalog no longer carries an HTTP 404 that no server sent.
+- **Saved shapes have a version:** `ServerProfile.version` and `PageCursor.version` are 1. A profile saved before
+  is converted; one of another version is not used; a cursor of another version is refused (`cursor.version`).
+  The profile's `filterApplied`, `queryApplied`, `sortApplied` and `fieldsApplied` all read `"yes"`, `"no"` or
+  `"unknown"` (were `"ignored"`, `"broken"` or absent).
+- **Each reading of a search is a run of its own:** two at once do not disturb each other; a page carries its
+  run's `plan` and `rejected`.
+- **`items(refs)` returns `{items, missing}`** on APIs and static catalogs alike; a missing item is not an error.
+- **The access hook may return a promise.** `AccessKind` is `"stac-api"` (the only kind the client uses).
+- **Signers:** `planetaryComputerSigner({endpoint, fetch})` with its own tokens; `sign(url, {signal}?)`;
+  `DEFAULT_SIGNERS` cannot be changed (pass `[...DEFAULT_SIGNERS, mine]`).
+- **Areas:** any GeoJSON geometry (a point or a line is sent as `intersects`; where the client tests an area it
+  uses the geometry's bbox), and a bbox with heights (six numbers).
+- **`plan(request, {exclude})`** takes options.
+- **`cogSources`** writes a no-data value of NaN as `"nan"`, so a saved spec keeps it.
+- Internal members (`send`, `learn`, ...) are no longer in the typings.
+
 ### Before the freeze: bugs the review found (2026-12-06)
 
 From the review of the library before its API is frozen (`docs/API-REVIEW.md`). No name or option changes here.

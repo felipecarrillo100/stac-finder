@@ -107,8 +107,83 @@ describe("T12: items by reference", () => {
         }, {}, [FEATURES]);
         const refs = Array.from({length: 20}, (_, i) => ({collection: "c", id: `i${i}`}));
         const found = await client.items(refs);
-        expect((Array.isArray(found) ? found : (found as { items: StacItemJson[] }).items).map((i) => i.id)).toEqual(refs.map((r) => r.id));
+        expect(found.items.map((i) => i.id)).toEqual(refs.map((r) => r.id));
+        expect(found.missing).toEqual([]);
         expect(most).toBeLessThanOrEqual(8);
         expect(most).toBeGreaterThan(1);
+    });
+});
+
+describe("A13: the runs of one search", () => {
+    it("do not disturb each other, and each page carries its own run's plan and counts", async () => {
+        // A catalog without filters on the server: the client tests `where` and counts what it leaves out.
+        const all = [feature("a"), feature("b"), feature("c"), feature("d")].map((f, i) => ({...f, properties: {...f.properties, "eo:cloud_cover": i * 30}}));
+        const {client} = await connect(async () => { await new Promise((r) => setTimeout(r, 3)); return json(200, page(all)); }, {method: "GET"});
+        const search = client.search({where: {"eo:cloud_cover": {lt: 50}}});
+        const read = async () => { const pages = []; for await (const p of search.pages()) pages.push(p); return pages; };
+        const [one, two] = await Promise.all([read(), read()]);
+        for (const pages of [one, two]) {
+            expect(pages.flatMap((p) => p.items.map((i) => i.id))).toEqual(["a", "b"]);
+            expect(pages.at(-1)!.rejected).toEqual({"where.eo:cloud_cover": 2});      // two, not four: its own run's
+            expect(pages.at(-1)!.plan.clientApplies.map((p) => p.part)).toContain("filter");
+        }
+        expect(search.rejected).toEqual({"where.eo:cloud_cover": 2});
+    });
+});
+
+describe("the API at 1.0", () => {
+    it("items(): an item that is not there is said, not thrown, on an API as on a static catalog", async () => {
+        const {client} = await connect((url) => {
+            if (url.pathname === "/v1/collections/c") return json(200, {type: "Collection", id: "c", stac_version: "1.1.0", description: "", license: "other",
+                extent: {spatial: {bbox: [[0, 0, 1, 1]]}, temporal: {interval: [[null, null]]}}, links: [{rel: "items", href: `${BASE}/collections/c/items`}]});
+            const id = url.pathname.split("/").pop()!;
+            return id === "gone" ? json(404, {code: "NotFound"}) : json(200, feature(id));
+        }, {}, [FEATURES]);
+        const found = await client.items([{collection: "c", id: "a"}, {collection: "c", id: "gone"}, {collection: "c", id: "b"}]);
+        expect(found.items.map((i) => i.id)).toEqual(["a", "b"]);
+        expect(found.missing).toEqual([{collection: "c", id: "gone"}]);
+    });
+
+    it("an access hook may take its time: the token it returns goes with the request", async () => {
+        const seen: (string | null)[] = [];
+        const {client} = await connect((_, init) => { seen.push(new Headers(init?.headers).get("Authorization")); return json(200, page([feature("a")])); },
+            {method: "GET", access: async () => { await new Promise((r) => setTimeout(r, 3)); return {requestHeaders: {Authorization: "Bearer renewed"}}; }});
+        await client.search({}).collect();
+        expect(seen).toEqual(["Bearer renewed"]);
+    });
+
+    it("a saved profile and a saved cursor carry their version; another version is not guessed at", async () => {
+        const handler: Handler = (_, __, n) => json(200, page([feature(`i${n}`)], `${BASE}/search?token=${n}`));
+        const {client} = await connect(handler, {method: "GET"});
+        expect(client.profile.version).toBe(1);
+        const pages = [];
+        for await (const p of client.search({maxItems: 1}).pages()) pages.push(p);
+        // maxItems stopped it: the cursor of the next page is on the page before the last... here on none.
+        const first = await (async () => { for await (const p of client.search({}).pages()) return p; return undefined; })();
+        expect(first!.next).toMatchObject({version: 1});
+        const saved = JSON.parse(JSON.stringify(first!.next));
+        expect((await (async () => { for await (const p of client.resume(saved).pages()) return p; return undefined; })())!.items).toHaveLength(1);
+        expect(() => client.resume({...saved, version: 2})).toThrow(expect.objectContaining({code: "cursor.version"}));
+        // A profile saved before versions existed is read; one of a later version is not used.
+        const old = {url: BASE, learnedAt: "2026-01-01T00:00:00.000Z", filterApplied: "ignored", queryApplied: "unknown", counts: "none", postToGet: true, trailingSlash: false, sortApplied: "ignored"};
+        const {client: again} = await connect(handler, {method: "GET", profile: old as never});
+        expect(again.profile).toMatchObject({version: 1, filterApplied: "no", sortApplied: "no", fieldsApplied: "unknown", counts: "none", postToGet: true});
+        const {client: later} = await connect(handler, {method: "GET", profile: {...old, version: 2} as never});
+        expect(later.profile).toMatchObject({version: 1, filterApplied: "unknown", postToGet: false});
+    });
+
+    it("an area may be any GeoJSON geometry or a bbox with heights; names of 0.x are refused by name", async () => {
+        const bodies: Record<string, unknown>[] = [];
+        const {client} = await connect((_, init) => { bodies.push(JSON.parse(String(init?.body ?? "{}"))); return json(200, page([feature("a")])); });
+        await client.search({area: {type: "Point", coordinates: [0.5, 0.5]}}).collect();
+        await client.search({area: [0, 0, -10, 1, 1, 900]}).collect();
+        expect(bodies[0].intersects).toEqual({type: "Point", coordinates: [0.5, 0.5]});
+        expect(bodies[1].bbox).toEqual([0, 0, -10, 1, 1, 900]);
+        const untyped = client as unknown as Record<string, (...args: unknown[]) => unknown>;
+        expect(() => untyped.listCollections()).toThrow(/listCollections is now collectionsJson\(\)/);
+        expect(() => untyped.findCollections({})).toThrow(/findCollections is now collectionsJson\(filter\)/);
+        expect(() => untyped.describeCollection("c")).toThrow(/describeCollection is now collection\(id\)/);
+        await expect(StacClient.connect(BASE, {method: "POST"} as never)).rejects.toThrow(/method: "POST" is no longer an option/);
+        expect(() => client.check({collection: "c", bands: ["red"]} as never)).toThrow(/the band roles to check are requireBands/);
     });
 });

@@ -1,10 +1,7 @@
 import {fromText} from "ogc-cql2/parse";
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {COLLECTION_PAGE_SIZE, isGlobalBbox, SELECT_PAGE_SIZE, 
-    assetBands, bestPerPeriod, coverArea, dedupeItems, emptyProfile, evaluateCql2, groupItems,
-    itemsCovering, normaliseDatetime, parseCapabilities, planetaryComputerSigner, planSearch, resolveAsset, sortItems,
-    StacClient, StacError, splitFilter, mediaTypesFilter, toCql2Text, type StacItemJson,
-} from "../src/index.js";
+import {isGlobalBbox, assetBands, planetaryComputerSigner, resolveAsset, StacClient, StacFinderError, mediaTypesFilter, toCql2Text, type StacItemJson} from "../src/index.js";
+import {COLLECTION_PAGE_SIZE, SELECT_PAGE_SIZE, bestPerPeriod, coverArea, dedupeItems, emptyProfile, evaluateCql2, groupItems, itemsCovering, normaliseDatetime, parseCapabilities, planSearch, sortItems, splitFilter} from "../src/toolkit.js";
 
 // ------------------------------------------------------------------------------------------------ fixtures
 
@@ -223,9 +220,9 @@ describe("CQL2 on the server, by the classes it declares", () => {
             return new Response("", {status: 202, headers: {"x-amzn-waf-action": "challenge"}});   // the search
         }));
         const client = await StacClient.connect("https://waf.test/v1");
-        await expect(client.listCollections()).rejects.toThrow(/HTTP 200 .* is not JSON \(it starts with "<!DOCTYPE html>/);
-        const error = await client.search({collections: ["s2"]}).collect().catch((e: StacError) => e);
-        expect(error).toBeInstanceOf(StacError);
+        await expect(client.collectionsJson()).rejects.toThrow(/HTTP 200 .* is not JSON \(it starts with "<!DOCTYPE html>/);
+        const error = await client.search({collections: ["s2"]}).collect().catch((e: StacFinderError) => e);
+        expect(error).toBeInstanceOf(StacFinderError);
         expect(error).toMatchObject({status: 202, message: expect.stringMatching(/not JSON \(it starts with an empty body\)/)});
     });
 
@@ -279,7 +276,7 @@ describe("capabilities and requests", () => {
 
         const bare = planSearch("https://x/search", request, parseCapabilities({conformsTo: [C("item-search")]}), emptyProfile("https://x"));
         expect(bare.filterEncoding).toBe("client");
-        expect(bare.clientApplies).toContain("where/filter");
+        expect(bare.clientApplies.map((p) => p.part)).toContain("filter");
 
         // GET: CQL2-text, and a polygon goes as its bbox plus a client-side test.
         const polygon = {type: "Polygon" as const, coordinates: [[[0, 0], [2, 0], [0, 2], [0, 0]]]};
@@ -287,7 +284,7 @@ describe("capabilities and requests", () => {
         expect(get.http.method).toBe("GET");
         expect(new URL(get.http.url).searchParams.get("filter")).toBe("eo:cloud_cover < 5");
         expect(new URL(get.http.url).searchParams.get("bbox")).toBe("0,0,2,2");
-        expect(get.clientApplies).toContain("polygon");
+        expect(get.clientApplies.map((p) => p.part)).toContain("geometry");
         expect(get.code.curl).toMatch(/^curl 'https:\/\/x\/search\?/);
     });
 
@@ -328,7 +325,7 @@ describe("StacClient against server quirks", () => {
         const found = await search.collect();
         expect(found.map((i) => i.id)).toEqual(["it0", "it1", "it2", "it3"]);
         expect(search.plan.filterEncoding).toBe("query");
-        expect(client.profile.filterApplied).toBe("ignored");
+        expect(client.profile.filterApplied).toBe("no");
         expect(calls.filter((c) => c.url.endsWith("/search")).length).toBe(2);   // the ignored attempt, then query
     });
 
@@ -337,7 +334,7 @@ describe("StacClient against server quirks", () => {
         const client = await StacClient.connect("https://stac.test/v1");
         const found = await client.search({where: {"eo:cloud_cover": {lt: 10}}, limit: 10}).collect();
         expect(found.map((i) => i.id)).toEqual(["it0", "it1", "it2", "it3"]);
-        expect(client.profile.queryApplied).toBe("ignored");
+        expect(client.profile.queryApplied).toBe("no");
         const capped = client.search({where: {"eo:cloud_cover": {gt: 80}}, limit: 10, maxScanned: 10});
         expect(await capped.collect()).toEqual([]);   // only the first page was scanned
     });
@@ -447,7 +444,7 @@ describe("assets", () => {
     it("signs Planetary Computer URLs with a cached token", async () => {
         const fetchMock = vi.fn(async () => new Response(JSON.stringify({token: "st=1&se=2&sig=abc", "msft:expiry": new Date(Date.now() + 3600_000).toISOString()})));
         vi.stubGlobal("fetch", fetchMock);
-        const sign = planetaryComputerSigner("https://pc.test/token");
+        const sign = planetaryComputerSigner({endpoint: "https://pc.test/token"});
         expect(await sign("https://acct.blob.core.windows.net/cont/a.tif")).toBe("https://acct.blob.core.windows.net/cont/a.tif?st=1&se=2&sig=abc");
         expect(await sign.sign("https://acct.blob.core.windows.net/cont/b.tif?x=1")).toBe("https://acct.blob.core.windows.net/cont/b.tif?x=1&st=1&se=2&sig=abc");
         expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -531,7 +528,7 @@ describe("collection filter: the server first (Collection Search), then the same
         // The full list was never read.
         expect(calls.some((u) => u === `${base}/collections`)).toBe(false);
         // The full list, when needed, comes in large pages too.
-        await client.listCollections();
+        await client.collectionsJson();
         expect(calls).toContain(`${base}/collections?limit=${COLLECTION_PAGE_SIZE}`);
         // Regional drops the whole-world collections.
         expect(ids(await client.collections({area: arizona, regional: true}))).toEqual(["arizona-lidar"]);
@@ -570,8 +567,8 @@ describe("collection filter: the server first (Collection Search), then the same
         collectionsServer({search: false});
         const client = await StacClient.connect("https://coll.test/v1");
         // arizona-lidar starts 2023-01-01T00:00Z: inside a period ending on that date.
-        expect(ids(await client.findCollections({datetime: [null, "2023-01-01"]}))).toContain("arizona-lidar");
-        expect(ids(await client.findCollections({datetime: [null, "2022-12-31"]}))).not.toContain("arizona-lidar");
+        expect(ids(await client.collectionsJson({datetime: [null, "2023-01-01"]}))).toContain("arizona-lidar");
+        expect(ids(await client.collectionsJson({datetime: [null, "2022-12-31"]}))).not.toContain("arizona-lidar");
         expect(isGlobalBbox([-180, -90, 180, 90])).toBe(true);
         expect(isGlobalBbox([-180, -60, 180, 84])).toBe(true);
         expect(isGlobalBbox([-180, 0, 180, 90])).toBe(false);
@@ -624,7 +621,7 @@ describe("static catalog search: parts outside the area are not read", () => {
         const calls = serve();
         const client = await StacClient.connect(`${base}/catalog.json`, {crawl: {linkBbox}});
         // Listing the collections reads every child once (nested collections may hide anywhere); it is cached.
-        await client.listCollections();
+        await client.collectionsJson();
         calls.length = 0;
         const progress: number[] = [];
         const found = await client.search({collections: ["tiles"], area: [2.2, 2.2, 2.8, 2.8]}, {onProgress: (p) => progress.push(p.pruned ?? 0)}).collect();

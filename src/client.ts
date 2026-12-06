@@ -4,24 +4,22 @@
  * saved and restored.
  */
 import {assetBands, assetMediaType, isDataAsset, normaliseMediaType, type BandDescriptor} from "./bands.js";
-import {emptyProfile, parseCapabilities, type ServerProfile, type StacCapabilities} from "./capabilities.js";
-import type {Bbox, StacCatalogJson, StacCollectionJson, StacItemJson, StacLink} from "./json.js";
+import {emptyProfile, parseCapabilities, readProfile, type ServerProfile, type StacCapabilities} from "./capabilities.js";
+import type {AreaInput, Bbox, StacCatalogJson, StacCollectionJson, StacItemJson, StacLink} from "./json.js";
 import {originOf, type AccessHook, type HttpRequestHeaders, type HttpRequestParameters, type StacFinderRequestListener} from "./http.js";
-import {codeOf, itemMatches, planSearch, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import {codeOf, datetimeRange, itemMatches, normaliseDatetime, planSearch, type DatetimeInput, type QueryablesSchema, type FilterEncoding, type HttpRequestSpec, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {itemFootprints} from "./select.js";
-import type {Bbox as AreaBbox, GeoJsonArea} from "./json.js";
 import {absolutize, linkHref} from "./links.js";
 import {stableAssetKey} from "./naming.js";
 import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
-import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type Pick,
+import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type PickOptions,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
-import {StacError, type StacFinderProblem} from "./errors.js";
+import {requestError, StacFinderError, type StacFinderProblem} from "./errors.js";
 import {setInternals} from "./internals.js";
 import {StacSearch} from "./search.js";
 import {Transport} from "./transport.js";
 
-export {StacError} from "./errors.js";
 export {StacSearch, followNext} from "./search.js";
 
 /** Options of {@link StacClient.connect}. All are optional.
@@ -62,13 +60,13 @@ export interface StacClientOptions {
      */
     rewriteUrl?: (url: string) => string;
     /**
-     * HTTP method for searches: `"GET"` forces GET; `"auto"` and `"POST"` use POST unless the server profile says
-     * POST is rejected (405), then GET. Default `"auto"`.
+     * HTTP method for searches: `"auto"` (default) uses POST where the server takes it (its `search` links, and
+     * what the profile learnt: a 405 switches to GET), else GET; `"GET"` always uses GET.
      */
-    method?: "auto" | "GET" | "POST";
+    method?: "auto" | "GET";
     /**
      * Page size of searches whose request gives no `limit`. Default 50: large pages fail on several servers (502
-     * or 504). {@link StacClient.select} asks for {@link SELECT_PAGE_SIZE} (1000).
+     * or 504). {@link StacClient.select} asks for `SELECT_PAGE_SIZE` (1000).
      */
     pageSize?: number;
     /** Retries of failed API requests (network errors and the listed HTTP statuses). */
@@ -122,7 +120,7 @@ export interface StacClientOptions {
         concurrency?: number;
         /**
          * What a document found through a link that cannot be read does: `"skip"` (default) leaves it out and records
-         * it in {@link StacClient.crawlProblems}; `"throw"` rejects the listing or search with its `StacError`. The
+         * it in {@link StacClient.crawlProblems}; `"throw"` rejects the listing or search with its `StacFinderError`. The
          * catalog itself, and the collections a search starts from, must always be readable.
          */
         onError?: "skip" | "throw";
@@ -249,7 +247,7 @@ export interface MediaTypesProgress {
     failed: number;
 }
 
-/** A collection in a form ready for display and for planning searches; see {@link StacClient.describeCollection}.
+/** A collection in a form ready for display and for planning searches; see {@link StacClient.collection}.
  *
  * @category Client */
 export interface CollectionDescription {
@@ -364,7 +362,7 @@ const ITEM_REQUESTS = 8;
 
 
 
-/** How long a page of {@link COLLECTION_PAGE_SIZE} collections may take before the server's default page size is used. */
+/** How long a page of `COLLECTION_PAGE_SIZE` collections may take before the server's default page size is used. */
 const LARGE_PAGE_TIMEOUT_MS = 10_000;
 
 /** The OGC link relation of a queryables document (OGC API - Features Part 3, STAC Filter extension). */
@@ -384,24 +382,27 @@ const QUERYABLES_ACCEPT = "application/schema+json, application/json;q=0.9";
 export const COLLECTION_PAGE_SIZE = 1000;
 
 /**
- * What to keep of a catalog's collections; see {@link StacClient.findCollections} and {@link StacClient.collections}.
+ * What to keep of a catalog's collections; see {@link StacClient.collectionsJson} and {@link StacClient.collections}.
  * Every part is optional, and an empty filter keeps every collection.
  *
  * @category Choosing data
  */
 export interface CollectionFilter {
-    /** Area of interest `[west, south, east, north]` in longitude/latitude (`west > east` crosses the antimeridian). */
-    bbox?: Bbox;
     /**
-     * Interval `[start, end]` as RFC 3339 (or anything `Date.parse` reads), null for an open end. A date without a
-     * time (`"2024-12-31"`) as the end means the end of that day.
+     * Area of interest: `[west, south, east, north]` in longitude/latitude (`west > east` crosses the
+     * antimeridian), or a GeoJSON geometry, of which the bounding box is used.
      */
-    datetime?: [string | null, string | null];
+    area?: AreaInput;
     /**
-     * Periods to leave out, in the form of `datetime`: a collection whose whole declared period lies inside one of
+     * A date or interval, in the forms a search takes ({@link DatetimeInput}): `"2024"`, `"2024-06"`,
+     * `"2018/2026"`, `[start, end]` with null for an open end. A partial date is its whole period.
+     */
+    datetime?: DatetimeInput;
+    /**
+     * Periods to leave out, in the forms of `datetime`: a collection whose whole declared period lies inside one of
      * them is dropped. Tested here only (Collection Search has no way to send them).
      */
-    exceptDatetime?: [string | null, string | null][];
+    exceptDatetime?: DatetimeInput[];
     /** Text to look for in the id, title, description and keywords (case-insensitive substring). */
     q?: string;
     /**
@@ -452,15 +453,14 @@ export interface ServerCollectionSearch {
 }
 
 /** A filter's interval in milliseconds; a date-only end is the end of that day. */
-function intervalMs(datetime: [string | null, string | null] | undefined): [number, number] {
-    const [start, end] = datetime ?? [null, null];
-    const t0 = start ? Date.parse(start) : -Infinity;
-    const t1 = end ? Date.parse(end) + (/^\d{4}-\d{2}-\d{2}$/.test(end.trim()) ? 86_400_000 - 1 : 0) : Infinity;
+function intervalMs(datetime: DatetimeInput | undefined): [number, number] {
+    // One reading of dates for collections, searches and selections: normaliseDatetime.
+    const [t0, t1] = datetimeRange(normaliseDatetime(datetime)) ?? [-Infinity, Infinity];
     return [Number.isNaN(t0) ? -Infinity : t0, Number.isNaN(t1) ? Infinity : t1];
 }
 
 /** The `datetime` parameter of a collection search (RFC 3339, `..` for an open end), or undefined for none. */
-function datetimeParam(datetime: [string | null, string | null] | undefined): string | undefined {
+function datetimeParam(datetime: DatetimeInput | undefined): string | undefined {
     const [t0, t1] = intervalMs(datetime);
     if (t0 === -Infinity && t1 === Infinity) return undefined;
     const iso = (t: number) => (Number.isFinite(t) ? new Date(t).toISOString() : "..");
@@ -543,7 +543,7 @@ export class StacClient {
      * @param url The URL of a STAC API landing page, a static catalog, or a collection (of an API or static).
      * @param options Client options; see {@link StacClientOptions}.
      * @returns A promise of the connected client.
-     * @throws {@link StacError} (the promise rejects) when the landing page (or collection) cannot be read with or
+     * @throws {@link StacFinderError} (the promise rejects) when the landing page (or collection) cannot be read with or
      *   without a trailing slash.
      * @example
      * ```ts
@@ -558,8 +558,12 @@ export class StacClient {
      * ```
      */
     static async connect(url: string, options: StacClientOptions = {}): Promise<StacClient> {
+        // What 1.0 renamed is refused by name, so that untyped code learns where it went.
+        if ((options as { method?: string }).method === "POST") {
+            throw new RangeError('method: "POST" is no longer an option: "auto" (the default) uses POST where the server takes it');
+        }
         const base = url.replace(/\/+$/, "");
-        const profile = options.profile && options.profile.url === base ? {...options.profile} : emptyProfile(base);
+        const profile = readProfile(options.profile, base) ?? emptyProfile(base);
         const probe = new StacClient(base, {}, parseCapabilities({}), profile, options);
         const variants = profile.trailingSlash ? [`${base}/`, base] : [base, `${base}/`];
         let landing: StacCatalogJson | undefined;
@@ -577,9 +581,9 @@ export class StacClient {
             }
         }
         if (!landing) {
-            throw new StacError(`Cannot read the STAC API at ${url}: ${(lastError as Error)?.message ?? lastError}. `
+            throw requestError(`Cannot read the STAC API at ${url}: ${(lastError as Error)?.message ?? lastError}. `
                 + "When the API works in a plain browser tab, the server probably sends no CORS headers: use rewriteUrl with a proxy.", undefined, url, undefined, [],
-                {code: "connect.failed", params: {reason: String((lastError as Error)?.message ?? lastError), ...(lastError instanceof StacError && lastError.status !== undefined ? {status: lastError.status} : {})}});
+                {code: "connect.failed", params: {reason: String((lastError as Error)?.message ?? lastError), ...(lastError instanceof StacFinderError && lastError.status !== undefined ? {status: lastError.status} : {})}});
         }
         let conformance: string[] | undefined;
         const rels = new Set((landing.links ?? []).map((l) => l.rel));
@@ -645,7 +649,7 @@ export class StacClient {
 
     /** Records a document that could not be read while crawling. */
     private noteCrawlProblem(url: string, error: unknown): void {
-        const status = (error as StacError)?.status;
+        const status = (error as StacFinderError)?.status;
         this._crawlProblems.set(url, {url, message: (error as Error)?.message ?? String(error), ...(status !== undefined ? {status} : {})});
     }
 
@@ -726,13 +730,13 @@ export class StacClient {
      * // {min: "2015-06-27T10:25:31Z", max: "2026-11-19T11:02:41Z", minSource: "items", maxSource: "items", ...}
      * ```
      */
-    async timeExtent(collections?: string[], options: { exact?: boolean; area?: Bbox | GeoJsonArea; signal?: AbortSignal } = {}): Promise<TimeExtent> {
+    async timeExtent(collections?: string[], options: { exact?: boolean; area?: AreaInput; signal?: AbortSignal } = {}): Promise<TimeExtent> {
         // The listed documents first (no request each); a collection not listed is read on its own.
-        const listed = await this.listCollections().catch(() => [] as StacCollectionJson[]);
+        const listed = await this.allCollections().catch(() => [] as StacCollectionJson[]);
         const ids = collections?.length ? collections : listed.map((c) => c.id);
         const intervals = (await Promise.all(ids.map((id) => {
             const doc = listed.find((c) => c.id === id);
-            return doc ? describe(doc).interval : this.describeCollection(id).then((d) => d.interval, () => null);
+            return doc ? describe(doc).interval : this.description(id).then((d) => d.interval, () => null);
         }))).filter((i): i is [string | null, string | null] => !!i);
         const starts = intervals.map((i) => i[0]), ends = intervals.map((i) => i[1]);
         const openStart = !intervals.length || starts.includes(null), openEnd = !intervals.length || ends.includes(null);
@@ -775,24 +779,10 @@ export class StacClient {
     // ------------------------------------------------------------------------------------------- collections
 
     /**
-     * All collections (following paging links), fetched once and cached.
-     *
-     * Reads the landing page's `data` link, else `{url}/collections` (with `limit` {@link COLLECTION_PAGE_SIZE} when
-     * the server declares STAC Collection Search), and follows `next` links until there are none,
-     * a link repeats, or 10000 collections were read. A static catalog is crawled instead: the landing page when it
-     * is a collection, else the collections reached by `child` links, breadth first, within
-     * {@link StacClientOptions.crawl} (default 4 links deep, 500 documents).
-     *
-     * @returns A promise of the collections JSON, in server order. The same promise is returned on later calls, unless
-     *   it failed: a failure is not cached.
-     * @throws {@link StacError} (the promise rejects) when a page cannot be read.
-     * @example
-     * ```ts
-     * const collections = await client.listCollections();
-     * for (const c of collections) console.log(c.id, c.title);
-     * ```
+     * Every collection of the catalog, read once and cached (a failure is not cached): the pages of the collections
+     * endpoint, or the crawl of a static catalog.
      */
-    listCollections(): Promise<StacCollectionJson[]> {
+    private allCollections(): Promise<StacCollectionJson[]> {
         this._collections ??= this.capabilities.staticCatalog ? this.staticCatalog().then((s) => s.collections) : (async () => {
             // Collection Search defines limit on /collections: one large page instead of dozens of small ones.
             return this.capabilities.collectionSearch ? this.pageCollectionsLarge(new URL(this.collectionsUrl)) : this.pageCollections(this.collectionsUrl);
@@ -850,14 +840,14 @@ export class StacClient {
     }
 
     /**
-     * Pages of {@link COLLECTION_PAGE_SIZE} from a URL. A server that refuses the limit (HTTP 400), or does not answer
+     * Pages of `COLLECTION_PAGE_SIZE` from a URL. A server that refuses the limit (HTTP 400), or does not answer
      * a large page within {@link LARGE_PAGE_TIMEOUT_MS} (Copernicus once took 33 s), is asked without it.
      */
     private pageCollectionsLarge(url: URL): Promise<StacCollectionJson[]> {
         const large = new URL(url);
         large.searchParams.set("limit", String(COLLECTION_PAGE_SIZE));
         return this.pageCollections(large.toString(), LARGE_PAGE_TIMEOUT_MS).catch((e: unknown) => {
-            if (e instanceof StacError && (e.status === 400 || e.status === undefined)) return this.pageCollections(url.toString());
+            if (e instanceof StacFinderError && (e.status === 400 || e.status === undefined)) return this.pageCollections(url.toString());
             throw e;
         });
     }
@@ -870,8 +860,9 @@ export class StacClient {
         if (filter.server === false || !this.capabilities.collectionSearch || this.capabilities.staticCatalog) return undefined;
         const url = new URL(this.collectionsUrl);
         const sent: ServerCollectionSearch["sent"] = [];
-        if (filter.bbox) {
-            url.searchParams.set("bbox", filter.bbox.map((v) => Number(v.toFixed(6))).join(","));
+        const bbox = filter.area ? bboxOf(filter.area) : undefined;
+        if (bbox) {
+            url.searchParams.set("bbox", bbox.map((v) => Number(v.toFixed(6))).join(","));
             sent.push("bbox");
         }
         const datetime = datetimeParam(filter.datetime);
@@ -908,42 +899,46 @@ export class StacClient {
     }
 
     /**
-     * Collections whose extent overlaps a bbox and an interval, and whose text matches `q`.
+     * The collections of the catalog as it publishes them (their JSON), all of them or those a filter keeps. For
+     * summaries ready to show, use {@link StacClient.collections}.
      *
-     * Two steps, with the same filter. When the server declares STAC Collection Search (and `server` is not false),
-     * the bbox and the interval are sent to its `/collections` first; then every test is applied here, to what the
-     * server returned or, without a server step (or when it failed), to {@link StacClient.listCollections}. A server
-     * that filters loosely, or ignores a parameter, thus gives the same result as one that filters exactly; a
-     * server step only saves downloading. See {@link CollectionFilter} for each test.
+     * Without a filter: every collection, read once and cached. The landing page's `data` link is read, else
+     * `{url}/collections`, following `next` links until there are none, a link repeats, or 10000 collections were
+     * read. A static catalog is crawled instead: the landing page when it is a collection, else the collections
+     * reached by `child` links, breadth first, within {@link StacClientOptions.crawl}.
      *
-     * Collections without a spatial or temporal extent pass the corresponding test. Boxes whose west edge is greater
-     * than their east edge cross the antimeridian, for the filter and for the collections' extents alike. `q`
-     * matches case-insensitively as a substring of the id, title, description or a keyword. `mediaTypes` is tested
-     * on `item_assets` only and keeps the collections it cannot judge, unless `mediaTypesUnsure` is `"drop"`.
+     * With a filter, two steps. When the server declares STAC Collection Search (and `server` is not false), the
+     * area and the interval are sent to its `/collections` first; then every test is applied here, to what the
+     * server returned or, without a server step (or when it failed), to all collections. A server that filters
+     * loosely, or ignores a parameter, thus gives the same result as one that filters exactly; a server step only
+     * saves downloading. See {@link CollectionFilter} for each test.
+     *
+     * Collections without a spatial or temporal extent pass the corresponding test. `q` matches case-insensitively
+     * as a substring of the id, title, description or a keyword. `mediaTypes` is tested on `item_assets` only and
+     * keeps the collections it cannot judge, unless `mediaTypesUnsure` is `"drop"`.
      *
      * @param filter What to keep; every part is optional and an empty filter returns all collections.
-     * @returns A promise of the matching collections JSON.
-     * @throws {@link StacError} (the promise rejects) when the collections cannot be listed.
+     * @returns A promise of the matching collections JSON, in server order.
+     * @throws {@link StacFinderError} (the promise rejects) when the collections cannot be listed.
      * @example
      * ```ts
      * const searchText = "sentinel"; // text the user typed
-     * const found = await client.findCollections({
-     *     bbox: [-10, 35, 5, 44],
+     * const found = await client.collectionsJson({
+     *     area: [-10, 35, 5, 44],
      *     datetime: ["2024-01-01", "2024-12-31"],
      *     q: searchText,
-     *     regional: true,
-     *     onServer: (step) => console.log(`the server kept ${step.count} collection(s)`),
      * });
      * ```
      */
-    async findCollections(filter: CollectionFilter = {}): Promise<StacCollectionJson[]> {
-        const all = await this.serverCollections(filter) ?? await this.listCollections();
+    async collectionsJson(filter: CollectionFilter = {}): Promise<StacCollectionJson[]> {
+        const all = await this.serverCollections(filter) ?? await this.allCollections();
         const [t0, t1] = intervalMs(filter.datetime);
+        const bbox = filter.area ? bboxOf(filter.area) : undefined;
         const q = filter.q?.trim().toLowerCase();
         const wantedTypes = (filter.mediaTypes ?? []).map(normaliseMediaType);
         return all.filter((c) => {
             const d = describe(c);
-            if (filter.bbox && d.bbox && !bboxesIntersect(filter.bbox, d.bbox)) return false;
+            if (bbox && d.bbox && !bboxesIntersect(bbox, d.bbox)) return false;
             if (filter.regional && d.bbox && isGlobalBbox(d.bbox)) return false;
             const i0 = d.interval[0] ? Date.parse(d.interval[0]) : -Infinity, i1 = d.interval[1] ? Date.parse(d.interval[1]) : Infinity;
             if (i0 > t1 || i1 < t0) return false;
@@ -958,26 +953,36 @@ export class StacClient {
     }
 
     /**
-     * A collection's extent, data assets, bands and summaries, ready for display and for planning searches.
-     *
-     * Uses the cached result of {@link StacClient.listCollections} when it has `item_assets`, else requests
-     * `{url}/collections/{id}`.
+     * The JSON of one collection, as the catalog publishes it (links and hrefs made absolute): for what the
+     * summaries of {@link StacClient.collection} leave out. Read once and cached.
      *
      * @param id The collection id.
-     * @returns A promise of the description.
-     * @throws {@link StacError} (the promise rejects) when the collection cannot be read (for example HTTP 404).
+     * @returns A promise of the collection JSON.
+     * @throws {@link StacFinderError} (the promise rejects) when the collection cannot be read.
      * @example
      * ```ts
-     * const collectionId = collections[0].id; // a collection the user picked
-     * const description = await client.describeCollection(collectionId);
-     * const dataAssets = description.assets.map((a) => a.key);
-     * const redAsset = description.commonNames.red; // asset key of the red band, when known
+     * const json = await client.collectionJson(collectionId);   // collectionId: a collection the user picked
+     * console.log(json.license, json.providers, json.summaries);
      * ```
      */
-    async describeCollection(id: string): Promise<CollectionDescription> {
+    async collectionJson(id: string): Promise<StacCollectionJson> {
+        return (await this.description(id)).raw;
+    }
+
+    /** @internal Removed in 1.0: says where it went. */
+    findCollections(): never { throw new RangeError("findCollections is now collectionsJson(filter) (the JSON) or collections(filter) (summaries)"); }
+
+    /** @internal Removed in 1.0: says where it went. */
+    listCollections(): never { throw new RangeError("listCollections is now collectionsJson() (the JSON) or collections() (summaries)"); }
+
+    /** @internal Removed in 1.0: says where it went. */
+    describeCollection(): never { throw new RangeError("describeCollection is now collection(id) (details) or collectionJson(id) (the JSON)"); }
+
+    /** A collection's extent, data assets, bands and summaries: what the summaries and details are made of. */
+    private async description(id: string): Promise<CollectionDescription> {
         if (this.capabilities.staticCatalog) {
-            const found = (await this.listCollections()).find((c) => c.id === id);
-            if (!found) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
+            const found = (await this.allCollections()).find((c) => c.id === id);
+            if (!found) throw requestError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, undefined, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
             return describe(found);
         }
         const cached = (await this._collections?.catch(() => undefined))?.find((c) => c.id === id);
@@ -1036,7 +1041,7 @@ export class StacClient {
      *
      * @param collection The collection id; omit for the queryables of the whole API.
      * @returns A promise of the queryables; empty when none are known.
-     * @throws {@link StacError} (the promise rejects) when the fallback cannot read the collection.
+     * @throws {@link StacFinderError} (the promise rejects) when the fallback cannot read the collection.
      * @example
      * ```ts
      * const collectionId = collections[0].id; // a collection the user picked
@@ -1045,7 +1050,7 @@ export class StacClient {
      * ```
      */
     async queryables(collection?: string): Promise<Queryable[]> {
-        if (this.capabilities.staticCatalog) return collection ? summaryQueryables(await this.describeCollection(collection)) : [];
+        if (this.capabilities.staticCatalog) return collection ? summaryQueryables(await this.description(collection)) : [];
         try {
             const schema = collection ? await this.queryablesSchema(collection) : await this.apiQueryables();
             const props = Object.entries((schema?.properties ?? {}) as Record<string, Record<string, unknown>>);
@@ -1057,7 +1062,7 @@ export class StacClient {
             // No queryables endpoint (404 on some servers): fall back to summaries.
         }
         if (!collection) return [];
-        return summaryQueryables(await this.describeCollection(collection));
+        return summaryQueryables(await this.description(collection));
     }
 
     /**
@@ -1109,7 +1114,7 @@ export class StacClient {
         const {urls} = await this.staticCatalog();
         return collections.map((id) => {
             const url = urls.get(id);
-            if (!url) throw new StacError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, 404, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
+            if (!url) throw requestError(`The static catalog ${this.url} has no collection "${id}" (within the crawl limits)`, undefined, this.url, undefined, [], {code: "catalog.collection-not-found", params: {collection: id}});
             return {url, collection: id};
         });
     }
@@ -1118,14 +1123,14 @@ export class StacClient {
      * Step 1 of the workflow: the collections that overlap an area and a period and whose text matches `q`,
      * summarised for choosing (extent, bands, filterable properties).
      *
-     * The filter of {@link StacClient.findCollections}, with the area given as a bbox or a GeoJSON (multi)polygon
+     * The filter of {@link StacClient.collectionsJson}, with the area given as a bbox or a GeoJSON (multi)polygon
      * (its bbox is what is compared): the server filters first when it declares STAC Collection Search, then every
      * test runs here. Without a server step the full list is read once and cached, so calling this again with
      * another filter makes no requests; server steps are cached by URL.
      *
      * @param filter What to match; every part is optional and an empty filter returns all collections.
      * @returns A promise of the collection summaries, in server order.
-     * @throws {@link StacError} (the promise rejects) when the collections cannot be listed.
+     * @throws {@link StacFinderError} (the promise rejects) when the collections cannot be listed.
      * @example
      * ```ts
      * const catalogUrl = ...;   // the STAC API URL the user entered
@@ -1135,20 +1140,18 @@ export class StacClient {
      * for (const c of collections) console.log(c.id, c.title, c.bands.join(", "));
      * ```
      */
-    async collections(filter: Omit<CollectionFilter, "bbox"> & {
-        /** Area of interest: `[west, south, east, north]` or a GeoJSON (multi)polygon, in longitude/latitude. */
-        area?: AreaBbox | GeoJsonArea;
+    async collections(filter: CollectionFilter & {
         /**
          * Ids of collections to keep whatever the other tests say, for example the collection the user pasted or
          * chose before, so it stays in the list when "only collections in the map view" is ticked.
          */
         include?: string[];
     } = {}): Promise<CollectionSummary[]> {
-        const {area, include: kept, ...rest} = filter;
-        const found = await this.findCollections({...rest, bbox: area ? bboxOf(area) : undefined});
+        const {include: kept, ...rest} = filter;
+        const found = await this.collectionsJson(rest);
         const include = new Set(kept ?? []);
         const missing = [...include].filter((id) => !found.some((c) => c.id === id));
-        const extra = missing.length ? (await this.listCollections()).filter((c) => missing.includes(c.id)) : [];
+        const extra = missing.length ? (await this.allCollections()).filter((c) => missing.includes(c.id)) : [];
         return [...found, ...extra].map((c) => summarise(describe(c)));
     }
 
@@ -1158,7 +1161,7 @@ export class StacClient {
      *
      * @param id The collection id.
      * @returns A promise of the details. Queryables that cannot be read are left empty.
-     * @throws {@link StacError} (the promise rejects) when the collection cannot be read (for example HTTP 404).
+     * @throws {@link StacFinderError} (the promise rejects) when the collection cannot be read (for example HTTP 404).
      * @example
      * ```ts
      * const id = ...;           // the collection id the user picked
@@ -1167,7 +1170,7 @@ export class StacClient {
      * ```
      */
     async collection(id: string): Promise<CollectionDetails> {
-        const d = await this.describeCollection(id);
+        const d = await this.description(id);
         const queryables = await this.queryables(id).catch(() => []);
         const details: CollectionDetails = {...summarise(d), description: d.description, license: d.license, queryables,
             assets: d.assets, commonNames: d.commonNames, raw: d.raw};
@@ -1187,7 +1190,7 @@ export class StacClient {
      * @returns The problems; an empty list when the selection fits the collection.
      * @example
      * ```ts
-     * const selection = {collection: id, area, datetime: "2024", bands: ["red", "nir"], maxCloud: 20};
+     * const selection = {collection: id, area, datetime: "2024", requireBands: ["red", "nir"], maxCloud: 20};
      * const details = await catalog.collection(id);
      * for (const p of catalog.check(selection, details)) console.log(p.severity, p.path, p.message);
      * ```
@@ -1202,9 +1205,9 @@ export class StacClient {
      *
      * 1. Reads the collection with {@link StacClient.collection} (collection JSON and queryables) and checks the
      *    selection with {@link StacClient.check}. Errors reject; warnings are returned in `problems`.
-     * 2. Searches with `area`, `datetime`, `where` and `maxCloud`, {@link SELECT_PAGE_SIZE} (1000) items per page,
-     *    until `maxItems` (default {@link SELECT_MAX_ITEMS}, 400) items or the last page. The filters are compiled for the server, see {@link StacClient.plan}.
-     * 3. Applies `pick` (see {@link Pick}): `months`, then `coverage` (with an area), then `per` or `rank`. When
+     * 2. Searches with `area`, `datetime`, `where` and `maxCloud`, `SELECT_PAGE_SIZE` (1000) items per page,
+     *    until `maxItems` (default `SELECT_MAX_ITEMS`, 400) items or the last page. The filters are compiled for the server, see {@link StacClient.plan}.
+     * 3. Applies `pick` (see {@link PickOptions}): `months`, then `coverage` (with an area), then `per` or `rank`. When
      *    the result can hold several items (`per`, or a mosaic of `coverage: "best"`), only the candidates of one
      *    coordinate reference are used; the others are listed in {@link StacSelectionResult.dropped}.
      *
@@ -1215,12 +1218,12 @@ export class StacClient {
      * period, and whether it was picked or why not. When nothing is left, the rejection's `problems` say which
      * rule excluded how many items (`pick.months`, `pick.coverage`), or that the search found nothing.
      *
-     * @param selection What to search, and `pick`: how to choose, see {@link Pick}.
+     * @param selection What to search, and `pick`: how to choose, see {@link PickOptions}.
      * @param options `signal` aborts the requests (the promise rejects with the signal's reason); `onProgress` is
      *   called when reading the collection, after every page of the search, and before picking.
      * @returns A promise of the picked items, their periods (with `pick.per`), the number found, every candidate
      *   with the reason it was not picked, the search plan and the warnings.
-     * @throws {@link StacError} (rejection) when the selection has errors, when the collection cannot be read (it
+     * @throws {@link StacFinderError} (rejection) when the selection has errors, when the collection cannot be read (it
      *   is then reported as unknown), or when no item is left after picking; these errors have
      *   `problems`. Also when a request fails (`status`, `url`, `body`), or the API has no item search.
      * @throws The signal's reason (rejection) when `options.signal` aborts.
@@ -1234,7 +1237,7 @@ export class StacClient {
      */
     select(selection: StacSelection & {
         /** How to choose among the items found. */
-        pick?: Pick;
+        pick?: PickOptions;
     }, options: {
         /** Aborts the requests: the promise then rejects with the signal's reason. */
         signal?: AbortSignal;
@@ -1255,9 +1258,10 @@ export class StacClient {
      * `static-catalog`), and `http` is the GET of the landing page.
      *
      * @param request The search request.
-     * @param exclude Filter encodings not to use. Default `[]`.
+     * @param options `exclude`: filter encodings not to use, for the plan as it would be after the server refused
+     *   them. Default none.
      * @returns The plan, with the HTTP request and equivalent curl and fetch code.
-     * @throws {@link StacError} When the API cannot be searched (`capabilities.search` is `"none"`), or when it is
+     * @throws {@link StacFinderError} When the API cannot be searched (`capabilities.search` is `"none"`), or when it is
      *   searched through a collection's items endpoint (`"collection-items"`) and the request does not give exactly
      *   one collection.
      * @example
@@ -1268,16 +1272,28 @@ export class StacClient {
      * console.log(plan.filterEncoding, plan.degradations, plan.code.curl);
      * ```
      */
-    plan(request: StacSearchRequest, exclude: FilterEncoding[] = []): SearchPlan {
+    plan(request: StacSearchRequest, options: {
+        /** Filter encodings not to use, for a plan as it would be after the server refused them. Default none. */
+        exclude?: FilterEncoding[];
+    } = {}): SearchPlan {
+        const exclude = options.exclude ?? [];
         const url = this.searchUrl;
         if (!url && this.capabilities.staticCatalog) return staticPlan(this._landingUrl, request, Object.keys(this._options.requestHeaders ?? {}));
         if (!url && this.capabilities.search === "collection-items") {
             return collectionItemsPlan(this.url, request, this._options.pageSize ?? 50, Object.keys(this._options.requestHeaders ?? {}));
         }
-        if (!url) throw new StacError("This STAC API has no item search", undefined, this.url, undefined, [], {code: "search.unsupported"});
+        if (!url) throw requestError("This STAC API has no item search", undefined, this.url, undefined, [], {code: "search.unsupported"});
         const one = request.collections?.length === 1 ? this._queryableSchemas.get(request.collections[0]) : undefined;
-        const plan = planSearch(url, request, this.capabilities, this._profile, {method: this._options.method, pageSize: this._options.pageSize, exclude,
-            ...(one ? {queryables: one} : {})});
+        let plan: SearchPlan;
+        try {
+            plan = planSearch(url, request, this.capabilities, this._profile, {method: this._options.method, pageSize: this._options.pageSize, exclude,
+                ...(one ? {queryables: one} : {})});
+        } catch (e) {
+            // A filter that cannot be read is the data's trouble, with a code; an argument that cannot be right stays
+            // what it is.
+            if (e instanceof StacFinderError || e instanceof RangeError || e instanceof TypeError) throw e;
+            throw new StacFinderError(`The filter cannot be used: ${(e as Error)?.message ?? String(e)}`, [], {code: "filter.invalid", cause: e});
+        }
         const secret = Object.keys(this._options.requestHeaders ?? {});
         return secret.length ? {...plan, code: codeOf(plan.http, secret)} : plan;
     }
@@ -1302,7 +1318,7 @@ export class StacClient {
      */
     async dateRange(request: StacSearchRequest, options: { signal?: AbortSignal } = {}): Promise<DateRange> {
         const declared = async (): Promise<DateRange> => {
-            const intervals = await Promise.all((request.collections ?? []).map((id) => this.describeCollection(id).then((d) => d.interval, () => null)));
+            const intervals = await Promise.all((request.collections ?? []).map((id) => this.description(id).then((d) => d.interval, () => null)));
             const known = intervals.filter((i): i is [string | null, string | null] => !!i);
             if (!known.length) return {first: null, last: null, source: "declared"};
             const starts = known.map((i) => i[0]), ends = known.map((i) => i[1]);
@@ -1340,7 +1356,7 @@ export class StacClient {
      * @param request The search request.
      * @param options `signal` aborts the requests of the search; `onProgress` is called after every page.
      * @returns The search.
-     * @throws {@link StacError} When the API cannot be searched (`capabilities.search` is `"none"`), or for
+     * @throws {@link StacFinderError} When the API cannot be searched (`capabilities.search` is `"none"`), or for
      *   `"collection-items"` without exactly one collection.
      * @example
      * ```ts
@@ -1375,7 +1391,7 @@ export class StacClient {
      * @param cursor A cursor from {@link SearchPage.next}, possibly saved as JSON.
      * @param options `signal` aborts the requests of the search; `onProgress` is called after every page.
      * @returns The search, starting at the cursor's page.
-     * @throws {@link StacError} When the API has no item search.
+     * @throws {@link StacFinderError} When the API has no item search.
      */
     resume(cursor: PageCursor, options: {
         /** Aborts the requests of the search: pages, items and collect then reject with the signal's reason. */
@@ -1383,44 +1399,78 @@ export class StacClient {
         /** Called after every page, see {@link StacProgress}. */
         onProgress?: (progress: StacProgress) => void;
     } = {}): StacSearch {
-        return StacSearch.start(this, cursor.request, {signal: options.signal, cursor, onProgress: options.onProgress});
+        // A cursor is saved by applications: one of another shape is refused, not guessed at. One saved before cursors
+        // had a version has the same fields, and is taken.
+        const version = (cursor as { version?: unknown } | null)?.version;
+        if (!cursor || typeof cursor !== "object" || !cursor.next || !cursor.request || (version !== undefined && version !== 1)) {
+            throw new StacFinderError(`This page cursor cannot be resumed: ${version !== undefined && version !== 1 ? `it is of version ${String(version)}, this library reads version 1` : "it is not a cursor"}`,
+                [], {code: "cursor.version", params: {version: version ?? null}});
+        }
+        return StacSearch.start(this, cursor.request, {signal: options.signal, cursor: {...cursor, version: 1}, onProgress: options.onProgress});
     }
 
     /**
      * Items by collection and id (always sent with collections: some servers reject id-only searches).
      *
-     * Each item is requested from `{url}/collections/{collection}/items/{id}`, in parallel. A static catalog is
-     * crawled for them instead (within the crawl limits); items that are not found are left out.
+     * Each item is requested from the collection's items endpoint, eight at a time; a server without that endpoint
+     * is searched by ids, one search per collection; a static catalog is crawled (within the crawl limits). The
+     * same answer on all three: the items found, and the references that were not.
      *
      * @param refs Collection and item id of each item.
-     * @returns A promise of the items, in the order of `refs`.
-     * @throws {@link StacError} (the promise rejects) when any item cannot be read.
+     * @returns A promise of `items`, in the order of `refs`, and `missing`, the references no item was found for.
+     * @throws {@link StacFinderError} (the promise rejects) when the catalog cannot be read; an item that is not
+     *   there is not an error.
+     * @example
+     * ```ts
+     * const {items, missing} = await client.items([{collection: collectionId, id}]);   // id: an item id kept from before
+     * if (missing.length) console.warn(`no longer in the catalog: ${missing.map((r) => r.id).join(", ")}`);
+     * ```
      */
     async items(refs: {
         /** Collection id. */
         collection: string;
         /** Item id. */
         id: string;
-    }[]): Promise<StacItemJson[]> {
+    }[]): Promise<{
+        /** The items found, in the order of the references. */
+        items: StacItemJson[];
+        /** The references no item was found for. */
+        missing: {
+            /** Collection id. */
+            collection: string;
+            /** Item id. */
+            id: string;
+        }[];
+    }> {
+        const answer = (found: (StacItemJson | null)[]) => {
+            const items: StacItemJson[] = [], missing: { collection: string; id: string }[] = [];
+            for (const r of refs) {
+                const hit = found.find((i) => i && i.id === r.id && (!i.collection || i.collection === r.collection));
+                if (hit) items.push(hit); else missing.push({collection: r.collection, id: r.id});
+            }
+            return {items, missing};
+        };
         if (this.capabilities.staticCatalog) {
-            const found = await this.search({collections: [...new Set(refs.map((r) => r.collection))], ids: refs.map((r) => r.id)}).collect();
-            return refs.map((r) => found.find((i) => i.id === r.id && (!i.collection || i.collection === r.collection))).filter((i): i is StacItemJson => !!i);
+            return answer(await this.search({collections: [...new Set(refs.map((r) => r.collection))], ids: refs.map((r) => r.id)}).collect());
         }
         if (!this.capabilities.features && this.searchUrl) {
             // No OGC API - Features items endpoint: one search by ids per collection.
             const byCollection = new Map<string, string[]>();
             for (const r of refs) byCollection.set(r.collection, [...(byCollection.get(r.collection) ?? []), r.id]);
-            const found = (await Promise.all([...byCollection].map(([collection, ids]) =>
-                this.search({collections: [collection], ids, limit: Math.min(ids.length, 100)}).collect()))).flat();
-            const missing = refs.filter((r) => !found.some((i) => i.id === r.id));
-            if (missing.length) throw new StacError(`Items not found: ${missing.map((r) => `${r.collection}/${r.id}`).join(", ")}`, 404, this.searchUrl, undefined, [], {code: "items.not-found", params: {items: missing.map((r) => `${r.collection}/${r.id}`)}});
-            return refs.map((r) => found.find((i) => i.id === r.id && (!i.collection || i.collection === r.collection))!);
+            return answer((await Promise.all([...byCollection].map(([collection, ids]) =>
+                this.search({collections: [collection], ids, limit: Math.min(ids.length, 100)}).collect()))).flat());
         }
         // A few at a time: a time series may ask for hundreds.
-        return inParallel(refs, ITEM_REQUESTS, async (r) => {
+        return answer(await inParallel(refs, ITEM_REQUESTS, async (r) => {
             const url = `${await this.itemsUrl(r.collection)}/${encodeURIComponent(r.id)}`;
-            return absolutize(await this.transport.json<StacItemJson>(url), url);
-        });
+            try {
+                return absolutize(await this.transport.json<StacItemJson>(url), url);
+            } catch (e) {
+                // Not there: said in `missing`. Anything else is the catalog's trouble.
+                if (e instanceof StacFinderError && e.status === 404) return null;
+                throw e;
+            }
+        }));
     }
 
     /** Media types per collection, read once each. */
@@ -1456,7 +1506,7 @@ export class StacClient {
         let pending = this._mediaTypes.get(cacheKey);
         if (!pending) {
             pending = (async (): Promise<CollectionMediaTypes> => {
-                const described = await this.describeCollection(collection);
+                const described = await this.description(collection);
                 type Entry = { key: string; mediaType: string | null; inferred: boolean };
                 const group = (entries: Entry[]) => {
                     const by = new Map<string, { keys: string[]; inferred: boolean }>();
@@ -1556,7 +1606,7 @@ export class StacClient {
      *
      * @param collection The collection id.
      * @returns A promise of an item, or `null` when the collection has none.
-     * @throws {@link StacError} (the promise rejects) when the items cannot be read.
+     * @throws {@link StacFinderError} (the promise rejects) when the items cannot be read.
      *
      * @example
      * ```ts
@@ -1646,6 +1696,8 @@ export type ItemSource = (request: StacSearchRequest, options: {
  *
  * @category Client */
 export interface PageCursor {
+    /** The version of this shape: 1. {@link StacClient.resume} refuses a cursor of another version (`cursor.version`). */
+    version: 1;
     /** The original search request. */
     request: StacSearchRequest;
     /** The HTTP request of the next page, built from the server's next link. */
@@ -1673,6 +1725,11 @@ export interface SearchPage {
         /** False when the client filters items, so the server's total is an upper bound. */
         exact: boolean;
     };
+    /**
+     * What the client left out so far in this run, counted per requirement (see {@link StacSearch.rejected}): the
+     * counts of the run this page belongs to, whatever other runs of the same search do.
+     */
+    rejected: Record<string, number>;
     /** The plan the page was requested with. */
     plan: SearchPlan;
     /**

@@ -81,7 +81,7 @@
   "postToGet": false,
   "trailingSlash": false,
   "fieldsApplied": "yes",
-  "sortApplied": null
+  "sortApplied": "unknown"
  }
 },
 "exchanges": [

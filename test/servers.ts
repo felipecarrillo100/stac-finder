@@ -243,7 +243,7 @@ export async function runScenario(t: ServerTarget, f: typeof fetch, fast: boolea
         let pages = 0, matched: number | null = null;
         for await (const page of search.pages()) { pages++; items.push(...page.items.map((i) => i.id)); matched = page.matched?.value ?? matched; }
         const plan = search.plan;
-        return {encoding: plan.filterEncoding, degradations: plan.degradations.map((d) => d.kind), clientApplies: [...plan.clientApplies], method: plan.http.method,
+        return {encoding: plan.filterEncoding, degradations: plan.degradations.map((d) => d.kind), clientApplies: plan.clientApplies.map((p) => p.part), method: plan.http.method,
             items, pages, matched};
     });
     result.select = await step(async () => {

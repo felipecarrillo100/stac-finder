@@ -26,10 +26,40 @@ export interface GeoJsonMultiPolygon {
     /** Polygons, each a list of linear rings of `[longitude, latitude]` positions. */
     coordinates: number[][][][];
 }
-/** A search or filter area: a GeoJSON Polygon or MultiPolygon in longitude/latitude (CRS84).
+/**
+ * A GeoJSON geometry that is not a polygon: a point, a line, several of them. As a search area it is sent to a
+ * server as it is (`intersects`); where the client tests an area itself, it tests the geometry's bounding box.
+ *
+ * @category STAC JSON
+ */
+export interface GeoJsonOtherGeometry {
+    /** The GeoJSON geometry type. */
+    type: "Point" | "MultiPoint" | "LineString" | "MultiLineString";
+    /** Its coordinates, as GeoJSON nests them for the type: positions are `[longitude, latitude]`. */
+    coordinates: unknown;
+}
+
+/**
+ * A search or filter area as a GeoJSON geometry in longitude/latitude (CRS84): a Polygon or MultiPolygon, tested
+ * exactly, or another geometry (see {@link GeoJsonOtherGeometry}).
  *
  * @category STAC JSON */
-export type GeoJsonArea = GeoJsonPolygon | GeoJsonMultiPolygon;
+export type GeoJsonArea = GeoJsonPolygon | GeoJsonMultiPolygon | GeoJsonOtherGeometry;
+
+/**
+ * A bounding box with heights, as STAC allows: `[west, south, lowest, east, north, highest]`. Accepted wherever an
+ * area is taken; the client's own tests use its four horizontal numbers.
+ *
+ * @category STAC JSON
+ */
+export type Bbox3d = [number, number, number, number, number, number];
+
+/**
+ * An area, wherever the library takes one: a bbox (with or without heights) or a GeoJSON geometry.
+ *
+ * @category STAC JSON
+ */
+export type AreaInput = Bbox | Bbox3d | GeoJsonArea;
 
 /** A STAC link object, including the STAC API paging fields (`method`, `headers`, `body`, `merge`).
  *

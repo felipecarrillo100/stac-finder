@@ -17,6 +17,11 @@
       "import": "./lib/cog.js",
       "default": "./lib/cog.js"
     },
+    "./toolkit": {
+      "types": "./lib/toolkit.d.ts",
+      "import": "./lib/toolkit.js",
+      "default": "./lib/toolkit.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

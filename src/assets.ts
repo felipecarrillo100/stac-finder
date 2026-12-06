@@ -4,6 +4,7 @@
  */
 import {assetBands, type BandDescriptor} from "./bands.js";
 import type {StacAssetJson, StacItemJson} from "./json.js";
+import {StacFinderError} from "./errors.js";
 
 /** Signs asset URLs that need it (tokens), for one provider.
  *
@@ -35,9 +36,11 @@ export interface AssetSigner {
      * for every range request, so tokens must stay valid for a while; return a cached token while it is valid.
      *
      * @param url An asset URL for which `matches` returned true.
+     * @param options `signal`: gives up the signing (a token request under way is aborted). Optional: a caller
+     *   that has none passes nothing.
      * @returns A promise of the signed URL.
      */
-    sign(url: string): Promise<string>;
+    sign(url: string, options?: { signal?: AbortSignal }): Promise<string>;
 }
 
 /** The result of {@link resolveAsset}: which URL to read for an asset, and whether a browser can read it.
@@ -105,8 +108,6 @@ export function isPlanetaryComputerItem(item: StacItemJson): boolean {
         || Object.keys(item.properties ?? {}).some((k) => k.startsWith("msft:"));
 }
 
-const tokens = new Map<string, Promise<{ token: string; expiry: number }>>();
-
 /**
  * Signs Planetary Computer blob URLs with an anonymous SAS token, cached per storage account and container and
  * renewed 5 minutes before it expires (tokens last about 45 minutes).
@@ -117,11 +118,11 @@ const tokens = new Map<string, Promise<{ token: string; expiry: number }>>();
  * nothing: pass it as the input's `sign` for such URLs. Named by its id (`sign: "planetary-computer"`), it signs
  * Azure blob URLs and no other (`signs`): the token it adds is the Planetary Computer's anonymous one for that
  * storage account and container, so nothing of the application's goes anywhere. Signing removes any existing SAS parameters from the URL before appending the new
- * token. URLs that are not Azure blob URLs are returned unchanged. The token cache is shared by all signers with
- * the same endpoint.
+ * token. URLs that are not Azure blob URLs are returned unchanged. Each signer keeps its own tokens.
  *
- * @param endpoint Base URL of the SAS token service; `/{account}/{container}` is appended. Default
- *   `"https://planetarycomputer.microsoft.com/api/sas/v1/token"`.
+ * @param options `endpoint`: the base URL of the SAS token service, to which `/{account}/{container}` is appended
+ *   (default `"https://planetarycomputer.microsoft.com/api/sas/v1/token"`); `fetch`: the fetch to ask it with
+ *   (a proxy, a test), default the global one.
  * @returns A signer; calling it returns a promise of the signed URL. That promise rejects with an `Error` when the
  *   token request fails (non-2xx response) and with the fetch error on network failure.
  * @example
@@ -133,8 +134,17 @@ const tokens = new Map<string, Promise<{ token: string; expiry: number }>>();
  *
  * @category Assets and bands
  */
-export function planetaryComputerSigner(endpoint = "https://planetarycomputer.microsoft.com/api/sas/v1/token"): AssetSigner & ((url: string) => Promise<string>) {
-    const sign = async (url: string): Promise<string> => {
+export function planetaryComputerSigner(options: {
+    /** Base URL of the SAS token service. */
+    endpoint?: string;
+    /** The fetch that asks for tokens. Default: the global fetch, looked up at each request. */
+    fetch?: typeof fetch;
+} = {}): AssetSigner & ((url: string, options?: { signal?: AbortSignal }) => Promise<string>) {
+    if (typeof options === "string") throw new RangeError("planetaryComputerSigner takes options: planetaryComputerSigner({endpoint})");
+    const endpoint = options.endpoint ?? "https://planetarycomputer.microsoft.com/api/sas/v1/token";
+    // The tokens of this signer, per storage account and container.
+    const tokens = new Map<string, Promise<{ token: string; expiry: number }>>();
+    const sign = async (url: string, request: { signal?: AbortSignal } = {}): Promise<string> => {
         const match = /^https:\/\/([a-z0-9]+)\.blob\.core\.windows\.net\/([^/?]+)/.exec(url);
         if (!match) return url;
         const [, account, container] = match;
@@ -143,13 +153,16 @@ export function planetaryComputerSigner(endpoint = "https://planetarycomputer.mi
         const current = pending ? await pending.catch(() => null) : null;
         if (!current || current.expiry - Date.now() < 5 * 60 * 1000) {
             pending = (async () => {
-                const response = await fetch(`${endpoint}/${account}/${container}`);
+                const response = await (options.fetch ?? fetch)(`${endpoint}/${account}/${container}`, {signal: request.signal});
                 if (!response.ok) throw new Error(`Planetary Computer token request failed: HTTP ${response.status}`);
                 const body = await response.json() as { token: string; "msft:expiry"?: string };
                 const expiry = body["msft:expiry"] ? Date.parse(body["msft:expiry"]) : Date.now() + 30 * 60 * 1000;
                 return {token: body.token, expiry};
             })();
             tokens.set(key, pending);
+            // A failed or aborted request is not kept: the next call asks again.
+            const mine = pending;
+            mine.catch(() => { if (tokens.get(key) === mine) tokens.delete(key); });
         }
         const {token} = await pending!;
         const base = url.replace(/[?&](st|se|sp|sv|sr|skoid|sktid|skt|ske|sks|skv|sig)=[^&]*/g, "");
@@ -163,11 +176,12 @@ export function planetaryComputerSigner(endpoint = "https://planetarycomputer.mi
 
 /**
  * The default signers: Planetary Computer. Used by {@link resolveAsset} when no signers are given; a library that
- * reads assets can take the same list.
+ * reads assets can take the same list. The list cannot be changed: for other signers, pass a list of your own
+ * (`[...DEFAULT_SIGNERS, mine]`).
  *
  * @category Assets and bands
  */
-export const DEFAULT_SIGNERS: AssetSigner[] = [planetaryComputerSigner()];
+export const DEFAULT_SIGNERS: readonly AssetSigner[] = Object.freeze([planetaryComputerSigner()]);
 
 /**
  * Whether an asset lives on requester-pays storage: the storage extension v2 (`storage:refs` naming schemes of the
@@ -200,11 +214,11 @@ function requesterPays(asset: StacAssetJson, item: StacItemJson): boolean {
  * @param key The asset key in `item.assets`.
  * @param signers Signers to try, in order. Default {@link DEFAULT_SIGNERS}; pass `[]` to disable signing.
  * @returns The resolved asset, with its bands.
- * @throws `RangeError` When the item has no asset with that key.
+ * @throws {@link StacFinderError} (`asset.not-found`) when the item has no asset with that key.
  * @example
  * ```ts
  * const [item] = await client.search({collections: [collectionId], maxItems: 1}).collect(); // collectionId chosen by the user
- * const assetKey = (await client.describeCollection(collectionId)).assets[0].key; // or an asset key chosen by the user
+ * const assetKey = (await client.collection(collectionId)).assets[0].key; // or an asset key chosen by the user
  * const resolved = resolveAsset(item, assetKey);
  * if (resolved.readable === "yes" || resolved.readable === "signed") {
  *     const url = resolved.sign ? await resolved.sign(resolved.href) : resolved.href;
@@ -216,9 +230,9 @@ function requesterPays(asset: StacAssetJson, item: StacItemJson): boolean {
  *
  * @category Assets and bands
  */
-export function resolveAsset(item: StacItemJson, key: string, signers: AssetSigner[] = DEFAULT_SIGNERS): ResolvedAsset {
+export function resolveAsset(item: StacItemJson, key: string, signers: readonly AssetSigner[] = DEFAULT_SIGNERS): ResolvedAsset {
     const asset: StacAssetJson | undefined = item.assets[key];
-    if (!asset) throw new RangeError(`Item ${item.id} has no asset "${key}"`);
+    if (!asset) throw new StacFinderError(`Item ${item.id} has no asset "${key}"`, [], {code: "asset.not-found", params: {item: item.id, key}});
     const bands = assetBands(asset, item);
     // Relative hrefs (static catalogs) resolve against the item's own URL, its self link.
     const self = item.links?.find((l) => l.rel === "self")?.href;

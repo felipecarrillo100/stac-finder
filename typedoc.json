@@ -2,7 +2,8 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": [
     "src/index.ts",
-    "src/cog.ts"
+    "src/cog.ts",
+    "src/toolkit.ts"
   ],
   "out": "build/docs",
   "tsconfig": "tsconfig.json",

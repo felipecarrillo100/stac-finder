@@ -6,7 +6,8 @@
  * `[west, south, east, north]`; only {@link bboxesIntersect} understands boxes that cross the antimeridian
  * (`west > east`).
  */
-import type {Bbox, GeoJsonArea, StacItemJson} from "./json.js";
+import type {AreaInput, Bbox, GeoJsonArea, GeoJsonMultiPolygon, GeoJsonPolygon, StacItemJson} from "./json.js";
+import {StacFinderError} from "./errors.js";
 
 type Ring = number[][];
 
@@ -61,7 +62,7 @@ export function isBbox(area: unknown): area is Bbox {
  *
  * @param area A bbox (returned unchanged), a GeoJSON `Polygon` or `MultiPolygon`, or any GeoJSON geometry.
  * @returns `[west, south, east, north]` in degrees.
- * @throws `RangeError` when the geometry has no positions (an empty multipolygon, `null` coordinates).
+ * @throws {@link StacFinderError} (`geometry.empty`) when the geometry has no positions (an empty multipolygon, `null` coordinates).
  * @example
  * ```ts
  * const area: GeoJsonArea = drawnPolygon; // a GeoJSON polygon drawn by the user, in degrees
@@ -70,8 +71,10 @@ export function isBbox(area: unknown): area is Bbox {
  *
  * @category Selection helpers
  */
-export function bboxOf(area: Bbox | GeoJsonArea | { type: string; coordinates: unknown }): Bbox {
+export function bboxOf(area: AreaInput | { type: string; coordinates: unknown }): Bbox {
     if (isBbox(area)) return area;
+    // A bbox with heights: its four horizontal numbers.
+    if (Array.isArray(area)) return [area[0], area[1], area[3], area[4]];
     let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
     const add = (x: number, y: number) => { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); };
     const polygons = polygonsOf(area);
@@ -86,8 +89,18 @@ export function bboxOf(area: Bbox | GeoJsonArea | { type: string; coordinates: u
         };
         walk((area as { coordinates?: unknown })?.coordinates);
     }
-    if (!(w <= e && s <= n)) throw new RangeError(`The geometry${(area as { type?: string })?.type ? ` (${(area as { type?: string }).type})` : ""} has no positions: it has no bounding box`);
+    if (!(w <= e && s <= n)) throw new StacFinderError(`The geometry${(area as { type?: string })?.type ? ` (${(area as { type?: string }).type})` : ""} has no positions: it has no bounding box`, [], {code: "geometry.empty"});
     return [w, s, e, n];
+}
+
+/**
+ * An area as the tests of this module take it: a bbox or a polygon as it is; a bbox with heights, a point or a
+ * line by its bounding box.
+ */
+function testable(area: AreaInput): Bbox | GeoJsonPolygon | GeoJsonMultiPolygon {
+    if (isBbox(area)) return area;
+    if (Array.isArray(area)) return bboxOf(area);
+    return area.type === "Polygon" || area.type === "MultiPolygon" ? area : bboxOf(area);
 }
 
 function inRing(x: number, y: number, ring: Ring): boolean {
@@ -164,14 +177,15 @@ export function isGlobalBbox(bbox: Bbox): boolean {
  *
  * Only cell centres inside the area are returned, so a polygon gives fewer than `n * n` points.
  *
- * @param area A bbox `[west, south, east, north]` or a GeoJSON (multi)polygon, in degrees.
+ * @param given A bbox `[west, south, east, north]` or a GeoJSON geometry, in degrees (a point or a line: its bbox).
  * @param n Grid cells per side of the area's bbox. Default 64 (at most 4096 points).
  * @returns The points inside the area, row by row from the south: `x` longitude and `y` latitude in degrees, and
  *   `w` the weight `cos(latitude)`, proportional to the cell's area on the ground.
  *
  * @category Selection helpers
  */
-export function samplePoints(area: Bbox | GeoJsonArea, n = 64): { x: number; y: number; w: number }[] {
+export function samplePoints(given: AreaInput, n = 64): { x: number; y: number; w: number }[] {
+    const area = testable(given);
     const polys = polygonsOf(isBbox(area) ? bboxPolygon(area) : area);
     const [w, s, e, nn] = bboxOf(area);
     const out: { x: number; y: number; w: number }[] = [];
@@ -222,7 +236,7 @@ export function footprintOf(item: StacItemJson): Ring[][] {
  *
  * @category Selection helpers
  */
-export function coverageOf(item: StacItemJson, area: Bbox | GeoJsonArea, n = 64): number {
+export function coverageOf(item: StacItemJson, area: AreaInput, n = 64): number {
     const points = samplePoints(area, n);
     const total = points.reduce((a, p) => a + p.w, 0);
     if (!total) return 0;
@@ -238,13 +252,14 @@ export function coverageOf(item: StacItemJson, area: Bbox | GeoJsonArea, n = 64)
  * neither can be missed.
  *
  * @param item A STAC item; its footprint is taken from {@link footprintOf}.
- * @param area A bbox `[west, south, east, north]` or a GeoJSON (multi)polygon, in degrees.
+ * @param given A bbox `[west, south, east, north]` or a GeoJSON (multi)polygon, in degrees.
  * @returns `true` when the footprint and the area are found to intersect; `false` otherwise, and always `false`
  *   for an item without a footprint.
  *
  * @category Selection helpers
  */
-export function intersectsArea(item: StacItemJson, area: Bbox | GeoJsonArea): boolean {
+export function intersectsArea(item: StacItemJson, given: AreaInput): boolean {
+    const area = testable(given);
     const fp = footprintOf(item);
     if (!fp.length) return false;
     if (!bboxesIntersect(bboxOf({type: "MultiPolygon", coordinates: fp}), bboxOf(area))) return false;

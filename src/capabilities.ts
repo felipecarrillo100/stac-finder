@@ -115,7 +115,7 @@ function cql2Conformance(declared: (name: string) => boolean): string[] {
  *
  * The URIs of both arguments are combined. Conformance classes are matched by name, with any version segment.
  * Landing page links count too: a `data` link implies collections, and a `search` link implies item search when
- * no conformance classes are declared at all. {@link StacClient.connect} calls this for you; call it directly to
+ * no conformance classes are declared at all. `StacClient.connect` calls this for you; call it directly to
  * inspect a landing page you fetched yourself.
  *
  * @param landing The landing page JSON (its `conformsTo`, `links` and `stac_version` are read).
@@ -193,14 +193,22 @@ export function parseCapabilities(landing: StacCatalogJson, conformance?: string
  * @category Client
  */
 export interface ServerProfile {
+    /**
+     * The version of this shape: 1. `connect` uses a saved profile of this version, converts one saved before
+     * versions existed, and ignores any other (it then learns again).
+     */
+    version: 1;
     /** The API URL the profile belongs to, without trailing slashes. `connect` ignores a profile for another URL. */
     url: string;
     /** When the profile last changed, as an ISO 8601 timestamp. */
     learnedAt: string;
-    /** CQL2 filters: applied as claimed, found ignored (results violated them), or not yet seen. */
-    filterApplied: "yes" | "ignored" | "unknown";
-    /** The Query extension: same, for servers that offer it. */
-    queryApplied: "yes" | "ignored" | "unknown";
+    /**
+     * CQL2 filters: `"yes"` applied as claimed, `"no"` found ignored (the results violated them), `"unknown"` not
+     * yet seen. The four `...Applied` fields all read this way.
+     */
+    filterApplied: "yes" | "no" | "unknown";
+    /** The Query extension: the same, for servers that offer it. */
+    queryApplied: "yes" | "no" | "unknown";
     /** Largest page size the server accepted after a limit error, when one was seen. */
     maxLimit?: number;
     /** How the server reports totals. */
@@ -210,25 +218,47 @@ export interface ServerProfile {
     /** The landing page needs a trailing slash (INPE BDC redirects without CORS headers). */
     trailingSlash: boolean;
     /**
-     * The Fields extension, as `StacClient.select` uses it to read light items: `"yes"` it worked, `"broken"` the
-     * items came back unusable or could not be read in full afterwards (it is then not used again). Absent: not
-     * yet seen.
+     * The Fields extension, as `StacClient.select` uses it to read light items: `"yes"` it worked, `"no"` the items
+     * came back unusable or could not be read in full afterwards (it is then not used again).
      */
-    fieldsApplied?: "yes" | "broken";
-    /** The Sort extension: the first page came in the order asked for (`"yes"`) or not (`"ignored"`). Absent: not yet seen. */
-    sortApplied?: "yes" | "ignored";
+    fieldsApplied: "yes" | "no" | "unknown";
+    /** The Sort extension: the first page came in the order asked for (`"yes"`) or not (`"no"`). */
+    sortApplied: "yes" | "no" | "unknown";
+}
+
+/**
+ * A saved profile as the client uses it: one of this version for this URL as it is; one saved before profiles had
+ * a version, converted; anything else (another URL, another version, not a profile) is not used.
+ *
+ * @internal
+ */
+export function readProfile(saved: unknown, url: string): ServerProfile | undefined {
+    if (!saved || typeof saved !== "object") return undefined;
+    const p = saved as Record<string, unknown>;
+    if (p.url !== url) return undefined;
+    if (p.version === 1) return {...emptyProfile(url), ...(p as unknown as ServerProfile)};
+    if (p.version !== undefined) return undefined;
+    // Before versions: "ignored" and "broken" said no, and an absent field said unknown.
+    const seen = (v: unknown): "yes" | "no" | "unknown" => (v === "yes" ? "yes" : v === "ignored" || v === "broken" || v === "no" ? "no" : "unknown");
+    const counts = p.counts === "numberMatched" || p.counts === "context" || p.counts === "none" ? p.counts : "unknown";
+    return {
+        ...emptyProfile(url), ...(typeof p.learnedAt === "string" ? {learnedAt: p.learnedAt} : {}),
+        filterApplied: seen(p.filterApplied), queryApplied: seen(p.queryApplied), fieldsApplied: seen(p.fieldsApplied), sortApplied: seen(p.sortApplied),
+        counts, postToGet: p.postToGet === true, trailingSlash: p.trailingSlash === true,
+        ...(typeof p.maxLimit === "number" ? {maxLimit: p.maxLimit} : {}),
+    };
 }
 
 /**
  * A profile for a server nothing is known about yet: everything `"unknown"` or false, `learnedAt` set to now.
  *
- * @param url The API URL the profile is for. Pass it without trailing slashes: {@link StacClient.connect} only
+ * @param url The API URL the profile is for. Pass it without trailing slashes: `StacClient.connect` only
  *   uses a saved profile whose `url` equals the API URL with trailing slashes removed.
  * @returns A new profile.
  *
  * @category Client
  */
 export function emptyProfile(url: string): ServerProfile {
-    return {url, learnedAt: new Date().toISOString(), filterApplied: "unknown", queryApplied: "unknown", counts: "unknown",
-        postToGet: false, trailingSlash: false};
+    return {version: 1, url, learnedAt: new Date().toISOString(), filterApplied: "unknown", queryApplied: "unknown", fieldsApplied: "unknown",
+        sortApplied: "unknown", counts: "unknown", postToGet: false, trailingSlash: false};
 }

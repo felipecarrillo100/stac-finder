@@ -26,7 +26,7 @@ describe("StacClient on a static catalog", () => {
         const details = await client.collection("s2-sample");
         expect(details.queryables.map((q) => q.name)).toContain("eo:cloud_cover");
         expect(details.queryables.every((q) => q.source === "summaries")).toBe(true);
-        expect(client.check({collection: "s2-sample", area: AREA, datetime: ["2024-01-01", null], bands: ["red", "nir"]}, details)).toEqual([]);
+        expect(client.check({collection: "s2-sample", area: AREA, datetime: ["2024-01-01", null], requireBands: ["red", "nir"]}, details)).toEqual([]);
         await expect(client.collection("nope")).rejects.toThrow(/no collection "nope"/);
     });
 
@@ -44,13 +44,15 @@ describe("StacClient on a static catalog", () => {
         // A search without collections starts at the landing page.
         expect((await client.search({datetime: "2025"}).collect()).map((i) => i.id)).toEqual(["sample-2025"]);
         expect((await client.search({maxScanned: 1}).collect())).toHaveLength(1);
-        expect((await client.items([{collection: "s2-sample", id: "sample-2025"}])).map((i) => i.id)).toEqual(["sample-2025"]);
+        const byRef = await client.items([{collection: "s2-sample", id: "sample-2025"}, {collection: "s2-sample", id: "not-there"}]);
+        expect(byRef.items.map((i) => i.id)).toEqual(["sample-2025"]);
+        expect(byRef.missing).toEqual([{collection: "s2-sample", id: "not-there"}]);
     });
 
     it("selects items per year, with relative assets resolved", async () => {
         server = await startRangeServer();
         const client = await StacClient.connect(`${server.url}/static-catalog/catalog.json`);
-        const found = await client.select({collection: "s2-sample", area: AREA, bands: ["red", "nir"], pick: {per: "year"}});
+        const found = await client.select({collection: "s2-sample", area: AREA, requireBands: ["red", "nir"], pick: {per: "year"}});
         expect(found.items.map((i) => i.id)).toEqual(["sample-2024", "sample-2025"]);
         expect(found.periods).toEqual(["2024", "2025"]);
         expect(found.plan.filterEncoding).toBe("client");
@@ -72,16 +74,16 @@ describe("StacClient on a static catalog", () => {
         try {
             // By default a listing stops at a collection; nestedCollections looks inside them.
             const plain = await StacClient.connect(`${server.url}/cat.json`);
-            expect((await plain.listCollections()).map((c) => c.id)).toEqual(["local", "s2-sample"]);
+            expect((await plain.collectionsJson()).map((c) => c.id)).toEqual(["local", "s2-sample"]);
             expect(server.requests.some((r) => r.url === "/deeper.json")).toBe(false);
             server.requests.length = 0;
             const client = await StacClient.connect(`${server.url}/cat.json`, {requestHeaders: {Authorization: "Bearer t"}, crawl: {nestedCollections: true}});
-            expect((await client.listCollections()).map((c) => c.id)).toEqual(["local", "s2-sample", "deep"]);
+            expect((await client.collectionsJson()).map((c) => c.id)).toEqual(["local", "s2-sample", "deep"]);
             expect(server.requests.every((r) => r.headers.authorization === "Bearer t")).toBe(true);
             expect(outside.requests.length).toBeGreaterThan(0);
             expect(outside.requests.some((r) => r.headers.authorization !== undefined)).toBe(false);
             const shallow = await StacClient.connect(`${server.url}/cat.json`, {crawl: {maxDepth: 1, nestedCollections: true}});
-            expect((await shallow.listCollections()).map((c) => c.id)).toEqual(["local", "s2-sample"]);
+            expect((await shallow.collectionsJson()).map((c) => c.id)).toEqual(["local", "s2-sample"]);
         } finally {
             await outside.close();
         }

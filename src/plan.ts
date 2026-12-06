@@ -6,12 +6,81 @@ import type {StacCapabilities, ServerProfile} from "./capabilities.js";
 import {validate} from "ogc-cql2/validate";
 import {evaluateCql2, toCql2Text, whereToCql2, whereToQuery, type Cql2Json, type WhereComparison} from "./cql2.js";
 import {bboxOf, intersectsArea, isBbox} from "./geometry.js";
-import type {Bbox, GeoJsonArea, StacItemJson} from "./json.js";
+import type {AreaInput, StacItemJson} from "./json.js";
 
 /** A date or time: an RFC 3339 string (complete or partial, such as `"2024-06"`) or a `Date`.
  *
  * @category Search */
 export type DateLike = string | Date;
+
+/**
+ * One part of a request, as a {@link SearchPlan} says who applies it: the server (`serverApplies`) or the client
+ * (`clientApplies`).
+ *
+ * `part` is one of: `"collections"`, `"ids"`, `"datetime"`, `"except-datetime"` (the periods left out), `"bbox"`,
+ * `"intersects"` (the geometry itself), `"area"` (a static catalog: the area tested on the client), `"geometry"`
+ * (the exact shape, tested on the client after the server applied its bbox), `"filter"` (the `where` and
+ * `filter` predicates), `"query"` (the predicates sent with the Query extension), `"sortby"`, `"fields"`, `"q"`.
+ * The list grows in minor versions as the library learns to send more: give a `switch` over it a default branch.
+ *
+ * `detail` says more where there is more to say: the encoding of a filter the server is sent (`"cql2-json"`,
+ * `"cql2-text"`), `"of-geometry"` for a bbox that stands in for a geometry.
+ *
+ * @category Search
+ */
+export interface PlanPart {
+    /** Which part of the request. */
+    part: "collections" | "ids" | "datetime" | "except-datetime" | "bbox" | "intersects" | "area" | "geometry" | "filter" | "query" | "sortby" | "fields" | "q";
+    /** More about it, where there is more to say. */
+    detail?: string;
+}
+
+/**
+ * The sentences of a plan, for display: what the server is sent and what is tested on the client, each part in a
+ * few English words (`"filter (cql2-json)"`, `"bbox (of the geometry)"`, `"excluded periods"`). For an
+ * application that translates, the parts themselves are in {@link SearchPlan.serverApplies} and
+ * {@link SearchPlan.clientApplies}.
+ *
+ * @param plan A plan, from `client.plan(request)`, a search or a page.
+ * @returns The two lists of words.
+ * @example
+ * ```ts
+ * const words = describePlan(client.plan({collections: [collectionId], datetime: "2024"}));
+ * console.log(`sent to the server: ${words.server.join(", ")}; tested here: ${words.client.join(", ") || "nothing"}`);
+ * ```
+ *
+ * @category Search
+ */
+export function describePlan(plan: Pick<SearchPlan, "serverApplies" | "clientApplies">): {
+    /** What the server applies. */
+    server: string[];
+    /** What the client applies. */
+    client: string[];
+} {
+    const words = (p: PlanPart): string => {
+        switch (p.part) {
+            case "filter": return p.detail ? `filter (${p.detail})` : "where/filter";
+            case "query": return "query extension";
+            case "bbox": return p.detail === "of-geometry" ? "bbox (of the geometry)" : "bbox";
+            case "except-datetime": return "excluded periods";
+            case "geometry": return "the exact shape";
+            default: return p.part;
+        }
+    };
+    return {server: plan.serverApplies.map(words), client: plan.clientApplies.map(words)};
+}
+
+/**
+ * A date or an interval, wherever the library takes one (a collection filter, a search, a selection):
+ *
+ * - a partial date is its whole period: `"2024"`, `"2024-06"`, `"2024-06-15"`;
+ * - a full RFC 3339 date-time or a `Date` is an instant (UTC when it has no zone);
+ * - `"2018/2026"` and `"2024-01-01/.."` are intervals, each end expanded as above;
+ * - `[start, end]` is an interval, with `null` for an open end.
+ *
+ * @category Search
+ */
+export type DatetimeInput = DateLike | [DateLike | null, DateLike | null];
 
 /**
  * A portable search request: what to find, independent of what a given server supports. {@link planSearch}
@@ -39,12 +108,12 @@ export interface StacSearchRequest {
     /** Item ids to return. */
     ids?: string[];
     /** A bbox `[w, s, e, n]` or a (multi)polygon, in longitude/latitude. Items whose footprint intersects it match. */
-    area?: Bbox | GeoJsonArea;
+    area?: AreaInput;
     /**
      * An instant or interval: `"2024"`, `"2024-06"`, `"2024-06-15"` (expanded to the whole period), full RFC 3339
      * values, `"2018/2026"`, or `[start, end]` with `null` for an open end.
      */
-    datetime?: DateLike | [DateLike | null, DateLike | null];
+    datetime?: DatetimeInput;
     /**
      * Periods to leave out, in the same forms as `datetime` (`"2020-03"`, `["2020-03-01", "2020-05-31"]`,
      * `["2024-06-01", null]` for everything from that day on). An item is left out when its time (its
@@ -54,7 +123,7 @@ export interface StacSearchRequest {
      * (see {@link exceptFilter}), ANDed with `where` and `filter`: sent to servers with CQL2, tested on the client
      * elsewhere (see `SearchPlan.clientApplies`). A period open at both ends leaves out every item.
      */
-    exceptDatetime?: (DateLike | [DateLike | null, DateLike | null])[];
+    exceptDatetime?: DatetimeInput[];
     /** Portable property predicates, compiled to CQL2, the Query extension or a client-side check. */
     where?: Record<string, WhereComparison>;
     /** Raw CQL2-JSON (power users), ANDed with `where`. */
@@ -277,10 +346,13 @@ export interface SearchPlan {
     http: HttpRequestSpec;
     /** How the predicates are sent ({@link FilterEncoding}). */
     filterEncoding: FilterEncoding;
-    /** Parts of the request the server applies. */
-    serverApplies: string[];
-    /** Parts the client applies to the returned items (they cost scanned items, bounded by maxScanned). */
-    clientApplies: string[];
+    /** The parts of the request the server applies. For display, see {@link describePlan}. */
+    serverApplies: PlanPart[];
+    /**
+     * The parts the client applies to the returned items (they cost scanned items, bounded by maxScanned). For
+     * display, see {@link describePlan}.
+     */
+    clientApplies: PlanPart[];
     /** The CQL2 filter the server is sent (with `filterEncoding` `"cql2-json"` or `"cql2-text"`). */
     serverFilter?: Cql2Json;
     /**
@@ -331,7 +403,7 @@ export interface FilterSplit {
  * @category Search */
 export interface PlanOptions {
     /** `"GET"` forces GET; `"auto"` and `"POST"` use POST unless the server profile says POST is rejected. Default `"auto"`. */
-    method?: "auto" | "GET" | "POST";
+    method?: "auto" | "GET";
     /** Page size when the request gives no `limit`. Default 50. */
     pageSize?: number;
     /** Encodings not to use (the search falls back through the list after verification). */
@@ -396,7 +468,7 @@ export function normaliseInstant(v: DateLike, end: boolean): string {
  *
  * @category Search
  */
-export function normaliseDatetime(d: StacSearchRequest["datetime"]): string | undefined {
+export function normaliseDatetime(d: DatetimeInput | undefined): string | undefined {
     if (d === undefined) return undefined;
     if (Array.isArray(d)) {
         const [a, b] = d;
@@ -412,7 +484,13 @@ export function normaliseDatetime(d: StacSearchRequest["datetime"]): string | un
     return normaliseInstant(d, false);
 }
 
-function datetimeRange(dt: string | undefined): [number, number] | undefined {
+/**
+ * The start and end of a normalised `datetime` parameter in milliseconds (an open end is infinite); undefined for
+ * no datetime.
+ *
+ * @internal
+ */
+export function datetimeRange(dt: string | undefined): [number, number] | undefined {
     if (!dt) return undefined;
     const [a, b] = dt.includes("/") ? dt.split("/") : [dt, dt];
     return [a === ".." ? -Infinity : Date.parse(a), b === ".." ? Infinity : Date.parse(b)];
@@ -557,21 +635,21 @@ export function planSearch(
     searchUrl: string, request: StacSearchRequest, caps: StacCapabilities, profile: ServerProfile, options: PlanOptions = {},
 ): SearchPlan {
     const degradations: Degradation[] = [];
-    const serverApplies: string[] = [];
-    const clientApplies: string[] = [];
+    const serverApplies: PlanPart[] = [];
+    const clientApplies: PlanPart[] = [];
     const exclude = new Set(options.exclude ?? []);
     // POST when allowed: not forced to GET, not refused before (405), and declared by the search links (or none is).
     const postAllowed = options.method !== "GET" && !profile.postToGet
-        && (options.method === "POST" || !caps.searchMethods || caps.searchMethods.includes("POST"));
+        && (!caps.searchMethods || caps.searchMethods.includes("POST"));
     const body: Record<string, unknown> = {};
 
-    if (request.collections?.length) { body.collections = request.collections; serverApplies.push("collections"); }
-    if (request.ids?.length) { body.ids = request.ids; serverApplies.push("ids"); }
+    if (request.collections?.length) { body.collections = request.collections; serverApplies.push({part: "collections"}); }
+    if (request.ids?.length) { body.ids = request.ids; serverApplies.push({part: "ids"}); }
 
     const datetime = normaliseDatetime(request.datetime);
     if (datetime) {
         body.datetime = datetime;
-        serverApplies.push("datetime");
+        serverApplies.push({part: "datetime"});
         const given = Array.isArray(request.datetime) ? JSON.stringify(request.datetime) : String(request.datetime);
         if (given !== datetime) degradations.push({kind: "datetime-normalised", from: given, to: datetime});
     }
@@ -583,8 +661,8 @@ export function planSearch(
     let encoding: FilterEncoding = "none";
     if (hasPredicates || request.query) {
         const f = caps.filter;
-        const filterTrusted = profile.filterApplied !== "ignored";
-        const queryTrusted = profile.queryApplied !== "ignored";
+        const filterTrusted = profile.filterApplied !== "no";
+        const queryTrusted = profile.queryApplied !== "no";
         const whereQuery = request.where && request.filter === undefined ? whereToQuery(request.where) : undefined;
         const candidates: FilterEncoding[] = [];
         if (hasPredicates && f && filterTrusted && f.cql2Json && postAllowed) candidates.push("cql2-json");
@@ -609,28 +687,28 @@ export function planSearch(
                 body.filter = encoding === "cql2-json" ? split.server : toCql2Text(split.server);
                 body["filter-lang"] = encoding;
                 serverFilter = split.server;
-                serverApplies.push(`filter (${encoding})`);
+                serverApplies.push({part: "filter", detail: encoding});
                 // Excluded periods the server cannot take need no client part: the exact test runs anyway.
                 const excepts = new Set(exceptConjuncts(request.exceptDatetime).map((c) => JSON.stringify(c)));
                 const clientPart = split.client === undefined ? undefined
                     : andOf(conjuncts(split.client).filter((c) => !excepts.has(JSON.stringify(c))));
                 if (clientPart !== undefined) {
                     planClientFilter = clientPart;
-                    clientApplies.push("where/filter");
+                    clientApplies.push({part: "filter"});
                     degradations.push({kind: "filter-split", client: textOf(clientPart), reason: split.reason});
                 }
             }
         }
         if (encoding === "query") {
             body.query = {...(whereQuery ?? {}), ...(request.query ?? {})};
-            serverApplies.push("query extension");
+            serverApplies.push({part: "query"});
             if (hasPredicates) degradations.push({kind: "filter-via-query", reason: noCql2 ?? (f ? "CQL2 found ignored by this server" : "no CQL2 support")});
             if (hasExcept) degradations.push({kind: "filter-split", client: "exceptDatetime", reason: "the Query extension cannot leave out a period"});
         }
         if (encoding === "client") {
             if (request.where !== undefined || request.filter !== undefined) {
                 planClientFilter = requestFilter(request, true, false);
-                if (!clientApplies.includes("where/filter")) clientApplies.push("where/filter");
+                if (!clientApplies.some((p) => p.part === "filter")) clientApplies.push({part: "filter"});
                 degradations.push({kind: "filter-client-side", reason: noCql2 ?? "the server applies no usable filter", maxScanned: request.maxScanned ?? 2000});
             }
             if (request.query) {
@@ -641,42 +719,46 @@ export function planSearch(
     }
 
     // Excluded periods: always tested exactly on the client (the server form is exact for instants only).
-    if (request.exceptDatetime?.length) clientApplies.push("exceptDatetime");
+    if (request.exceptDatetime?.length) clientApplies.push({part: "except-datetime"});
 
     // Area: bbox as bbox; a polygon as intersects (POST), else its bbox plus an exact client-side test.
     if (request.area) {
         if (isBbox(request.area)) {
             body.bbox = request.area;
-            serverApplies.push("bbox");
+            serverApplies.push({part: "bbox"});
+        } else if (Array.isArray(request.area)) {
+            // A bbox with heights: sent as it is.
+            body.bbox = request.area;
+            serverApplies.push({part: "bbox"});
         } else if (postAllowed && caps.itemSearch) {
             body.intersects = request.area;
-            serverApplies.push("intersects");
+            serverApplies.push({part: "intersects"});
         } else {
             body.bbox = bboxOf(request.area);
-            serverApplies.push("bbox (of the polygon)");
-            clientApplies.push("polygon");
-            degradations.push({kind: "area-as-bbox", reason: "GET request: polygons are sent as their bbox and tested on the client"});
+            serverApplies.push({part: "bbox", detail: "of-geometry"});
+            clientApplies.push({part: "geometry"});
+            degradations.push({kind: "area-as-bbox", reason: "GET request: a geometry is sent as its bbox and tested on the client (exactly for polygons, by the bbox for points and lines)"});
         }
     }
 
     if (request.sortby?.length) {
         if (caps.sort) {
             body.sortby = request.sortby.map((s) => ({field: sortField(s.field), direction: s.direction}));
-            serverApplies.push("sortby");
-            if (profile.sortApplied === "ignored") degradations.push({kind: "sort-ignored", reason: "the server was seen to ignore sortby"});
+            serverApplies.push({part: "sortby"});
+            if (profile.sortApplied === "no") degradations.push({kind: "sort-ignored", reason: "the server was seen to ignore sortby"});
         } else {
             degradations.push({kind: "sort-dropped", reason: "the server does not advertise sorting"});
         }
     }
     if (request.fields) {
-        if (caps.fields) { body.fields = request.fields; serverApplies.push("fields"); }
+        if (caps.fields) { body.fields = request.fields; serverApplies.push({part: "fields"}); }
         else degradations.push({kind: "fields-dropped"});
     }
     if (request.q) {
         // Basic free-text takes a list of terms (an array in POST, a comma list in GET); advanced takes one string.
         if (caps.freeText) {
             body.q = caps.freeTextAdvanced ? request.q : request.q.split(/[\s,]+/).filter(Boolean);
-            serverApplies.push("q");
+            serverApplies.push({part: "q"});
         }
         else degradations.push({kind: "q-dropped"});
     }

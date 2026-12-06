@@ -3,12 +3,11 @@
  * as the start of a client, cancellable selections with progress and candidates.
  */
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {
-    bboxesIntersect, itemFootprints, itemKey, StacFinderError, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, selectionToRequest, StacClient, StacError,
-    type StacFinderRequest, type StacCollectionJson, type StacItemJson, type StacProgress,
-} from "../src/index.js";
+import {bboxesIntersect, itemFootprints, itemKey, StacClient, StacFinderError, type StacFinderRequest, type StacCollectionJson, type StacItemJson, type StacProgress} from "../src/index.js";
+import {SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, selectionToRequest} from "../src/toolkit.js";
 import {checkSelection, type CollectionDetails} from "../src/catalog.js";
 import {startRangeServer} from "./helpers.js";
+import {requestError} from "../src/errors.js";
 
 type Server = Awaited<ReturnType<typeof startRangeServer>>;
 let servers: Server[] = [];
@@ -69,12 +68,11 @@ function stubApi(found: StacItemJson[], seen: { url: string; headers: Headers }[
 }
 
 describe("one error shape", () => {
-    it("makes StacError a StacFinderError with problems and JSON", () => {
-        const stac = new StacError("HTTP 404", 404, "https://stac.test/x");
-        expect(stac).toBeInstanceOf(StacError);
+    it("is one class, with the request behind it when there is one, problems and JSON", () => {
+        const stac = requestError("HTTP 404", 404, "https://stac.test/x");
         expect(stac).toBeInstanceOf(StacFinderError);
         expect(Array.isArray(stac.problems)).toBe(true);
-        expect(JSON.parse(JSON.stringify(stac))).toEqual({name: "StacError", code: "http.status", params: {status: 404, url: "https://stac.test/x"},
+        expect(JSON.parse(JSON.stringify(stac))).toEqual({name: "StacFinderError", code: "http.status", params: {status: 404, url: "https://stac.test/x"},
             message: "HTTP 404", problems: [], status: 404, url: "https://stac.test/x"});
     });
 });
@@ -136,9 +134,9 @@ describe("select: progress, cancel and candidates", () => {
         stubApi([items[2], items[3]]);
         const client = await StacClient.connect("https://stac.test/v1");
         const error = await client.select({collection: "s2", area, pick: {months: [6, 7, 8], coverage: "full"}}).catch((e: unknown) => e);
-        expect(error).toBeInstanceOf(StacError);
-        expect((error as StacError).problems.map((p) => p.path)).toEqual(["pick.months", "pick.coverage"]);
-        expect((error as StacError).problems[1].message).toContain('use coverage "best"');
+        expect(error).toBeInstanceOf(StacFinderError);
+        expect((error as StacFinderError).problems.map((p) => p.path)).toEqual(["pick.months", "pick.coverage"]);
+        expect((error as StacFinderError).problems[1].message).toContain('use coverage "best"');
     });
 
     it("picks one covering item when there is one, else a mosaic of tiles (coverage auto, the default)", async () => {
@@ -181,7 +179,7 @@ describe("item keys and footprints", () => {
     });
 
     it("gives the search request of a selection", () => {
-        expect(selectionToRequest({collection: "s2", area: [15, 45, 16, 46], datetime: "2024", maxCloud: 20, where: {platform: {eq: "a"}}, bands: ["red"]}))
+        expect(selectionToRequest({collection: "s2", area: [15, 45, 16, 46], datetime: "2024", maxCloud: 20, where: {platform: {eq: "a"}}, requireBands: ["red"]}))
             .toEqual({collections: ["s2"], area: [15, 45, 16, 46], datetime: "2024", where: {platform: {eq: "a"}, "eo:cloud_cover": {lt: 20}}, limit: SELECT_PAGE_SIZE, maxItems: SELECT_MAX_ITEMS});
         expect(SELECT_MAX_ITEMS).toBe(400);
         expect(selectionToRequest({collection: "s2", maxItems: 1000}).maxItems).toBe(1000);
@@ -275,9 +273,9 @@ describe("OGC API - Features without item search", () => {
             expect(result.candidates.map((c) => c.item.id)).toEqual(["cog"]);
             expect(result).toMatchObject({scanned: 4, truncated: false});
             // maxScanned stops the search before the COG: said in the error, with advice in its problems.
-            const stopped = await client.select({collection: "s2", area: [15, 45, 15.1, 45.1], maxScanned: 2, mediaTypes: [COG, TIFF]}).catch((e: StacError) => e);
-            expect((stopped as StacError).message).toMatch(/stopped after reading 2 items \(maxScanned\)/);
-            expect((stopped as StacError).problems).toContainEqual(expect.objectContaining({path: "mediaTypes", message: expect.stringMatching(/narrow the area or the period/)}));
+            const stopped = await client.select({collection: "s2", area: [15, 45, 15.1, 45.1], maxScanned: 2, mediaTypes: [COG, TIFF]}).catch((e: StacFinderError) => e);
+            expect((stopped as StacFinderError).message).toMatch(/stopped after reading 2 items \(maxScanned\)/);
+            expect((stopped as StacFinderError).problems).toContainEqual(expect.objectContaining({path: "mediaTypes", message: expect.stringMatching(/narrow the area or the period/)}));
             // mediaTypes: [COG] skips a GeoTIFF without the COG profile; an unopenable format is refused.
             const plain = {...boxItem("plain", [14.9, 44.9, 15.2, 45.2], "2024-05-29T00:00:00Z"),
                 assets: {data: {href: "https://x.test/plain.tif", type: "image/tiff; application=geotiff"}}};
@@ -307,7 +305,9 @@ describe("OGC API - Features without item search", () => {
         const first = new URL(requests.find((u) => u.includes("/items"))!);
         expect(first.searchParams.get("bbox")).toBe("15,45,15.1,45.1");
         expect(first.searchParams.get("datetime")).toMatch(/^2024-01-01T00:00:00(\.000)?Z\/2024-12-31T23:59:59(\.999)?Z$/);
-        expect(() => client.search({collections: ["s2", "other"]})).toThrow(StacError);
+        // search() never throws at once: a request that cannot be planned fails when its pages are read.
+        const impossible = client.search({collections: ["s2", "other"]});
+        await expect(impossible.collect()).rejects.toBeInstanceOf(StacFinderError);
         const found = await client.select({collection: "s2", area: [15, 45, 15.1, 45.1]});
         expect(found.items.map((i) => i.id)).toEqual(["c"]);
     });
@@ -328,10 +328,10 @@ describe("onRequest, empty-selection reasons, band naming", () => {
         const client = await StacClient.connect(`${s.url}/static-catalog/catalog.json`);
         const area: [number, number, number, number] = [15.002, 45.145, 15.012, 45.15];
         const error = await client.select({collection: "s2-sample", area, datetime: ["2024-07-01", "2025-05-31"]}).catch((e: unknown) => e);
-        expect((error as StacError).problems).toEqual([{code: "select.excluded-by-filter", params: {requirement: "datetime", excluded: 2, read: 2}, path: "datetime", severity: "warning",
+        expect((error as StacFinderError).problems).toEqual([{code: "select.excluded-by-filter", params: {requirement: "datetime", excluded: 2, read: 2}, path: "datetime", severity: "warning",
             message: "excluded 2 of the 2 item(s) read: widen it to keep them"}]);
         const cloud = await client.select({collection: "s2-sample", area, maxCloud: 1}).catch((e: unknown) => e);
-        expect((cloud as StacError).problems.map((p) => p.path)).toEqual(["maxCloud"]);
+        expect((cloud as StacFinderError).problems.map((p) => p.path)).toEqual(["maxCloud"]);
         expect((await client.collections())[0].bandNaming).toBe("common-names");
     });
 });

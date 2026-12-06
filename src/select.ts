@@ -3,7 +3,7 @@
  * write their own.
  */
 import {bboxOf, containsPoint, footprintOf, samplePoints} from "./geometry.js";
-import type {Bbox, GeoJsonArea, StacItemJson} from "./json.js";
+import type {AreaInput, GeoJsonArea, StacItemJson} from "./json.js";
 
 /**
  * Default score: cloud cover (lower is better), then recency.
@@ -48,7 +48,7 @@ export function defaultScore(item: StacItemJson): number {
  *
  * @category Selection helpers
  */
-export function coverArea(items: StacItemJson[], area: Bbox | GeoJsonArea, options: {
+export function coverArea(items: StacItemJson[], area: AreaInput, options: {
     /** Item score, lower is better. Default {@link defaultScore} (least cloud, then newest). */
     score?: (item: StacItemJson) => number;
     /** Stop at this covered fraction. Default 0.99. */
@@ -114,7 +114,7 @@ export function coverArea(items: StacItemJson[], area: Bbox | GeoJsonArea, optio
  *
  * @category Selection helpers
  */
-export function itemsCovering(items: StacItemJson[], area: Bbox | GeoJsonArea, gridSize = 32): StacItemJson[] {
+export function itemsCovering(items: StacItemJson[], area: AreaInput, gridSize = 32): StacItemJson[] {
     const points = samplePoints(area, gridSize);
     return items.filter((item) => {
         const fp = footprintOf(item);
@@ -204,7 +204,7 @@ export function bestPerPeriod(items: StacItemJson[], options: {
     /** Item score, lower is better. Default {@link defaultScore} (least cloud, then newest). */
     score?: (item: StacItemJson) => number;
     /** An area to cover (bbox `[west, south, east, north]` or GeoJSON (multi)polygon, in degrees). Without it, one item per period. */
-    area?: Bbox | GeoJsonArea;
+    area?: AreaInput;
     /** With an area: minimum covered fraction for a period to be kept. Default 0.99. */
     minCoverage?: number;
 }): {

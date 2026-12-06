@@ -63,7 +63,7 @@ describe("describeAsset: what an asset is", () => {
         expect(byKey(describeAssets(item("earth-search-sentinel-2"))).red.access).toEqual({readable: "yes"});
         expect(byKey(describeAssets(item("cdse-sentinel-2"))).Product.access).toMatchObject({readable: "needs-auth", reason: {code: "access.authentication-required"}});
         expect(byKey(describeAssets(collection("pc-daymet-zarr")))["zarr-abfs"].access).toEqual({readable: "no", reason: {code: "access.no-http-url", params: {scheme: "abfs"}}});
-        expect(() => describeAsset(item("pc-sentinel-2"), "nope")).toThrow(RangeError);
+        expect(() => describeAsset(item("pc-sentinel-2"), "nope")).toThrow(expect.objectContaining({code: "asset.not-found", params: expect.objectContaining({key: "nope"})}));
     });
 });
 

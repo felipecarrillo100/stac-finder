@@ -7,7 +7,7 @@ import {fromText} from "ogc-cql2/parse";
 import {
     itemKey, mediaTypesFilter, StacClient, toCql2Text, type Bbox, type CollectionDetails, type CollectionMediaTypes, type CollectionSummary, type Cql2Json,
     type DateRange, type TimeExtent, type StacFinderRequest, type SearchPage, type SearchPlan, type ServerCollectionSearch, type StacItemJson, type StacSearchRequest,
-    StacFinderError, type Pick as PickRule, type StacFinderProblem,
+    StacFinderError, type PickOptions as PickRule, type StacFinderProblem,
 } from "stac-finder";
 import {gem15LinkBbox} from "../endpoints.js";
 import {formatOf, mediaTypesOf} from "../formats.js";
@@ -477,7 +477,7 @@ class Explorer {
         const mine = ++this.filling;
         this.set({collectionsLoading: true});
         try {
-            const all = await client.listCollections();
+            const all = await client.collectionsJson();
             let serverStep: ServerCollectionSearch | null = null;
             const area = areaOf(f.area, this.state);
             const list = await client.collections({

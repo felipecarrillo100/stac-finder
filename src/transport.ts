@@ -2,7 +2,7 @@
  * The requests of a client: one place that sends them, with the client's credentials rule, pacing, retries and
  * time limit. Not part of the public API: the client holds one, and its helpers reach it through `internals.ts`.
  */
-import {StacError} from "./errors.js";
+import {requestError} from "./errors.js";
 import {accessFetch, originOf} from "./http.js";
 import {tidyDocument} from "./links.js";
 import type {HttpRequestSpec} from "./plan.js";
@@ -54,7 +54,7 @@ export class Transport {
      */
     constructor(readonly url: string, readonly options: StacClientOptions) {}
 
-    /** GET or POST with retries; throws StacError with status and body. */
+    /** GET or POST with retries; throws StacFinderError with status and body. */
     async send(spec: HttpRequestSpec, signal?: AbortSignal, attempts?: number, timeoutMs?: number, networkAttempts?: number): Promise<{ status: number; json: unknown }> {
         const f = this.options.fetch ?? fetch;
         const retry = {attempts: 3, statuses: [429, 502, 503, 504], backoffMs: 1000, ...this.options.retry};
@@ -66,7 +66,7 @@ export class Transport {
             const done = await this.turn(spec.url, signal);
             try {
                 const timeout = AbortSignal.timeout(timeoutMs ?? this.options.timeoutMs ?? 30000);
-                response = await accessFetch(url, this.accessFor(spec.url), {
+                response = await accessFetch(url, await this.accessFor(spec.url), {
                     method: spec.method,
                     headers: spec.headers,
                     body: spec.method === "POST" && spec.body ? JSON.stringify(spec.body) : undefined,
@@ -77,7 +77,7 @@ export class Transport {
                 done();
                 if (signal?.aborted) throw signal.reason;
                 // Failures without a status (network, CORS) may get fewer attempts than HTTP errors (networkAttempts).
-                if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw new StacError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
+                if (attempt + 1 >= (networkAttempts ?? retry.attempts)) throw requestError(`Request failed: ${(e as Error).message}`, undefined, spec.url, undefined, [], {code: "http.network", params: {reason: (e as Error).message}});
                 await sleep(retry.backoffMs * 2 ** attempt++, signal);
                 if (signal?.aborted) throw signal.reason;
                 continue;
@@ -90,7 +90,7 @@ export class Transport {
                 // page answering 200, a bot check answering 202 with an empty body) or nothing at all.
                 if (json === null || typeof json !== "object") {
                     const start = typeof json === "string" && json.trim() ? JSON.stringify(json.trim().slice(0, 60).replace(/\s+/g, " ")) : "an empty body";
-                    throw new StacError(`HTTP ${response.status} from ${spec.url} is not JSON (it starts with ${start}): a bot check or an error page?`,
+                    throw requestError(`HTTP ${response.status} from ${spec.url} is not JSON (it starts with ${start}): a bot check or an error page?`,
                         response.status, spec.url, json, [], {code: "http.not-json"});
                 }
                 // Malformed parts (links, assets or item_assets that are not what STAC says) are dropped here, once.
@@ -99,7 +99,7 @@ export class Transport {
             if (retry.statuses.includes(response.status) && attempt + 1 < retry.attempts) {
                 const wait = retryAfterMs(response.headers.get("Retry-After"));
                 if (wait !== undefined && wait > (retry.maxWaitMs ?? 60000)) {
-                    throw new StacError(`HTTP ${response.status} from ${spec.url}: the server asks to wait ${Math.round(wait / 1000)} s before trying again`,
+                    throw requestError(`HTTP ${response.status} from ${spec.url}: the server asks to wait ${Math.round(wait / 1000)} s before trying again`,
                         response.status, spec.url, json, [], {code: "http.retry-after-too-long", params: {waitMs: wait}});
                 }
                 await sleep(wait ?? retry.backoffMs * 2 ** attempt, signal);
@@ -107,7 +107,7 @@ export class Transport {
                 if (signal?.aborted) throw signal.reason;
                 continue;
             }
-            throw new StacError(`HTTP ${response.status} from ${spec.url}`, response.status, spec.url, json);
+            throw requestError(`HTTP ${response.status} from ${spec.url}`, response.status, spec.url, json);
         }
     }
 

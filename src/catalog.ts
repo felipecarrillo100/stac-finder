@@ -8,11 +8,12 @@ import type {StacFinderProblem} from "./errors.js";
 import {normaliseMediaType} from "./bands.js";
 import {nameBands} from "./naming.js";
 import {cql2Predicate, mediaTypesFilter} from "./cql2.js";
-import {StacError, type CollectionDescription, type CollectionMediaTypes, type Queryable, type StacClient} from "./client.js";
+import type {CollectionDescription, CollectionMediaTypes, Queryable, StacClient} from "./client.js";
+import {requestError, StacFinderError} from "./errors.js";
 import type {Cql2Json, WhereComparison} from "./cql2.js";
 import {bboxOf, bboxesIntersect, coverageOf} from "./geometry.js";
-import type {Bbox, GeoJsonArea, StacCollectionJson, StacItemJson} from "./json.js";
-import {normaliseDatetime, type SearchPlan, type StacSearchRequest} from "./plan.js";
+import type {AreaInput, Bbox, StacCollectionJson, StacItemJson} from "./json.js";
+import {type DatetimeInput, normaliseDatetime, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {serviceLinks, type ServiceKind} from "./services.js";
 import {bestPerPeriod, coverArea, defaultScore, groupItems, itemsCovering, periodOf, solarLongitude, type Period} from "./select.js";
 import type {StacProgress} from "./client.js";
@@ -91,20 +92,21 @@ export interface StacSelection {
      * The area of interest: a bbox `[west, south, east, north]` or a GeoJSON (multi)polygon, in WGS 84 longitude
      * and latitude degrees. Without an area the search is not limited in space and `pick.coverage` is ignored.
      */
-    area?: Bbox | GeoJsonArea;
+    area?: AreaInput;
     /**
      * A date or interval, in UTC, as the `datetime` of a search request: a partial date is the whole period
      * (`"2024"` is all of 2024, `"2024-06"` all of June), `"2018/2026"` runs from the start of 2018 to the end of
      * 2026, and `[start, null]` is open at the end. Dates without a time zone are taken as UTC.
      */
-    datetime?: string | [string | null, string | null];
+    datetime?: DatetimeInput;
     /** Periods to leave out, as {@link StacSearchRequest.exceptDatetime}. */
-    exceptDatetime?: (string | [string | null, string | null])[];
+    exceptDatetime?: DatetimeInput[];
     /**
-     * Band roles you need (`["red", "nir"]`). {@link StacClient.check} reports roles the collection does not offer;
-     * the search itself does not use them, and neither does the model: it has every band of the items.
+     * Band roles the selection is only good with (`["red", "nir"]`). {@link StacClient.check} reports roles the
+     * collection does not offer. It is a check, not a filter: the search does not use it, and the items found hold
+     * every band they have.
      */
-    bands?: string[];
+    requireBands?: string[];
     /** Property predicates (`{"platform": {eq: "..."}}`), as the `where` of a search request. */
     where?: Record<string, WhereComparison>;
     /**
@@ -120,9 +122,9 @@ export interface StacSelection {
      */
     maxCloud?: number;
     /**
-     * Stop the search after this many items: a whole number from 1 to {@link SELECT_MAX_ITEMS_LIMIT} (1000), else
-     * {@link StacClient.check} reports an error and {@link StacClient.select} rejects. Default {@link SELECT_MAX_ITEMS} (400). {@link StacClient.select}
-     * requests {@link SELECT_PAGE_SIZE} items per page (the server or the profile may lower it), so 400 items cost
+     * Stop the search after this many items: a whole number from 1 to `SELECT_MAX_ITEMS_LIMIT` (1000), else
+     * {@link StacClient.check} reports an error and {@link StacClient.select} rejects. Default `SELECT_MAX_ITEMS` (400). {@link StacClient.select}
+     * requests `SELECT_PAGE_SIZE` items per page (the server or the profile may lower it), so 400 items cost
      * one request where the server allows it. More items give the pick more to choose from, and take longer to
      * read and to score. `select` counts only items
      * with an asset of one of `mediaTypes`: it skips the others (zipped or vector downloads, see `skipped`) and reads
@@ -141,7 +143,7 @@ export interface StacSelection {
     mediaTypes?: string[];
     /**
      * How many items the search reads at most, counting those skipped for their media types. Default
-     * {@link SELECT_SCAN_LIMIT} (10000, about 10 requests of {@link SELECT_PAGE_SIZE}). The search stops sooner when `maxItems`
+     * `SELECT_SCAN_LIMIT` (10000, about 10 requests of `SELECT_PAGE_SIZE`). The search stops sooner when `maxItems`
      * items are kept, so this costs only when most items are skipped, as in collections that list zipped tiles
      * beside one COG.
      */
@@ -166,7 +168,7 @@ export interface StacSelection {
  * set) is picked by `rank`.
  *
  * @category Choosing data */
-export interface Pick {
+export interface PickOptions {
     /**
      * With an area:
      * - `"auto"` (default): `"full"` when at least one item contains the whole area, else `"best"` (with a warning
@@ -347,7 +349,7 @@ export function elevationHint(collection: StacCollectionJson): string | null {
  * @example
  * ```ts
  * const collectionJson: StacCollectionJson = ...; // a collection read from a catalog
- * const bands = collectionBands(describeCollectionJson(collectionJson));   // ["B02", "B03", "B04", "B08", ...]
+ * const bands = collectionBands(describeCollection(collectionJson));   // ["B02", "B03", "B04", "B08", ...]
  * ```
  * @category Choosing data
  */
@@ -362,7 +364,7 @@ export function collectionBands(description: CollectionDescription): string[] {
  * @returns The roles, in asset order; empty when the collection declares no common names.
  * @example
  * ```ts
- * const roles = collectionRoles(describeCollectionJson(collectionJson));
+ * const roles = collectionRoles(describeCollection(collectionJson));
  * const canNdvi = roles.includes("red") && roles.includes("nir");
  * ```
  * @category Choosing data
@@ -445,6 +447,7 @@ export function summarise(d: CollectionDescription): CollectionSummary {
  */
 export function checkSelection(selection: StacSelection, collection: CollectionDetails | undefined): StacFinderProblem[] {
     const problems: StacFinderProblem[] = [];
+    if ((selection as { bands?: unknown }).bands !== undefined) throw new RangeError("A selection has no bands: the band roles to check are requireBands");
     if (!collection) return [{code: "selection.collection-unknown", params: {collection: selection.collection}, path: "collection", severity: "error", message: `the catalog has no collection "${selection.collection}"`}];
     const max = selection.maxItems;
     if (max !== undefined && !(Number.isInteger(max) && max >= 1 && max <= SELECT_MAX_ITEMS_LIMIT)) {
@@ -473,13 +476,13 @@ export function checkSelection(selection: StacSelection, collection: CollectionD
             }
         }
     });
-    if (selection.bands?.length) {
-        const missing = selection.bands.filter((b) => !collection.bands.includes(b));
+    if (selection.requireBands?.length) {
+        const missing = selection.requireBands.filter((b) => !collection.bands.includes(b));
         if (!collection.bands.length || collection.bandNaming !== "common-names") {
             // Collections often describe their assets less than their items do (INPE: item_assets without common names).
-            if (missing.length) problems.push({code: "selection.bands-unchecked", params: {missing, bands: collection.bands}, path: "bands", severity: "warning", message: `the collection does not name its bands by role (assets: ${collection.bands.join(", ") || "not described"}): ${missing.join(", ")} can only be checked on the items`});
+            if (missing.length) problems.push({code: "selection.bands-unchecked", params: {missing, bands: collection.bands}, path: "requireBands", severity: "warning", message: `the collection does not name its bands by role (assets: ${collection.bands.join(", ") || "not described"}): ${missing.join(", ")} can only be checked on the items`});
         } else if (missing.length) {
-            problems.push({code: "selection.bands-not-offered", params: {missing, bands: collection.bands}, path: "bands", severity: "error", message: `not offered: ${missing.join(", ")} (available: ${collection.bands.join(", ")})`});
+            problems.push({code: "selection.bands-not-offered", params: {missing, bands: collection.bands}, path: "requireBands", severity: "error", message: `not offered: ${missing.join(", ")} (available: ${collection.bands.join(", ")})`});
         }
     }
     // Only the server's own queryables count: collection summaries are often incomplete.
@@ -501,7 +504,7 @@ export function checkSelection(selection: StacSelection, collection: CollectionD
  *
  * @category Choosing data
  */
-export function rankOf(rank: Pick["rank"]): (i: StacItemJson) => number {
+export function rankOf(rank: PickOptions["rank"]): (i: StacItemJson) => number {
     const time = (i: StacItemJson) => Date.parse(String(i.properties.datetime ?? i.properties.start_datetime ?? ""));
     if (rank === "newest") return (i) => -time(i);
     if (rank === "oldest") return time;
@@ -524,8 +527,8 @@ export function rankOf(rank: Pick["rank"]): (i: StacItemJson) => number {
 /**
  * The search request {@link StacClient.select} sends for a selection, for listing every item it would consider
  * ("all items found, no pick") with the same filters: the collection, `area`, `datetime`, `where`, `filter` and `maxCloud`
- * (as `where: {"eo:cloud_cover": {lt: maxCloud}}`, merged with `where`), {@link SELECT_PAGE_SIZE} items per page, up to `maxItems`
- * (default {@link SELECT_MAX_ITEMS}, 400). `bands` and `pick` are not part of the search.
+ * (as `where: {"eo:cloud_cover": {lt: maxCloud}}`, merged with `where`), `SELECT_PAGE_SIZE` items per page, up to `maxItems`
+ * (default `SELECT_MAX_ITEMS`, 400). `bands` and `pick` are not part of the search.
  *
  * @param selection The selection.
  * @returns A new request for {@link StacClient.search}.
@@ -592,14 +595,14 @@ export const SELECT_PAGE_SIZE = 1000;
  *
  * @category Choosing data
  */
-export async function selectItems(client: StacClient, selection: StacSelection & { pick?: Pick },
+export async function selectItems(client: StacClient, selection: StacSelection & { pick?: PickOptions },
     options: { signal?: AbortSignal; onProgress?: (progress: StacProgress) => void } = {}): Promise<StacSelectionResult> {
     const fields = lightFields(client, selection);
     if (fields) {
         try {
             const light = await runSelection(client, selection, options, fields);
             // The picked items in full; the other candidates stay light.
-            const full = await client.items(light.items.map((i) => ({collection: i.collection ?? selection.collection, id: i.id})))
+            const {items: full} = await client.items(light.items.map((i) => ({collection: i.collection ?? selection.collection, id: i.id})))
                 .catch((e) => { if (options.signal?.aborted) throw e; throw new LightItemsUnusable(); });
             if (full.length !== light.items.length || full.some((item, n) => item.id !== light.items[n].id)) throw new LightItemsUnusable();
             const byLight = new Map(light.items.map((item, n) => [item, full[n]]));
@@ -610,7 +613,7 @@ export async function selectItems(client: StacClient, selection: StacSelection &
         } catch (e) {
             if (!(e instanceof LightItemsUnusable)) throw e;
             // What came back cannot be used: this server's Fields extension is not used again, and the search runs in full.
-            internalsOf(client).learn({fieldsApplied: "broken"});
+            internalsOf(client).learn({fieldsApplied: "no"});
         }
     }
     return runSelection(client, selection, options);
@@ -637,7 +640,7 @@ function filterProperties(filter: unknown, out = new Set<string>()): Set<string>
  */
 function lightFields(client: StacClient, selection: StacSelection): string[] | undefined {
     const c = client.capabilities;
-    if (selection.fullItems || !c.fields || c.search !== "item-search" || client.profile.fieldsApplied === "broken") return undefined;
+    if (selection.fullItems || !c.fields || c.search !== "item-search" || client.profile.fieldsApplied === "no") return undefined;
     const properties = new Set(["datetime", "start_datetime", "end_datetime", "eo:cloud_cover", "proj:code", "proj:epsg",
         ...Object.keys(selection.where ?? {}), ...filterProperties(selection.filter)]);
     const top = new Set(["id", "collection", "geometry", "bbox", "assets"]);
@@ -645,7 +648,7 @@ function lightFields(client: StacClient, selection: StacSelection): string[] | u
         ...(selection.mediaTypes?.length ? ["assets"] : [])];
 }
 
-async function runSelection(client: StacClient, selection: StacSelection & { pick?: Pick },
+async function runSelection(client: StacClient, selection: StacSelection & { pick?: PickOptions },
     options: { signal?: AbortSignal; onProgress?: (progress: StacProgress) => void }, fields?: string[]): Promise<StacSelectionResult> {
     const {signal, onProgress} = options;
     onProgress?.({step: "collection", pages: 0, scanned: 0, kept: 0});
@@ -654,7 +657,7 @@ async function runSelection(client: StacClient, selection: StacSelection & { pic
     const problems = checkSelection(selection, details);
     const errors = problems.filter((p) => p.severity === "error");
     if (errors.length) {
-        throw new StacError(`The selection does not fit ${selection.collection}: ${errors.map((p) => `${p.path}: ${p.message}`).join("; ")}`,
+        throw requestError(`The selection does not fit ${selection.collection}: ${errors.map((p) => `${p.path}: ${p.message}`).join("; ")}`,
             undefined, undefined, undefined, problems, {code: "selection.invalid", params: {collection: selection.collection}});
     }
     // With `mediaTypes`, only items with an asset of one of them count towards maxItems: catalogs such as
@@ -664,7 +667,7 @@ async function runSelection(client: StacClient, selection: StacSelection & { pic
     const mediaTypes = selection.mediaTypes ?? [];
     if (selection.mediaTypes !== undefined && (!mediaTypes.length || mediaTypes.some((f) => typeof f !== "string" || !f.trim()))) {
         const message = `must list at least one media type, as STAC assets declare them in type; got ${JSON.stringify(mediaTypes)}`;
-        throw new StacError(`The selection does not fit ${selection.collection}: mediaTypes ${message}`, undefined, undefined, undefined,
+        throw requestError(`The selection does not fit ${selection.collection}: mediaTypes ${message}`, undefined, undefined, undefined,
             [...problems, {code: "selection.media-types-invalid", params: {mediaTypes}, path: "mediaTypes", severity: "error", message}],
             {code: "selection.invalid", params: {collection: selection.collection}});
     }
@@ -684,7 +687,7 @@ async function runSelection(client: StacClient, selection: StacSelection & { pic
     } catch (e) {
         // A later page failing (a server timeout, often) keeps what the earlier pages gave: picked, with a warning.
         if (signal?.aborted || !found.length) throw e;
-        const status = e instanceof StacError ? e.status : undefined;
+        const status = e instanceof StacFinderError ? e.status : undefined;
         interrupted = {page: last.pages + 1, ...(status !== undefined ? {status} : {}), message: e instanceof Error ? e.message : String(e)};
         problems.push({code: "select.interrupted", params: {page: interrupted.page, ...(status !== undefined ? {status} : {}), scanned: last.scanned}, path: "search", severity: "warning",
             message: `page ${interrupted.page} failed (${status !== undefined ? `HTTP ${status}` : interrupted.message.slice(0, 120)}): `
@@ -730,7 +733,7 @@ async function runSelection(client: StacClient, selection: StacSelection & { pic
     if (!candidates.length) {
         const without = skipped ? `; ${skipped} more had no asset of type ${mediaTypes.join(" or ")} and were skipped` : "";
         const stopped = truncated ? `; the search stopped after reading ${scanned} items (maxScanned) and may have missed more` : "";
-        throw new StacError(`No ${selection.collection} item meets the selection (${found.length} found by the search${without}${stopped})`,
+        throw requestError(`No ${selection.collection} item meets the selection (${found.length} found by the search${without}${stopped})`,
             undefined, undefined, undefined, [...problems, ...emptyReasons(found, [...records.values()], selection, search.rejected, {skipped, truncated, mediaTypes})],
             {code: "select.no-item", params: {collection: selection.collection, found: found.length, skipped, scanned, truncated}});
     }
@@ -763,7 +766,7 @@ async function runSelection(client: StacClient, selection: StacSelection & { pic
 }
 
 /** When no item is left: one warning per rule that excluded items, saying what to relax. */
-function emptyReasons(found: StacItemJson[], records: StacCandidate[], selection: StacSelection & { pick?: Pick },
+function emptyReasons(found: StacItemJson[], records: StacCandidate[], selection: StacSelection & { pick?: PickOptions },
     rejected: Record<string, number>, scan: { skipped: number; truncated: boolean; mediaTypes: string[] }): StacFinderProblem[] {
     if (!found.length && scan.skipped) {
         // Items were found, with other media types: widening would only bring more of them.
