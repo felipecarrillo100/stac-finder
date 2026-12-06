@@ -270,7 +270,8 @@ function saidOnce(sources: CogSource[]): Pick<CogSpec, "sources" | "defaults" | 
             else if (!same(known.said, said)) known.same = false;
         }
     }
-    const catalog: NonNullable<CogSpec["bandDescriptions"]> = {};
+    // Keyed by band names, which come from the server's asset keys: a record without a prototype.
+    const catalog = Object.create(null) as NonNullable<CogSpec["bandDescriptions"]>;
     for (const [name, d] of details) if (d.same && Object.keys(d.said).length) catalog[name] = d.said;
     const out = sources.map((x) => {
         const copy = {...x} as Record<string, unknown>;

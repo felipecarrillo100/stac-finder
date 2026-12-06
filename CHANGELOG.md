@@ -2,6 +2,26 @@
 
 ## 0.1.0 (unreleased)
 
+### What a catalog sends is not trusted (2026-12-06)
+
+- **A limit on the size of an answer.** `maxResponseBytes` (client option, default 64 MiB): the `Content-Length`
+  is checked first, then the bytes are counted while reading. Over the limit the body is cancelled and the
+  request fails with `http.too-large` (`params.maxBytes`).
+- **Only http and https are followed.** A link from the server with another scheme (`javascript:`, `file:`,
+  `data:`) fails with `link.scheme` before any request; a link that is not a URL with `link.invalid`. The new
+  client option `allowLink(url)` lets an application refuse more (for example every host but the catalog's):
+  such a link fails with `link.refused`.
+- **Assets and services with another scheme are not offered for opening.** Such an asset is `readable: "no"`;
+  such a service link is left out of `serviceLinks`.
+- **Names from the server cannot reach a prototype.** The records keyed by them (`commonNames`, the band
+  descriptions `cogSources` writes, the headers of a `next` link) have no prototype, so an asset called
+  `__proto__` is a band like any other.
+- **`coverageOf` tests the bounding box of an item before its outline**, which is what costs time with thousands
+  of items.
+- **The abort fallback removes its listeners** (runtimes without `AbortSignal.any`).
+- **What it runs on is stated**: `engines` says Node 20 or later; the README says Node 20 or later, current
+  browsers, ES modules only.
+
 ### The 1.0 API (2026-12-06)
 
 The names and shapes that 1.0.0 freezes. Every old name is listed with its new one in `docs/migration-0.x.md`.

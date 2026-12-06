@@ -120,6 +120,8 @@ export function serviceLinks(holder: { links?: StacLink[]; assets?: Record<strin
     if (!isObject(holder)) return out;
     for (const link of Array.isArray(holder.links) ? holder.links : []) {
         if (!isObject(link) || typeof link.href !== "string" || !RELS.has(link.rel)) continue;
+        // A service is something to request: only http and https (or a relative reference) are handed on.
+        if (/^[a-z][a-z0-9+.-]*:/i.test(link.href.trim()) && !/^https?:/i.test(link.href.trim())) continue;
         const kind = link.rel as ServiceKind;
         const mediaType = typeof link.type === "string" && link.type.trim() ? normaliseMediaType(link.type) : undefined;
         const layers = strings(kind === "wms" ? link["wms:layers"] : kind === "wmts" ? link["wmts:layer"] : kind === "pmtiles" ? link["pmtiles:layers"] : undefined);

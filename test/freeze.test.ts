@@ -1,6 +1,7 @@
 // What the review before the freeze found (docs/API-REVIEW.md): each test here failed before its fix.
 import {describe, expect, it} from "vitest";
-import {StacClient, type StacItemJson} from "../src/index.js";
+import {resolveAsset, serviceLinks, StacClient, type StacItemJson} from "../src/index.js";
+import {cogSources} from "../src/cog.js";
 
 const BASE = "https://freeze.test/v1";
 const FEATURES = "http://www.opengis.net/spec/ogcapi-features-1/1.0/conf/core";
@@ -267,5 +268,49 @@ describe("standards", () => {
         expect(codes([170, -10, -170, 10])).toContain("selection.area-crosses-antimeridian");
         expect(codes([-170, -10, 170, 10])).toContain("selection.area-crosses-antimeridian");
         expect(codes([10, 40, 20, 50])).not.toContain("selection.area-crosses-antimeridian");
+    });
+});
+
+describe("what a catalog sends is not trusted", () => {
+    it("T2: an answer larger than the limit is cancelled and refused", async () => {
+        const big = JSON.stringify(page([{...feature("a"), properties: {datetime: "2024-06-01T00:00:00Z", filler: "x".repeat(5000)}}]));
+        const {client} = await connect(() => new Response(big, {status: 200, headers: {"Content-Type": "application/json"}}), {method: "GET", maxResponseBytes: 2000});
+        await expect(client.search({}).collect()).rejects.toMatchObject({code: "http.too-large", params: expect.objectContaining({maxBytes: 2000})});
+        const {client: roomy} = await connect(() => new Response(big, {status: 200, headers: {"Content-Type": "application/json"}}), {method: "GET"});
+        expect(await roomy.search({}).collect()).toHaveLength(1);
+    });
+
+    it("T3: only http and https links are followed, and an application may refuse more", async () => {
+        const {client, calls} = await connect(() => json(200, page([feature("a")], "javascript:alert(1)")), {method: "GET"});
+        await expect(client.search({}).collect()).rejects.toMatchObject({code: "link.scheme", params: {scheme: "javascript"}});
+        expect(calls).toHaveLength(1);
+        const {client: fenced, calls: asked} = await connect(() => json(200, page([feature("a")], "https://internal.test/admin?page=2")),
+            {method: "GET", allowLink: (url) => url.hostname === "freeze.test"});
+        await expect(fenced.search({}).collect()).rejects.toMatchObject({code: "link.refused"});
+        expect(asked.some((u) => u.includes("internal.test"))).toBe(false);
+    });
+
+    it("T4: a service or an asset with another scheme is not handed on as something to open", () => {
+        const holder = {links: [{rel: "wms", href: "javascript:alert(1)"}, {rel: "wms", href: "https://maps.test/wms", "wms:layers": ["a"]}, {rel: "xyz", href: "data:text/html,x"}]};
+        expect(serviceLinks(holder as never).map((s) => s.href)).toEqual(["https://maps.test/wms"]);
+        const item = {...feature("a"), assets: {evil: {href: "javascript:alert(1)", type: "image/tiff; application=geotiff"}, good: {href: "https://data.test/a.tif", type: "image/tiff; application=geotiff"}}};
+        expect(resolveAsset(item as never, "evil").readable).toBe("no");
+        expect(resolveAsset(item as never, "good").readable).toBe("yes");
+    });
+
+    it("T13: a name from the server cannot reach a prototype", () => {
+        const asset = (href: string) => ({href, type: "image/tiff; application=geotiff; profile=cloud-optimized", roles: ["data"], "raster:bands": [{nodata: -9999, unit: "m"}]});
+        const item = (id: string): StacItemJson => {
+            const f = feature(id) as unknown as Record<string, unknown>;
+            // As JSON.parse gives it: "__proto__" as a field of its own.
+            const assets = Object.create(null) as Record<string, unknown>;
+            assets["__proto__"] = asset(`https://data.test/${id}.tif`);
+            return {...f, assets} as unknown as StacItemJson;
+        };
+        const {spec} = cogSources([item("a"), item("b")]);
+        const said = spec.bandDescriptions as Record<string, unknown> | undefined;
+        expect(said && Object.keys(said)).toEqual(["__proto__"]);
+        expect(JSON.stringify(spec)).toContain('"__proto__":{');
+        expect(({} as Record<string, unknown>).unit).toBeUndefined();
     });
 });

@@ -68,7 +68,7 @@
   },
   "homepage": "https://github.com/felipecarrillo100/stac-finder#readme",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "peerDependencies": {
     "ogc-cql2": "^1.6.2"

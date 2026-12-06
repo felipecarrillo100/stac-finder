@@ -104,6 +104,19 @@ export interface StacClientOptions {
      * Default `"first-page"`.
      */
     verify?: "first-page" | "never";
+    /**
+     * The largest answer the client reads, in bytes. Default 64 MiB. A larger one is cancelled and the request
+     * fails with `http.too-large`: a catalog is not trusted to send only what is reasonable.
+     */
+    maxResponseBytes?: number;
+    /**
+     * Decides whether a URL may be requested: called for every request (the catalog's own URL, and every link a
+     * search, a listing or a crawl follows) with the URL as it would be asked. Return false to refuse it
+     * (`link.refused`). Only http and https URLs are ever requested, with or without this option. For
+     * applications that run on a server, where a link in a catalog could point into the server's own network:
+     * allow the hosts you mean to read.
+     */
+    allowLink?: (url: URL) => boolean;
     /** What an earlier session learned about this server. Ignored when its `url` is not this API's URL. */
     profile?: ServerProfile;
     /**
@@ -1693,7 +1706,8 @@ export function describe(c: StacCollectionJson): CollectionDescription {
     const assets = Object.entries(c.item_assets ?? {}).filter(([k, a]) => isDataAsset(k, a))
         .map(([key, a]) => ({key, mediaType: assetMediaType(a).mediaType, title: a.title as string | undefined, roles: (a.roles as string[] | undefined) ?? [],
             type: a.type as string | undefined, bands: assetBands(a)}));
-    const commonNames: Record<string, string> = {};
+    // Keyed by names from the server: a record without a prototype, so that no name can reach one.
+    const commonNames: Record<string, string> = Object.create(null) as Record<string, string>;
     for (const a of assets) for (const b of a.bands) if (b.commonName && !commonNames[b.commonName]) commonNames[b.commonName] = a.key;
     const index = Object.entries((c as { assets?: Record<string, { href?: string; type?: string; roles?: string[] }> }).assets ?? {})
         .find(([key, a]) => typeof a?.href === "string" && (a.roles?.includes("collection-mirror") || /parquet/i.test(a.type ?? "") || key === "geoparquet-items"));

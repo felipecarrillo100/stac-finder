@@ -237,6 +237,11 @@ export function footprintOf(item: StacItemJson): Ring[][] {
  * @category Selection helpers
  */
 export function coverageOf(item: StacItemJson, area: AreaInput, n = 64): number {
+    // The cheap test first: an item whose bbox misses the area covers none of it.
+    if (Array.isArray(item.bbox) && item.bbox.length >= 4) {
+        const b = item.bbox.length >= 6 ? [item.bbox[0], item.bbox[1], item.bbox[3], item.bbox[4]] as Bbox : item.bbox as unknown as Bbox;
+        if (!bboxesIntersect(b, bboxOf(area))) return 0;
+    }
     const points = samplePoints(area, n);
     const total = points.reduce((a, p) => a + p.w, 0);
     if (!total) return 0;

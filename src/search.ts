@@ -486,7 +486,8 @@ function safeMatches(item: StacItemJson, request: StacSearchRequest, parts: { ar
  */
 export function followNext(link: StacLink, current: HttpRequestSpec): HttpRequestSpec {
     const method = (link.method ?? "GET").toUpperCase() === "POST" ? "POST" : "GET";
-    const headers: Record<string, string> = {...current.headers};
+    // Header names come from the server: a record without a prototype.
+    const headers: Record<string, string> = Object.assign(Object.create(null) as Record<string, string>, current.headers);
     for (const [k, v] of Object.entries(link.headers ?? {})) headers[k] = Array.isArray(v) ? v.join(", ") : v;
     if (method === "GET") {
         delete headers["Content-Type"];

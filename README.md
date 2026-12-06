@@ -17,6 +17,9 @@ npm install stac-finder ogc-cql2
 [`ogc-cql2`](https://www.npmjs.com/package/ogc-cql2) (1.6.2 or later) is a peer dependency: the application
 installs it, so that it has one copy of it, shared with everything else that uses CQL2 filters.
 
+It runs on Node 20 or later and in current browsers, and is published as ES modules only (`import`, not
+`require`).
+
 stac-finder has no dependency on LuciadRIA. Its `HttpRequestOptions` (`credentials`, `requestHeaders`,
 `requestParameters`) has the same shape as LuciadRIA's, so an application passes the same objects to both.
 

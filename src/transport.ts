@@ -35,9 +35,58 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 export function anySignal(signals: AbortSignal[]): AbortSignal {
     const any = (AbortSignal as unknown as { any?: (s: AbortSignal[]) => AbortSignal }).any;
     if (any) return any(signals);
+    // Without AbortSignal.any: the first signal to abort aborts the joint one, and the listeners on the others are
+    // taken off, so that a long-lived signal does not keep one per request.
     const c = new AbortController();
-    for (const s of signals) s.addEventListener("abort", () => c.abort(s.reason), {once: true});
+    const stop = (s: AbortSignal) => () => {
+        c.abort(s.reason);
+        for (const [other, listener] of listeners) other.removeEventListener("abort", listener);
+    };
+    const listeners = signals.map((s): [AbortSignal, () => void] => [s, stop(s)]);
+    for (const [s, listener] of listeners) {
+        if (s.aborted) { listener(); break; }
+        s.addEventListener("abort", listener, {once: true});
+    }
     return c.signal;
+}
+
+/** The largest answer read when the client's `maxResponseBytes` is not given. */
+const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The text of an answer, read no further than `max` bytes: a larger one is cancelled and refused, so that what a
+ * server chooses to send costs neither the memory nor the wait.
+ */
+async function readText(response: Response, max: number, url: string): Promise<string> {
+    const tooLarge = () => requestError(`The answer of ${url} is larger than ${Math.round(max / 1048576 * 10) / 10} MiB (maxResponseBytes)`, response.status, url, undefined, [],
+        {code: "http.too-large", params: {maxBytes: max}});
+    const declared = Number(response.headers.get("Content-Length"));
+    const reader = response.body?.getReader();
+    if (declared > max) {
+        await reader?.cancel().catch(() => undefined);
+        throw tooLarge();
+    }
+    if (!reader) {
+        const text = await response.text();
+        if (text.length > max) throw tooLarge();
+        return text;
+    }
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > max) {
+            await reader.cancel().catch(() => undefined);
+            throw tooLarge();
+        }
+        chunks.push(value);
+    }
+    const all = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { all.set(c, at); at += c.length; }
+    return new TextDecoder().decode(all);
 }
 
 /**
@@ -59,6 +108,22 @@ export class Transport {
         const f = this.options.fetch ?? fetch;
         const retry = {attempts: 3, statuses: [429, 502, 503, 504], backoffMs: 1000, ...this.options.retry};
         if (attempts !== undefined) retry.attempts = attempts;
+        // A catalog is read over http or https, and nothing else: a link in a document from somewhere cannot make the
+        // client open a file:, data: or javascript: URL. An application that runs on a server can narrow it further.
+        let target: URL;
+        try {
+            target = new URL(spec.url);
+        } catch (e) {
+            throw requestError(`Not a URL: ${spec.url}`, undefined, spec.url, undefined, [], {code: "link.invalid", cause: e});
+        }
+        if (target.protocol !== "http:" && target.protocol !== "https:") {
+            throw requestError(`${target.protocol} URLs are not followed (${spec.url.slice(0, 80)}): a catalog is read over http or https`, undefined, undefined, undefined, [],
+                {code: "link.scheme", params: {scheme: target.protocol.replace(":", "")}});
+        }
+        if (this.options.allowLink && !this.options.allowLink(target)) {
+            throw requestError(`${spec.url} is not followed: the application's allowLink refused it`, undefined, spec.url, undefined, [], {code: "link.refused"});
+        }
+        const maxBytes = this.options.maxResponseBytes ?? MAX_RESPONSE_BYTES;
         const url = this.options.rewriteUrl ? this.options.rewriteUrl(spec.url) : spec.url;
         let attempt = 0;
         for (;;) {
@@ -82,7 +147,7 @@ export class Transport {
                 if (signal?.aborted) throw signal.reason;
                 continue;
             }
-            const text = await response.text();
+            const text = await readText(response, maxBytes, spec.url);
             let json: unknown = undefined;
             try { json = text ? JSON.parse(text) : undefined; } catch { json = text; }
             if (response.ok) {
