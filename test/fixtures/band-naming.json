@@ -1,5 +1,5 @@
 {
- "description": "Real items and the names, roles and aliases the naming rule (src/naming.ts) must give their GeoTIFF data assets. Items recorded by spikes/record-naming-fixtures.spike.ts on 2026-11-20; expectations re-recorded on 2026-11-27.",
+ "description": "Real items and the names, roles and aliases the naming rule (src/naming.ts) must give their GeoTIFF data assets. Items recorded by spikes/record-naming-fixtures.spike.ts on 2026-11-20; expectations re-recorded on 2026-11-27 and 2026-12-13 (roles from centre wavelength, 1.1.0).",
  "cases": [
   {
    "source": "Planetary Computer Sentinel-2",
@@ -406,7 +406,9 @@
       {
        "name": "B05",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -417,7 +419,9 @@
       {
        "name": "B06",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -428,7 +432,9 @@
       {
        "name": "B07",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -451,7 +457,9 @@
       {
        "name": "B09",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "nir09",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -486,7 +494,8 @@
       {
        "name": "B8A",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "roleLeftOut": "rededge"
       }
      ]
     },
@@ -940,7 +949,9 @@
       {
        "name": "B05",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -951,7 +962,9 @@
       {
        "name": "B06",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -962,7 +975,9 @@
       {
        "name": "B07",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -985,7 +1000,9 @@
       {
        "name": "B09",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "nir09",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -1020,7 +1037,8 @@
       {
        "name": "B8A",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "roleLeftOut": "rededge"
       }
      ]
     },
@@ -1670,7 +1688,9 @@
        "source": "key",
        "aliases": [
         "B06"
-       ]
+       ],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -1683,7 +1703,9 @@
        "source": "key",
        "aliases": [
         "B07"
-       ]
+       ],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -1696,7 +1718,9 @@
        "source": "key",
        "aliases": [
         "B05"
-       ]
+       ],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -2414,7 +2438,9 @@
        "source": "key",
        "aliases": [
         "B06"
-       ]
+       ],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -2427,7 +2453,9 @@
        "source": "key",
        "aliases": [
         "B07"
-       ]
+       ],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -2440,7 +2468,9 @@
        "source": "key",
        "aliases": [
         "B05"
-       ]
+       ],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3084,7 +3114,9 @@
       {
        "name": "B05",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3095,7 +3127,9 @@
       {
        "name": "B06",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3106,7 +3140,9 @@
       {
        "name": "B07",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3776,7 +3812,9 @@
       {
        "name": "B05",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge071",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3787,7 +3825,9 @@
       {
        "name": "B06",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge075",
+       "roleFrom": "wavelength"
       }
      ]
     },
@@ -3798,7 +3838,9 @@
       {
        "name": "B07",
        "source": "key",
-       "aliases": []
+       "aliases": [],
+       "role": "rededge078",
+       "roleFrom": "wavelength"
       }
      ]
     },

@@ -261,6 +261,8 @@ stableKey
 aliases
 name
 role?
+roleFrom?
+roleLeftOut?
 source
 
 ### PageCursor
@@ -665,6 +667,7 @@ spec
 access?
 assets?
 collection?
+inferRoles?
 names?
 open?
 per?

@@ -1,0 +1,329 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "HLS.L30.T32TMT.2026337T101030.v2.0",
+   "bbox": [
+    7.997662,
+    46.861311,
+    9.13047,
+    47.853628
+   ],
+   "type": "Feature",
+   "links": [
+    {
+     "rel": "collection",
+     "type": "application/json",
+     "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/hls2-l30"
+    },
+    {
+     "rel": "parent",
+     "type": "application/json",
+     "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/hls2-l30"
+    },
+    {
+     "rel": "root",
+     "type": "application/json",
+     "href": "https://planetarycomputer.microsoft.com/api/stac/v1/"
+    },
+    {
+     "rel": "self",
+     "type": "application/geo+json",
+     "href": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/hls2-l30/items/HLS.L30.T32TMT.2026337T101030.v2.0"
+    }
+   ],
+   "assets": {
+    "B01": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B01.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B01",
+       "common_name": "coastal",
+       "center_wavelength": 0.48,
+       "full_width_half_max": 0.02
+      }
+     ]
+    },
+    "B02": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B02.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B02",
+       "common_name": "blue",
+       "center_wavelength": 0.44,
+       "full_width_half_max": 0.06
+      }
+     ]
+    },
+    "B03": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B03.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B03",
+       "common_name": "green",
+       "center_wavelength": 0.56,
+       "full_width_half_max": 0.06
+      }
+     ]
+    },
+    "B04": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B04.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B04",
+       "common_name": "red",
+       "center_wavelength": 0.65,
+       "full_width_half_max": 0.04
+      }
+     ]
+    },
+    "B05": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B05.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B05",
+       "common_name": "nir",
+       "center_wavelength": 0.86,
+       "full_width_half_max": 0.03
+      }
+     ]
+    },
+    "B06": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B06.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B06",
+       "common_name": "swir16",
+       "center_wavelength": 1.6,
+       "full_width_half_max": 0.08
+      }
+     ]
+    },
+    "B07": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B07.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B07",
+       "common_name": "swir22",
+       "center_wavelength": 2.2,
+       "full_width_half_max": 0.2
+      }
+     ]
+    },
+    "B09": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B09.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B09",
+       "common_name": "cirrus",
+       "center_wavelength": 1.37,
+       "full_width_half_max": 0.02
+      }
+     ]
+    },
+    "B10": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B10.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B10",
+       "common_name": "lwir11",
+       "center_wavelength": 10.9,
+       "full_width_half_max": 0.8
+      }
+     ]
+    },
+    "B11": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.B11.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "B11",
+       "common_name": "lwir12",
+       "center_wavelength": 12,
+       "full_width_half_max": 1
+      }
+     ]
+    },
+    "SAA": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.SAA.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "SAA"
+      }
+     ]
+    },
+    "SZA": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.SZA.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "SZA"
+      }
+     ]
+    },
+    "VAA": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.VAA.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "VAA"
+      }
+     ]
+    },
+    "VZA": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.VZA.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "VZA"
+      }
+     ]
+    },
+    "Fmask": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.Fmask.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "roles": [
+      "data"
+     ],
+     "eo:bands": [
+      {
+       "name": "Fmask"
+      }
+     ]
+    },
+    "thumbnail": {
+     "href": "https://hls2euwest.blob.core.windows.net/hls2/L30/32/T/MT/2026/12/03/HLS.L30.T32TMT.2026337T101030.v2.0/HLS.L30.T32TMT.2026337T101030.v2.0.jpg",
+     "type": "image/jpeg",
+     "roles": [
+      "thumbnail"
+     ]
+    }
+   },
+   "_msft:ts": "2026-12-08T02:38:43.230358Z",
+   "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+     [
+      [
+       [
+        8.354085,
+        47.851885
+       ],
+       [
+        9.13047,
+        47.853628
+       ],
+       [
+        9.128057,
+        46.865628
+       ],
+       [
+        7.997662,
+        46.861311
+       ],
+       [
+        8.354085,
+        47.851885
+       ]
+      ]
+     ]
+    ]
+   },
+   "_msft:etag": "c359690a-ce57-4b4e-993e-af534d9bd6c0",
+   "collection": "hls2-l30",
+   "properties": {
+    "sci:doi": "10.5067/HLS/HLSL30.002",
+    "datetime": "2026-12-03T10:10:30.723094Z",
+    "platform": "landsat-9",
+    "proj:code": "EPSG:32632",
+    "proj:shape": [
+     3660,
+     3660
+    ],
+    "instruments": [
+     "oli"
+    ],
+    "end_datetime": "2026-12-03T10:10:54.605639Z",
+    "view:azimuth": 107.0372336,
+    "eo:cloud_cover": 98,
+    "proj:transform": [
+     30,
+     0,
+     399960,
+     0,
+     -30,
+     5300040,
+     0,
+     0,
+     1
+    ],
+    "start_datetime": "2026-12-03T10:10:30.723094Z",
+    "view:sun_azimuth": 164.18603029,
+    "processing:software": {
+     "Cloud Masking": "Fmask v5.0.1",
+     "Atmospheric Correction": "LaSRC v3.5.1.0"
+    }
+   },
+   "stac_extensions": [
+    "https://stac-extensions.github.io/eo/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/scientific/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/processing/v1.2.0/schema.json"
+   ],
+   "stac_version": "1.0.0"
+  }
+ ]
+}

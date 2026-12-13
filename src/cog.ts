@@ -153,6 +153,11 @@ export interface CogSourcesOptions {
      * where `null` gives a band none (`{image: ["red", "green", "blue", "nir"]}`).
      */
     roles?: Record<string, string | (string | null)[]>;
+    /**
+     * `false` does not give a band that has no role the one its centre wavelength says (Sentinel-2's red-edge bands, B8A
+     * and B09, see `nameBands`). Default `true`; each role given is said in `notes`.
+     */
+    inferRoles?: boolean;
     /** Resampling per asset key, replacing the choice made from the catalog (nearest for classes and masks). */
     resampling?: Record<string, "nearest" | "bilinear">;
     /**
@@ -225,7 +230,10 @@ export interface CogSources {
     /**
      * What the application may want to tell its user about the result, as codes with their values:
      * `"cog.dates-as-mosaic"` (`dates`): the items are of several dates and were not grouped by period (`per`), so
-     * they are one mosaic in which, where they overlap, the first item with data hides the others.
+     * they are one mosaic in which, where they overlap, the first item with data hides the others;
+     * `"cog.role-from-wavelength"` (`role`, `bands`): the catalog gave these bands no role and their centre wavelength did
+     * (`inferRoles: false` turns it off); `"cog.role-left-out"` (`role`, `bands`): these bands have no role because the
+     * one they would have had, a common name several of them declare or a role several competed for, would not name one band.
      */
     notes: {
         /** The code. */
@@ -379,7 +387,8 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
             : options.assets.some((k) => k === key || nameBands([{key, bands: []}], {itemId: item.id})[0].stableKey === k);
         const keys = Object.keys(assets).filter((k) => assets[k] && typeof assets[k].href === "string" && wanted(k));
         const named = nameBands(keys.map((key) => ({key, bands: assetBands(assets[key], item)})),
-            {itemId: item.id, ...(options.names ? {names: options.names} : {}), ...(options.roles ? {roles: options.roles} : {})});
+            {itemId: item.id, ...(options.names ? {names: options.names} : {}), ...(options.roles ? {roles: options.roles} : {}),
+                ...(options.inferRoles === false ? {inferRoles: false} : {})});
         for (const k of options.assets ?? []) {
             if (!keys.includes(k) && !named.some((a) => a.stableKey === k)) skipped.push({item: item.id, key: k, reason: {code: "cog.no-such-asset"}});
         }
@@ -471,6 +480,17 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     const notes: CogSources["notes"] = [];
     const dates = new Set(kept.map((e) => String(e.item.properties?.datetime ?? e.item.properties?.start_datetime ?? "").slice(0, 10)).filter(Boolean));
     if (!options.per && dates.size > 1) notes.push({code: "cog.dates-as-mosaic", params: {dates: dates.size}});
+    // Roles given by wavelength, and roles left out: said once per role, with the bands (names are the same in every item).
+    const fromWavelength = new Map<string, Set<string>>();
+    const leftOut = new Map<string, Set<string>>();
+    for (const e of kept) {
+        for (const band of e.named.find((a) => a.key === e.key)?.bands ?? []) {
+            if (band.roleFrom && band.role) (fromWavelength.get(band.role) ?? fromWavelength.set(band.role, new Set()).get(band.role)!).add(band.name);
+            if (band.roleLeftOut) (leftOut.get(band.roleLeftOut) ?? leftOut.set(band.roleLeftOut, new Set()).get(band.roleLeftOut)!).add(band.name);
+        }
+    }
+    for (const [role, names] of fromWavelength) notes.push({code: "cog.role-from-wavelength", params: {role, bands: [...names]}});
+    for (const [role, names] of leftOut) notes.push({code: "cog.role-left-out", params: {role, bands: [...names]}});
     const sources = kept.map((e) => e.source);
     const names = sources.flatMap((x) => x.bands.map((b) => b.name));
     const combine = periods && periods.length > 1 ? "time" as const : periods ? undefined

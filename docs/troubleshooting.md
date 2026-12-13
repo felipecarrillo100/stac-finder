@@ -230,6 +230,29 @@ console.log(details.bandNaming, details.bands, details.commonNames);
 Require roles from `details.bands`, or leave `requireBands` out. It is a check only: it does not change what
 the search finds.
 
+## A band has no role, or one the catalog did not give
+
+**Symptom.** A style written with roles (`nir`, `rededge071`) finds no band in a model made by `cogSources`, or a band has
+a role its catalog never declared. `result.notes` holds `cog.role-from-wavelength` or `cog.role-left-out`.
+
+**Cause.** A role means one band, so a role is given to at most one band:
+
+- Several bands declaring one common name (Sentinel-2's B05, B06 and B07 all say `rededge`) share nothing: none of them
+  gets it. Since 1.1.0 a band with no role gets one from its centre wavelength when it is within 5 nm of Sentinel-2's
+  red-edge bands (`rededge071` 0.704 µm, `rededge075` 0.740, `rededge078` 0.783), B8A (`nir08` 0.865) or B09
+  (`nir09` 0.945), and its common name is none (HLS declares only the wavelength) or the shared `rededge`.
+  `cog.role-from-wavelength` (`role`, `bands`) says it. The catalog's own role, and one you give in `roles`, always win.
+- `cog.role-left-out` (`role`, `bands`): these bands have no role because the one they would have had would not name
+  one band: a common name several of them declare, or a role two of them competed for by wavelength. Give the roles
+  yourself in `roles`.
+- A band that declares no wavelength (Maxar's red-edge band) is not given a role: it keeps the one it declared.
+- `nir08` becomes the role `nir`, and `lwir11` the role `lwir`, when no band of the model has `nir` or `lwir`
+  (Landsat, Maxar); the band keeps its common name as an alias (`nir08`). It applies to any catalog lacking them, and
+  not to Sentinel-2, which has both `nir` (B08) and `nir08` (B8A).
+
+**What to do.** Nothing, usually. To turn the wavelength rule off, pass `inferRoles: false` to `cogSources`; to say what a
+band means, pass `roles`.
+
 ## An area across the antimeridian
 
 **Symptom.** `check` or `select` report the warning `selection.area-crosses-antimeridian`. Coverage values look
@@ -368,6 +391,8 @@ The reason an asset cannot be read: `ResolvedAsset.reasonCode`, `AssetDescriptio
 | `cog.no-such-asset` | `skipped` | | An asset key asked for is not in the item |
 | `cog.other-reference` | `skipped` | `reference`, `kept` | The asset is in another coordinate reference than the sources kept |
 | `cog.dates-as-mosaic` | `notes` | `dates` | Items of several dates were combined as one mosaic, without `per` |
+| `cog.role-from-wavelength` | `notes` | `role`, `bands` | Bands with no role got it from their centre wavelength (since 1.1.0; `inferRoles: false` turns it off) |
+| `cog.role-left-out` | `notes` | `role`, `bands` | Bands have no role because it would not name one band: a shared common name, or two bands competing for one role (since 1.1.0) |
 
 ### Reasons of `identifyStacDocument`
 

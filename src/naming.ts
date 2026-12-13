@@ -38,6 +38,14 @@ export interface NamedBand {
     role?: string;
     /** Other names that find this band: its band name in the catalog and its common name, as identifiers. */
     aliases: string[];
+    /** `"wavelength"` when the catalog gave the band no role and its centre wavelength did (see {@link nameBands}). Since 1.1.0. */
+    roleFrom?: "wavelength";
+    /**
+     * The role this band would have had but was left out, so that no role is shared: its EO common name when several
+     * single-band assets declare it (Sentinel-2's `rededge`), or the role several bands competed for by wavelength.
+     * Absent when the band has a role. Since 1.1.0.
+     */
+    roleLeftOut?: string;
 }
 
 /** The named bands of one asset. @category Assets and bands */
@@ -84,6 +92,26 @@ export function stableAssetKey(key: string, itemId?: string): string {
 const STAND_INS: Record<string, string> = {nir08: "nir", lwir11: "lwir"};
 
 /**
+ * The roles a band with none gets from its centre wavelength (micrometres): Sentinel-2's three red-edge bands, B8A and
+ * B09, as catalogs declare them (HLS gives only the wavelength; Planetary Computer and Earth Search give the three
+ * red-edge bands one shared common name). `common` is the one common name a band may declare and still get the role.
+ * To cover another band, add a row.
+ */
+const WAVELENGTH_ROLES: { role: string; wavelength: number; common?: string }[] = [
+    {role: "rededge071", wavelength: 0.704, common: "rededge"},
+    {role: "rededge075", wavelength: 0.740, common: "rededge"},
+    {role: "rededge078", wavelength: 0.783, common: "rededge"},
+    {role: "nir08", wavelength: 0.865},
+    {role: "nir09", wavelength: 0.945},
+];
+
+/**
+ * How far a band's centre wavelength may be from a row of {@link WAVELENGTH_ROLES} to get its role: 5 nm. Sentinel-2A
+ * and B centre their bands within about 3 nm of these values, and the nearest other row is 23 nm away.
+ */
+const WAVELENGTH_TOLERANCE = 0.005;
+
+/**
  * The bands of a list of assets, with their names, roles and aliases.
  *
  * **Names** (identity, from the asset alone):
@@ -96,8 +124,14 @@ const STAND_INS: Record<string, string> = {nir08: "nir", lwir11: "lwir"};
  * **Roles** (meaning, at most one band each): the EO common name of the band, or the role the application gives
  * in `roles`. Single-band assets claim first: Planetary Computer's `B04` is `red`, not the first band of its
  * 3-band `visual`. A common name that several single-band assets share is nobody's role (Sentinel-2's three
- * `rededge`): it would mean a different band on each catalog. `nir08` and `lwir11` stand in for `nir` and `lwir`
+ * `rededge`): it would mean a different band on each catalog; the wavelength rule below gives them theirs. `nir08` and `lwir11` stand in for `nir` and `lwir`
  * when no band has those (Landsat). A role that is another band's name is not given: the name wins.
+ *
+ * A band that still has no role gets one from its centre wavelength, when it is within 5 nm of Sentinel-2's red-edge bands
+ * (`rededge071` 0.704 µm, `rededge075` 0.740, `rededge078` 0.783), B8A (`nir08` 0.865) or B09 (`nir09` 0.945) and its
+ * common name is none (HLS) or the shared `rededge` (Planetary Computer, Earth Search); `roleFrom` says so. Two bands
+ * for one role get neither; a band the application refused gets none; `inferRoles: false` turns this off. A band
+ * left without the role its shared common name would give says so in `roleLeftOut`.
  *
  * **Aliases**: the band's own name in the catalog (`B04`, `OLI_B4`) and its common name when that is not its role
  * (`nir08` for a band whose role is `nir`), unless a band has that name or role, another band claimed it first
@@ -106,7 +140,8 @@ const STAND_INS: Record<string, string> = {nir08: "nir", lwir11: "lwir"};
  * @param assets The assets, in order, with their bands (from `assetBands`).
  * @param options `itemId`: the item's id, for stable keys. `names`: band names per asset key (the key as in the
  *   item, or the stable key), one for a single-band asset or a list in band order. `roles`: roles per asset key in
- *   the same way; `null` in a list (or `""`) gives a band no role.
+ *   the same way; `null` in a list (or `""`) gives a band no role. `inferRoles`: `false` does not give roles from
+ *   centre wavelengths (default `true`, since 1.1.0).
  * @returns One entry per asset, in the order of `assets`.
  * @example
  * ```ts
@@ -121,6 +156,7 @@ export function nameBands(assets: { key: string; bands: BandDescriptor[] }[], op
     itemId?: string;
     names?: Record<string, string | string[]>;
     roles?: Record<string, string | (string | null)[]>;
+    inferRoles?: boolean;
 } = {}): NamedAsset[] {
     const givenFor = <T>(map: Record<string, T> | undefined, a: { key: string; stableKey: string }): T | undefined => map?.[a.key] ?? map?.[a.stableKey];
     const length = (given: unknown) => (Array.isArray(given) ? given.length : 0);
@@ -186,6 +222,36 @@ export function nameBands(assets: { key: string; bands: BandDescriptor[] }[], op
         roles.add(to);
         band.role = to;
         standIns.set(band, from);
+    }
+
+    // Roles from the centre wavelength, for the bands that have none: the wavelength is the catalog's own, a role is not guessed.
+    const competing = new Map<string, NamedBand[]>();
+    if (options.inferRoles !== false) {
+        for (const a of order) {
+            named.get(a.key)!.forEach((band, i) => {
+                const wavelength = a.bands[i]?.centerWavelength;
+                if (band.role || refused.has(band) || wavelength === undefined) return;
+                const row = WAVELENGTH_ROLES.find((r) => Math.abs(wavelength - r.wavelength) <= WAVELENGTH_TOLERANCE);
+                const common = commonOf(a, i);
+                if (!row || (common && common !== row.common && common !== row.role)) return;
+                competing.set(row.role, [...(competing.get(row.role) ?? []), band]);
+            });
+        }
+        for (const [role, bands] of competing) {
+            if (bands.length !== 1) continue;
+            claim(bands[0], role);
+            if (bands[0].role === role) bands[0].roleFrom = "wavelength";
+        }
+    }
+    // Said, not silent: a band left without the role it would have had.
+    for (const a of order) {
+        named.get(a.key)!.forEach((band, i) => {
+            if (band.role || refused.has(band)) return;
+            const common = commonOf(a, i);
+            const contested = [...competing].find(([, bands]) => bands.length > 1 && bands.includes(band));
+            if (contested) band.roleLeftOut = contested[0];
+            else if (common && (singles.get(common) ?? 0) > 1) band.roleLeftOut = common;
+        });
     }
 
     // Aliases: other names a style may use for the band.

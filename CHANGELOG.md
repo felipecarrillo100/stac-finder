@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+Additions only: code written for 1.0 works unchanged, but `cogSources` and `nameBands` now give a role to bands that had
+none (below), which a saved manifest does not have. From the reports of MapEvolution (requests 14 and ria-geotiff 5).
+
+- **Roles from the centre wavelength.** A band that still has no role gets one when its `center_wavelength` is within
+  5 nm of Sentinel-2's red-edge bands (`rededge071` 0.704 µm, `rededge075` 0.740, `rededge078` 0.783), B8A (`nir08`
+  0.865) or B09 (`nir09` 0.945), and its common name is none or the shared `rededge`. Planetary Computer and Earth Search
+  declare the three red-edge bands with one common name, which gave them no role; HLS declares only their
+  wavelengths. A role the catalog or the application gives always wins, two bands for one role get neither, and a band
+  without a wavelength (Maxar's red-edge band) keeps what it declared. `inferRoles: false` (on `nameBands` and
+  `cogSources`) turns it off. The rule is a table in `src/naming.ts`: another band is another row.
+- **`cogSources` says it.** New `notes`: `cog.role-from-wavelength` (`role`, `bands`) and `cog.role-left-out`
+  (`role`, `bands`: bands left without the role a shared common name, or a competition for one role, would have given).
+  `NamedBand` has the optional `roleFrom` and `roleLeftOut`.
+- **Documented**: the stand-in of `nir08` for `nir` and of `lwir11` for `lwir` when no band has the role (Landsat,
+  Maxar), in [docs/troubleshooting.md](docs/troubleshooting.md).
+- The pinned hand-off `test/fixtures/cog-specs.json` changed: the Planetary Computer item's B05, B06, B07 and B09 have
+  roles. The copy in ria-geotiff's tests is updated with it.
+
 ## 1.0.0 (2026-12-06)
 
 The first published version. 0.1.0 was never published: it was the version the API was fine-tuned in, and each

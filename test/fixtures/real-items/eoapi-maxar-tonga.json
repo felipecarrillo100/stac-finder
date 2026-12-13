@@ -1,0 +1,513 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "1_300222120323_10400100718A2000",
+   "bbox": [
+    -175.21823521671908,
+    -21.333853635587907,
+    -175.19456059135834,
+    -21.285743913535978
+   ],
+   "type": "Feature",
+   "links": [
+    {
+     "rel": "collection",
+     "type": "application/json",
+     "href": "https://stac.eoapi.dev/collections/MAXAR_tonga_volcano21"
+    },
+    {
+     "rel": "parent",
+     "type": "application/json",
+     "href": "https://stac.eoapi.dev/collections/MAXAR_tonga_volcano21"
+    },
+    {
+     "rel": "root",
+     "type": "application/json",
+     "href": "https://stac.eoapi.dev/"
+    },
+    {
+     "rel": "self",
+     "type": "application/geo+json",
+     "href": "https://stac.eoapi.dev/collections/MAXAR_tonga_volcano21/items/1_300222120323_10400100718A2000"
+    }
+   ],
+   "assets": {
+    "visual": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-visual.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Visual (RGB) Image",
+     "eo:bands": [
+      {
+       "name": "BAND_R",
+       "common_name": "red",
+       "description": "Red"
+      },
+      {
+       "name": "BAND_G",
+       "common_name": "green",
+       "description": "Green"
+      },
+      {
+       "name": "BAND_B",
+       "common_name": "blue",
+       "description": "Blue"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-visual.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      17408,
+      17408
+     ],
+     "proj:transform": [
+      0.30517578125,
+      0,
+      684843.75,
+      0,
+      -0.30517578125,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "data-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-data-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "Data Mask",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-data-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "cloud-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-cloud-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "Cloud Polygons",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-cloud-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "water-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-water-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "Water Polygons",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-water-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "ms_analytic": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Multispectral Image",
+     "eo:bands": [
+      {
+       "name": "BAND_C",
+       "common_name": "coastal",
+       "description": "Coastal Blue"
+      },
+      {
+       "name": "BAND_B",
+       "common_name": "blue",
+       "description": "Blue"
+      },
+      {
+       "name": "BAND_G",
+       "common_name": "green",
+       "description": "Green"
+      },
+      {
+       "name": "BAND_Y",
+       "common_name": "yellow",
+       "description": "Yellow"
+      },
+      {
+       "name": "BAND_R",
+       "common_name": "red",
+       "description": "Red"
+      },
+      {
+       "name": "BAND_RE",
+       "common_name": "rededge",
+       "description": "Red Edge 1"
+      },
+      {
+       "name": "BAND_N",
+       "common_name": "nir08",
+       "description": "Near Infrared 1"
+      },
+      {
+       "name": "BAND_N2",
+       "common_name": "nir09",
+       "description": "Near Infrared 2"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      3375,
+      3375
+     ],
+     "proj:transform": [
+      1.5740740740740742,
+      0,
+      684843.75,
+      0,
+      -1.5740740740740742,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "pan_analytic": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-pan.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Panchromatic Image",
+     "eo:bands": [
+      {
+       "name": "BAND_P",
+       "description": "Pan"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-pan.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      13500,
+      13500
+     ],
+     "proj:transform": [
+      0.39351851851851855,
+      0,
+      684843.75,
+      0,
+      -0.39351851851851855,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "cloud-mask-raster": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-clouds.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Cloud/Cloud Shadow Coverage Raster",
+     "eo:bands": [
+      {
+       "name": "BAND_CM",
+       "description": "Clouds/Cloud Shadows Mask"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-clouds.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      2176,
+      2176
+     ],
+     "description": "thematic raster, 0 -> no data, 1 -> clear, 2 -> cloud, 3 -> cloud shadow",
+     "proj:transform": [
+      2.44140625,
+      0,
+      684843.75,
+      0,
+      -2.44140625,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "cloud-shadow-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-cloud-shadow-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "Cloud Shadow Polygons",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-cloud-shadow-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "water-mask-raster": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-water.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Water Mask",
+     "eo:bands": [
+      {
+       "name": "BAND_WM",
+       "description": "Water Mask"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-water.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      3375,
+      3375
+     ],
+     "proj:transform": [
+      1.5740740740740742,
+      0,
+      684843.75,
+      0,
+      -1.5740740740740742,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "ms-saturation-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms-saturation-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "MS Pixel Saturation Polygons",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms-saturation-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "terrain-shadow-mask": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-terrain-shadow-mask.gpkg",
+     "type": "application/geopackage+sqlite3",
+     "title": "Terrain Shadow Polygons",
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-terrain-shadow-mask.gpkg",
+       "title": "Public Access"
+      }
+     }
+    },
+    "ms-saturation-mask-raster": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms-saturation.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Multispectral Pixel Saturation Mask",
+     "eo:bands": [
+      {
+       "name": "BAND_SM",
+       "description": "MS/Pixel Saturation Mask"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-ms-saturation.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      3375,
+      3375
+     ],
+     "proj:transform": [
+      1.5740740740740742,
+      0,
+      684843.75,
+      0,
+      -1.5740740740740742,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    },
+    "terrain-shadow-mask-raster": {
+     "href": "s3://maxar-opendata/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-terrain-shadows.tif",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+     "title": "Terrain Shadow Mask",
+     "eo:bands": [
+      {
+       "name": "BAND_TSM",
+       "description": "Terrain Shadow Mask"
+      }
+     ],
+     "alternate": {
+      "public": {
+       "href": "https://maxar-opendata.s3.amazonaws.com/events/tonga-volcano21/ard/01/300222120323/2022-01-18/10400100718A2000-terrain-shadows.tif",
+       "title": "Public Access"
+      }
+     },
+     "proj:bbox": [
+      684843.75,
+      7639843.75,
+      690156.25,
+      7645156.25
+     ],
+     "proj:shape": [
+      3375,
+      3375
+     ],
+     "proj:transform": [
+      1.5740740740740742,
+      0,
+      684843.75,
+      0,
+      -1.5740740740740742,
+      7645156.25,
+      0,
+      0,
+      1
+     ]
+    }
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -175.21823521671908,
+       -21.285996151523733
+      ],
+      [
+       -175.21767863523755,
+       -21.33212641695964
+      ],
+      [
+       -175.20644314581045,
+       -21.333853635587907
+      ],
+      [
+       -175.194715279582,
+       -21.333728049429393
+      ],
+      [
+       -175.19456059135834,
+       -21.285743913535978
+      ],
+      [
+       -175.21823521671908,
+       -21.285996151523733
+      ]
+     ]
+    ]
+   },
+   "collection": "MAXAR_tonga_volcano21",
+   "properties": {
+    "gsd": 0.42,
+    "quadkey": "300222120323",
+    "datetime": "2022-01-18T21:43:51Z",
+    "platform": "WV03",
+    "utm_zone": 1,
+    "proj:bbox": [
+     684843.75,
+     7639843.75,
+     687300.7202148438,
+     7645156.25
+    ],
+    "proj:epsg": 32701,
+    "catalog_id": "10400100718A2000",
+    "view:azimuth": 119.7,
+    "proj:geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        684843.75,
+        7645156.25
+       ],
+       [
+        684843.75,
+        7640048.2177734375
+       ],
+       [
+        686007.080078125,
+        7639843.75
+       ],
+       [
+        687223.8159179688,
+        7639843.75
+       ],
+       [
+        687300.7202148438,
+        7645156.25
+       ],
+       [
+        684843.75,
+        7645156.25
+       ]
+      ]
+     ]
+    },
+    "tile:data_area": 12.7,
+    "view:off_nadir": 32.4,
+    "tile:clouds_area": 0.5,
+    "view:sun_azimuth": 94.5,
+    "view:sun_elevation": 60.2,
+    "tile:clouds_percent": 4,
+    "ard_metadata_version": "0.0.1",
+    "view:incidence_angle": 54
+   },
+   "stac_version": "1.0.0",
+   "stac_extensions": [
+    "https://stac-extensions.github.io/view/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/projection/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/eo/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/alternate-assets/v1.1.0/schema.json"
+   ]
+  }
+ ]
+}
