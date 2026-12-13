@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-13)
 
 Additions only: code written for 1.0 works unchanged, but `cogSources` and `nameBands` now give a role to bands that had
 none (below), which a saved manifest does not have. From the reports of MapEvolution (requests 14 and ria-geotiff 5).
