@@ -261,6 +261,25 @@ const all = cogSources(items, {open: "all"});                              // ev
 const withRoles = cogSources(items, {roles: {image: ["red", "green", "blue", "nir"]}});   // a catalog without band declarations
 ```
 
+### The files have no bands, or are one image twice
+
+**Symptom.** `notes` holds `cog.bands-not-stated` (`count`, `example`), and, for swisstopo's SWISSIMAGE or swissALTI3D, `cog.resolutions-of-one-image`
+(`gsd`, `assets`, `items`).
+
+**Cause.** The catalog gives these files no `eo:bands` or `raster:bands`, so `cogSources` cannot know how many bands each holds. It takes **one band per file**,
+named from the file name (`_2_2056_tif`). A file that really holds three bands (an RGB image) is then described as one, and a style that reads it by band
+will be wrong. When the files of one item are named alike except for their resolution (`..._2_2056.tif`, `..._0.1_2056.tif`, `gsd` 2 and 0.1), they are probably
+one image at two resolutions, not two bands of one mosaic. The note says *probably*: it compares names and `gsd`, not pixels, and stays quiet for
+different products at different resolutions (Sentinel-2's `AOT`, `SCL`, `WVP`) and for files that are not opened at once.
+
+**What to do.** Choose one resolution, and say what the file is:
+
+```ts
+const pickedKey = "swissimage-dop10_2018_2602-1197_2_2056.tif";   // the file the user chose
+// One file; if you know it holds red, green and blue, say so:
+const result = cogSources(items, {assets: [pickedKey], roles: {[pickedKey]: ["red", "green", "blue"]}});
+```
+
 With one band in all there is nothing to choose and nothing is said.
 
 ## A band has no role, or one the catalog did not give
@@ -378,6 +397,7 @@ The `code` of a `StacFinderProblem` returned by `check`, and carried by `select`
 | `selection.max-items-invalid` | error | `maxItems` | `maxItems`, `limit` |
 | `selection.area-outside-extent` | error | `area` | `bbox` |
 | `selection.area-crosses-antimeridian` | warning | `area` | `west`, `east` |
+| `selection.datetime-invalid` | error | `datetime` or `exceptDatetime.{n}` | `value` (since 1.3.0: a date or period the client cannot read, such as `"2024-13"` or `"banana"`) |
 | `selection.datetime-outside-interval` | error | `datetime` | `interval` |
 | `selection.except-excludes-everything` | error | `exceptDatetime.{n}` | `index` |
 | `selection.except-covers-datetime` | error | `exceptDatetime.{n}` | `index` |
@@ -429,6 +449,8 @@ The reason an asset cannot be read: `ResolvedAsset.reasonCode`, `AssetDescriptio
 | `cog.role-left-out` | `notes` | `role`, `bands` | Bands have no role because it would not name one band: a shared common name, or two bands competing for one role (since 1.1.0) |
 | `cog.role-stand-in` | `notes` | `role`, `from`, `bands` | No band had `role` (`nir`, `lwir`), so the band with the role `from` (`nir08`, `lwir11`) stands in for it (since 1.2.0; a role in `roles` always wins) |
 | `cog.opened-first-band` | `notes` | `band`, `bands`, `asked`? | The items have no red, green and blue and nothing in `open` was found: only `band` is opened at once, of `bands` in all (since 1.2.0; `open` chooses otherwise) |
+| `cog.bands-not-stated` | `notes` | `count`, `example` | A file opened at once has no band declarations, so it was taken for one band: `count` such files, `example` is the key of the first (since 1.3.0) |
+| `cog.resolutions-of-one-image` | `notes` | `gsd`, `assets`, `items` | Files of one item with no band declarations, named alike but for their resolution, are probably one image at several resolutions (swisstopo): `gsd` lists them, `assets` the files of the first item, `items` how many items (since 1.3.0; `assets: [key]` chooses one) |
 
 ### Reasons of `identifyStacDocument`
 

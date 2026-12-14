@@ -503,6 +503,32 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     for (const [role, names] of fromWavelength) notes.push({code: "cog.role-from-wavelength", params: {role, bands: [...names]}});
     for (const [role, {from, names}] of standIn) notes.push({code: "cog.role-stand-in", params: {role, from, bands: [...names]}});
     for (const [role, names] of leftOut) notes.push({code: "cog.role-left-out", params: {role, bands: [...names]}});
+    // Bands the catalog does not state: one band per file is assumed, so a file that holds several (an RGB image) is not described as such.
+    // Said for the files opened at once only: the lazy ones are the user's to open, and many catalogs state no bands for their single-band
+    // products (Sentinel-2's AOT, SCL, WVP), which would make the note noise.
+    const unstated = kept.filter((e) => assetBands(e.item.assets![e.key], e.item).length === 0);
+    const unstatedOpen = unstated.filter((e) => !e.source.lazy);
+    if (unstatedOpen.length) notes.push({code: "cog.bands-not-stated", params: {count: unstatedOpen.length, example: unstatedOpen[0].key}});
+    // Files of one item that state no bands and are named the same but for their resolution (swisstopo: `..._2_2056.tif`
+    // and `..._0.1_2056.tif`, gsd 2 and 0.1): probably one image at several resolutions, which are read as one band each.
+    // Different products at different resolutions (Sentinel-2's AOT, SCL and WVP) are named differently and never match.
+    const gsdOf = (e: (typeof kept)[number]) => { const g = Number((e.item.assets![e.key] as Record<string, unknown>).gsd); return Number.isFinite(g) && g > 0 ? g : undefined; };
+    const stemOf = (e: (typeof kept)[number], gsd: number) => e.key.replace(new RegExp(`(^|[^0-9.])${String(gsd).replace(/\./g, "\\.")}(?![0-9])`), "$1\u0000");
+    const resolutions: { item: StacItemJson; stem: string; entries: typeof kept }[] = [];
+    for (const e of unstated) {
+        const gsd = gsdOf(e);
+        if (gsd === undefined) continue;
+        const stem = stemOf(e, gsd);
+        if (!stem.includes("\u0000")) continue;   // the name does not carry the resolution
+        const group = resolutions.find((r) => r.item === e.item && r.stem === stem);
+        if (group) group.entries.push(e); else resolutions.push({item: e.item, stem, entries: [e]});
+    }
+    const several = resolutions.filter((r) => new Set(r.entries.map(gsdOf)).size > 1);
+    if (several.length) {
+        const [group] = several;
+        notes.push({code: "cog.resolutions-of-one-image", params: {gsd: [...new Set(group.entries.map(gsdOf) as number[])].sort((x, y) => x - y), assets: group.entries.map((e) => e.key),
+            items: new Set(several.map((r) => r.item)).size}});
+    }
     // One band opened because the library had to choose: said with how many there are, and what was asked for, if anything.
     if (fellBack && bands.size > 1) {
         const asked = Array.isArray(options.open) ? options.open : [];

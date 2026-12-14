@@ -447,6 +447,16 @@ export function summarise(d: CollectionDescription): CollectionSummary {
  */
 export function checkSelection(selection: StacSelection, collection: CollectionDetails | undefined): StacFinderProblem[] {
     const problems: StacFinderProblem[] = [];
+    // A period the client cannot read (`"2024-13"`, `"banana"`, an invalid Date): said as a problem, and not compared (NaN is never outside).
+    const parsed = (input: DatetimeInput, path: string): string | undefined => {
+        let value: string | undefined, bad = false;
+        try { value = normaliseDatetime(input); } catch { bad = true; }
+        if (!bad && value !== undefined) bad = value.split("/").some((p) => p !== ".." && Number.isNaN(Date.parse(p)));
+        if (!bad) return value;
+        problems.push({code: "selection.datetime-invalid", params: {value: input instanceof Date ? String(input) : input}, path, severity: "error",
+            message: "not a date or period the client can read (use `2024`, `2024-06`, `2024-06-01`, `2024-06-01T10:00:00Z`, or a `start/end` of them)"});
+        return undefined;
+    };
     if ((selection as { bands?: unknown }).bands !== undefined) throw new RangeError("A selection has no bands: the band roles to check are requireBands");
     if (!collection) return [{code: "selection.collection-unknown", params: {collection: selection.collection}, path: "collection", severity: "error", message: `the catalog has no collection "${selection.collection}"`}];
     const max = selection.maxItems;
@@ -465,7 +475,7 @@ export function checkSelection(selection: StacSelection, collection: CollectionD
     if (selection.area && collection.bbox && !bboxesIntersect(bboxOf(selection.area), collection.bbox)) {
         problems.push({code: "selection.area-outside-extent", params: {bbox: collection.bbox}, path: "area", severity: "error", message: `outside the collection's extent ${collection.bbox.map((v) => v.toFixed(2)).join(", ")}`});
     }
-    const dt = normaliseDatetime(selection.datetime);
+    const dt = selection.datetime === undefined ? undefined : parsed(selection.datetime, "datetime");
     if (dt) {
         const [a, b] = dt.includes("/") ? dt.split("/") : [dt, dt];
         const start = a === ".." ? -Infinity : Date.parse(a), end = b === ".." ? Infinity : Date.parse(b);
@@ -475,7 +485,7 @@ export function checkSelection(selection: StacSelection, collection: CollectionD
         }
     }
     selection.exceptDatetime?.forEach((p, i) => {
-        const e = normaliseDatetime(p);
+        const e = parsed(p, `exceptDatetime.${i}`);
         if (e === "../..") problems.push({code: "selection.except-excludes-everything", params: {index: i}, path: `exceptDatetime.${i}`, severity: "error", message: "a period open at both ends leaves out every item"});
         else if (dt && e) {
             const [a, b] = dt.includes("/") ? dt.split("/") : [dt, dt], [c, d] = e.includes("/") ? e.split("/") : [e, e];

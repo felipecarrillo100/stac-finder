@@ -1,7 +1,7 @@
 {
 "server": "NRCan CCMEO",
 "url": "https://datacube.services.geo.ca/stac/api/",
-"recorded": "2026-12-14T03:35:52.054Z",
+"recorded": "2026-12-14T05:46:45.211Z",
 "expected": {
  "connect": {
   "search": "item-search",

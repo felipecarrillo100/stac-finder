@@ -11,6 +11,7 @@ import {codeOf, datetimeRange, normaliseDatetime, planSearch, type DatetimeInput
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {absolutize, linkHref, pickLink} from "./links.js";
 import {readManyMediaTypes, readMediaTypes} from "./media-types.js";
+import {refType} from "./queryable-fields.js";
 import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type PickOptions,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
@@ -650,23 +651,29 @@ export class StacClient {
     /**
      * Where the queryables of a collection (or of the API, without one) are: the `queryables` link (the OGC relation
      * `http://www.opengis.net/def/rel/ogc/1.0/queryables`), else `{collection}/queryables` or `{url}/queryables`.
-     * Undefined when the server declares no Filter extension: then nothing is requested (servers without it answer
-     * 404, as swisstopo's does). A server that declares it is asked at the usual path when it gives no link: INPE's
-     * then answers 404, once per collection, which costs less than missing the queryables of a server that has them.
+     * A server that declares the Filter extension is asked at the usual path when it gives no link: INPE's then
+     * answers 404, once per collection, which costs less than missing the queryables of a server that has them.
+     * A server that does not declare it is asked only where it advertises the link (Earth Search declares the Query
+     * extension only and serves `eo:cloud_cover` there); with no link nothing is requested, as servers without the
+     * endpoint answer 404 (swisstopo's does). Since 1.3.0.
      */
     private async queryablesUrl(collection?: string): Promise<string | undefined> {
-        if (!this.capabilities.filter) return undefined;
-        if (!collection) return linkHref(this.landing, QUERYABLES_REL) ?? linkHref(this.landing, "queryables") ?? `${this.url}/queryables`;
+        const guess = !!this.capabilities.filter;
+        if (!collection) return linkHref(this.landing, QUERYABLES_REL) ?? linkHref(this.landing, "queryables") ?? (guess ? `${this.url}/queryables` : undefined);
         return await this.collectionLink(collection, QUERYABLES_REL, "queryables")
-            ?? `${this.collectionsUrl.replace(/\/+$/, "")}/${encodeURIComponent(collection)}/queryables`;
+            ?? (guess ? `${this.collectionsUrl.replace(/\/+$/, "")}/${encodeURIComponent(collection)}/queryables` : undefined);
     }
 
     /**
      * Properties a search can filter on: the queryables endpoint, else the collection's summaries.
      *
-     * Requests `{url}/collections/{collection}/queryables`, or `{url}/queryables` without a collection. When that
+     * Requests the collection's queryables link, else `{url}/collections/{collection}/queryables` (or the same for the
+     * API without a collection); a server without the Filter extension is asked only where it advertises the link
+     * (since 1.3.0). A property the server gives only as a `$ref` to a STAC extension's schema (Earth Search's
+     * `eo:cloud_cover`) gets its type from a short built-in table, without a request. When that
      * fails or lists no properties, the collection's summaries are used: ranges give `minimum`/`maximum` and lists
-     * give `enum`. Without a collection there is no fallback. A static catalog has no queryables endpoint: only the
+     * give `enum`. A server without the Filter extension lists only some of what it filters on (Earth Search: `eo:cloud_cover`):
+     * its endpoint's properties come first and the summaries' others after them, with `source: "summaries"`. Without a collection there is no fallback. A static catalog has no queryables endpoint: only the
      * summaries are used, without a request.
      *
      * @param collection The collection id; omit for the queryables of the whole API.
@@ -685,8 +692,14 @@ export class StacClient {
             const schema = collection ? await this.queryablesSchema(collection) : await this.apiQueryables();
             const props = Object.entries((schema?.properties ?? {}) as Record<string, Record<string, unknown>>);
             if (props.length) {
-                return props.map(([name, p]) => ({name, title: p.title as string | undefined, type: p.type as string | undefined,
+                const fromEndpoint = props.map(([name, p]): Queryable => ({name, title: p.title as string | undefined, type: (p.type as string | undefined) ?? refType(p),
                     enum: p.enum as unknown[] | undefined, minimum: p.minimum as number | undefined, maximum: p.maximum as number | undefined, source: "queryables"}));
+                if (this.capabilities.filter || !collection) return fromEndpoint;
+                // Without the Filter extension the endpoint is a partial list (Earth Search's holds `eo:cloud_cover` only, while its Query
+                // extension takes any property): the summaries' properties it does not list are kept, as `source: "summaries"`.
+                const listed = new Set(fromEndpoint.map((q) => q.name));
+                const more = await this.description(collection).then(summaryQueryables, () => []);
+                return [...fromEndpoint, ...more.filter((q) => !listed.has(q.name))];
             }
         } catch {
             // No queryables endpoint (404 on some servers): fall back to summaries.

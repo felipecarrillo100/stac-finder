@@ -35,6 +35,61 @@ const cog = (items: StacItemJson[], options?: CogSourcesOptions) => {
     return {...result, sources: expanded(result.spec)};
 };
 
+describe("cogSources says when bands are not stated (cog.bands-not-stated) and when files are one image at several resolutions (cog.resolutions-of-one-image)", () => {
+    const notes = (items: StacItemJson[], options?: CogSourcesOptions) => cogSources(items, options).notes.filter((n) => /bands-not-stated|resolutions-of-one-image/.test(n.code));
+
+    it("says both of swisstopo SWISSIMAGE: a 2 m and a 0.1 m file of an item, no bands stated", () => {
+        const items = real("swisstopo SWISSIMAGE");
+        const result = notes(items);
+        expect(result.map((n) => n.code)).toEqual(["cog.bands-not-stated", "cog.resolutions-of-one-image"]);
+        expect(result[1].params).toMatchObject({gsd: [0.1, 2], items: items.length});
+        expect(result[1].params!.assets).toEqual(expect.arrayContaining([expect.stringMatching(/_2_2056\.tif$/), expect.stringMatching(/_0\.1_2056\.tif$/)]));
+        expect(result[0].params).toMatchObject({count: 2, example: expect.stringMatching(/\.tif$/)});   // the two opened at once, one per item
+    });
+
+    it("says both of swissALTI3D (0.5 m and 2 m of a terrain model), and the zipped copies are not read as a third resolution", () => {
+        const result = notes(real("swisstopo swissALTI3D"));
+        expect(result.map((n) => n.code)).toEqual(["cog.bands-not-stated", "cog.resolutions-of-one-image"]);
+        expect(result[1].params).toMatchObject({gsd: [0.5, 2]});
+    });
+
+    it("keeps the sources it gave: the notes add words, not files or names", () => {
+        const [a] = real("swisstopo SWISSIMAGE");
+        const plain = cogSources([a]);
+        expect(plain.spec.sources.flatMap((x) => x.bands.map((b) => b.name))).toEqual(["_2_2056_tif", "_0_1_2056_tif"]);
+    });
+
+    it("says no resolutions when one file was asked for", () => {
+        const [a] = real("swisstopo SWISSIMAGE");
+        const one = Object.keys(a.assets).find((k) => /_2_2056\.tif$/.test(k))!;
+        expect(notes([a], {assets: [one]}).map((n) => n.code)).toEqual(["cog.bands-not-stated"]);
+    });
+
+    it("says neither of the real Sentinel-2, Landsat, NAIP and INPE items, whose bands are stated (or whose unstated files are not opened at once)", () => {
+        for (const source of ["Planetary Computer Sentinel-2", "Earth Search Sentinel-2", "INPE Sentinel-2 cube", "Planetary Computer Landsat", "Planetary Computer NAIP"]) {
+            expect(notes(real(source)), source).toEqual([]);
+        }
+    });
+
+    it("does not take different products at different resolutions for one image: the names differ (Sentinel-2's AOT, SCL, WVP)", () => {
+        const products = item("p", {
+            aot: {href: "https://x.test/AOT.tif", type: TIFF, gsd: 10, title: "Aerosol optical thickness"},
+            scl: {href: "https://x.test/SCL.tif", type: TIFF, gsd: 20, title: "Scene classification"},
+        });
+        expect(notes([products]).map((n) => n.code)).toEqual(["cog.bands-not-stated"]);
+    });
+
+    it("does not say resolutions for the same resolution twice, nor when the bands are stated", () => {
+        const twice = item("t", {"a_10_x.tif": {href: "https://x.test/a_10_x.tif", type: TIFF, gsd: 10}, "b_10_x.tif": {href: "https://x.test/b_10_x.tif", type: TIFF, gsd: 10}});
+        expect(notes([twice]).map((n) => n.code)).toEqual(["cog.bands-not-stated"]);
+        const stated = item("s", {
+            "img_2_x.tif": {href: "https://x.test/img_2_x.tif", type: TIFF, gsd: 2, "eo:bands": [{name: "r", common_name: "red"}]},
+            "img_0.1_x.tif": {href: "https://x.test/img_0.1_x.tif", type: TIFF, gsd: 0.1, "eo:bands": [{name: "r", common_name: "red"}]},
+        });
+        expect(notes([stated])).toEqual([]);
+    });
+});
+
 describe("cogSources says when it chose one band to open (cog.opened-first-band)", () => {
     const note = (items: StacItemJson[], options?: CogSourcesOptions) => cogSources(items, options).notes.find((n) => n.code === "cog.opened-first-band");
     const dem = item("d", {elevation: {href: "https://x.test/dem.tif", type: TIFF}, slope: {href: "https://x.test/slope.tif", type: TIFF}});
