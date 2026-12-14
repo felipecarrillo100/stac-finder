@@ -76,6 +76,11 @@ What `cogSources` chooses for you, and how to say otherwise:
 | Several dates | One mosaic of all the items | `per: "year"`, `"month"`, ... |
 | Credentials | None go to the files (`access: "none"`) | `access: "application"` |
 
+"A GeoTIFF" is decided by the media type: `image/tiff` with any parameters, or the older `image/vnd.stac.geotiff` (USGS
+Landsat still serves `image/vnd.stac.geotiff; cloud-optimized=true`); an asset with no type counts when its file ends in
+`.tif` or `.tiff`. The filters on media types (`mediaTypes` on `collections`, `mediaTypesFilter`) match the text
+exactly, so a search for Landsat COGs must list `image/vnd.stac.geotiff; cloud-optimized=true` as well.
+
 The second row surprises most people the first time. An item whose assets have no red, green and blue (a single
 elevation band, or a catalog that publishes no band declarations) opens as one band. Since 1.2.0 `notes` says so, with
 `cog.opened-first-band` (the band it chose, and how many there are); before 1.2.0 nothing told you. When the layer looks like one

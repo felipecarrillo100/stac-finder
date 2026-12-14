@@ -264,7 +264,7 @@ function kindOf(key: string, asset: Partial<StacAssetJson>, mediaType: string | 
     if (!mediaType) return "unknown";
     const t = mediaType.split(";")[0];
     if (/\+zip$|^application\/(zip|x-zip-compressed|x-tar|x-gtar|gzip|x-gzip)$/.test(t)) return "archive";
-    if (/^image\/(tiff|jp2|jpx|jpm|x-jp2)$/.test(t)) return roles.some((r) => r === "thumbnail") ? "image" : "raster";
+    if (/^image\/(tiff|vnd\.stac\.geotiff|jp2|jpx|jpm|x-jp2)$/.test(t)) return roles.some((r) => r === "thumbnail") ? "image" : "raster";
     if (/^image\/(png|jpe?g|webp|gif|avif)$/.test(t)) {
         // A PNG or JPEG is data only when its role says so; otherwise it is a picture for people.
         return roles.includes("data") && !roles.some((r) => IMAGE_ROLES.has(r)) && !/^(thumbnail|preview|rendered_preview|overview)$/i.test(key) ? "raster" : "image";

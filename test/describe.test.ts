@@ -23,6 +23,17 @@ describe("describeAsset: what an asset is", () => {
         }
     });
 
+    it("calls the older STAC GeoTIFF type a raster, and a thumbnail of it an image (USGS Landsat serves image/vnd.stac.geotiff)", () => {
+        const OLD = "image/vnd.stac.geotiff; cloud-optimized=true";
+        const landsat = {type: "Feature", stac_version: "1.0.0", id: "L", geometry: null, properties: {datetime: "2024-06-01T00:00:00Z"}, links: [], assets: {
+            red: {href: "https://usgs.test/SR_B4.TIF", type: OLD, roles: ["data"]},
+            thumb: {href: "https://usgs.test/p.TIF", type: OLD, roles: ["thumbnail"]},
+        }} as unknown as StacItemJson;
+        const d = byKey(describeAssets(landsat));
+        expect([d.red.kind, d.thumb.kind]).toEqual(["raster", "image"]);
+        expect(d.red.mediaType).toBe("image/vnd.stac.geotiff; cloud-optimized=true");
+    });
+
     it("tells data from pictures, documents and item indexes", () => {
         const s2 = byKey(describeAssets(item("earth-search-sentinel-2")));
         expect(s2.red).toMatchObject({kind: "raster", roles: ["data", "reflectance"], mediaType: "image/tiff; application=geotiff; profile=cloud-optimized", mediaTypeInferred: false});

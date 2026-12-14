@@ -152,13 +152,15 @@ function clean<T extends object>(o: T): T {
     return o;
 }
 
-const TIFF_TYPE = /^image\/tiff\b/i;
+/** `image/tiff`, and `image/vnd.stac.geotiff`: STAC's older type for a (Cloud Optimized) GeoTIFF, still served by USGS Landsat. */
+const TIFF_TYPE = /^image\/(tiff|vnd\.stac\.geotiff)\b/i;
 
 /**
  * Whether an asset is a (Cloud Optimized) GeoTIFF by media type, or by file extension when it has no type.
  *
  * @param asset The asset; `type` and `href` are read.
- * @returns `true` when `type` is `image/tiff` (any parameters, case-insensitive), or, without `type`, when `href`
+ * @returns `true` when `type` is `image/tiff`, or the older `image/vnd.stac.geotiff` (USGS Landsat serves
+ *   `image/vnd.stac.geotiff; cloud-optimized=true`), with any parameters and in any case; or, without `type`, when `href`
  *   ends in `.tif` or `.tiff` (before any query string).
  *
  * @category Assets and bands
