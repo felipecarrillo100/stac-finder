@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.1 (2026-12-14)
+
+Internal restructuring only: no behaviour change, no change to the API (`api/stac-finder.api.txt`, the three entries, the
+generated API reference and the recorded server tests are all identical to 1.2.0). `plan.ts` and `client.ts` were the two
+largest files and the ones most likely to change as servers deviate, so each concern now has a file of its own before the next
+features land in them. From the review of stac-finder by MapEvolution.
+
+- **`plan.ts` (946 lines, 495 of code) is now 292 (192 of code)**: `plan-types.ts` (the request, plan and degradation types),
+  `datetime.ts` (partial dates to the interval a server is sent), `filter.ts` (the filter of a request and its split between server and
+  client) and `request-code.ts` (the request as a query string, curl and fetch). `plan.ts` keeps `planSearch`, `describePlan` and
+  `itemMatches`, and re-exports what it held.
+- **`client.ts` (1,811 lines, 895 of code) is now 1,271 (698 of code)**: `client-types.ts` (options, results, progress, page and cursor
+  types) and `collection-description.ts` (`describe`, which the toolkit exports as `describeCollection`). `client.ts` re-exports what it held.
+- Nothing was rewritten: each declaration moved with its documentation. Six helpers became exported inside the package so that the
+  new files can share them; none is exported from an entry.
+
 ## 1.2.0 (2026-12-14)
 
 What the library chose is now said, and a preview no longer claims more than it knows. Additions only: code written for 1.1
