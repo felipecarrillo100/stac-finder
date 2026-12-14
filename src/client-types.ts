@@ -318,7 +318,7 @@ export interface Queryable {
     name: string;
     /** Human-readable title (queryables endpoint only). */
     title?: string;
-    /** JSON schema type, for example `"number"` or `"string"` (queryables endpoint only). */
+    /** JSON schema type, for example `"number"` or `"string"`: the queryables endpoint's, or, from summaries, the type of the range or of all the listed values (never `"integer"`; none when the values are mixed). */
     type?: string;
     /** Allowed values, when listed. */
     enum?: unknown[];
@@ -487,7 +487,10 @@ export interface SearchPage {
      * counts of the run this page belongs to, whatever other runs of the same search do.
      */
     rejected: Record<string, number>;
-    /** The plan the page was requested with. */
+    /**
+     * The plan in use. Its `http` and `code` are the request of the **first** page, on every page: the request that
+     * fetched a later page is `next.next` of the page before it (with the server's token in its body).
+     */
     plan: SearchPlan;
     /**
      * Cursor of the next page; undefined on the last page, when `maxItems` or `maxScanned` was reached, or when the

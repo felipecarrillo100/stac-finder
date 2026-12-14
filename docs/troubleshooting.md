@@ -364,7 +364,7 @@ The `code` of a `StacFinderError`.
 | `cog.no-geotiff` | `held`, `skipped` | No asset of the items is a GeoTIFF that can be read |
 | `stac.error` | | The default, for an error without a more specific code |
 
-Not a `StacFinderError`: a `RangeError` or `TypeError` for an argument that cannot be right, and the signal's
+Not a `StacFinderError`: a `RangeError` or `TypeError` for a misuse of the API itself (a name removed since 0.x, a selection with `bands`, options in the wrong form; your data is not checked by it, see [`check`](searching.md#check)), and the signal's
 reason for an aborted request (see [Cancelling a request](concepts.md#cancelling-a-request)).
 
 ### Problem codes of `check`

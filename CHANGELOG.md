@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.6 (2026-12-14)
+
+The small fixes of an audit of the original candidate requests, each checked against the code and a live server. One change of behaviour, small; the rest is documentation and tests. No change to `api/`.
+
+- **Summary queryables have a `type`.** `queryables()` falls back to the collection's summaries when the server serves no queryables, and gave entries with no `type` (Earth Search: 0 of 7, swisstopo: 0 of 2). They now carry the type the summary says: `"number"` for a range of numbers or a list of numbers, `"string"` for strings (a range of dates too), `"boolean"`, or the `type` of a JSON Schema summary; nothing when the values are mixed or empty, and never `"integer"` (`[2056]` cannot say). The field was already optional and nothing in the library reads it, so a value that was missing is now given.
+- **Which request is on a page, said plainly.** `page.plan` is the plan in use and its `http` and `code.curl` are the request of the **first** page, on every page, as `SearchPlan.http` always said. The request that fetched a later page is `next.next` of the page before it, with the server's token in its body. The comment of `SearchPage.plan` ("the plan the page was requested with") invited the other reading; it and the searching doc now say it, and `test/page-requests.test.ts` pins both facts. (The audit first took this for a bug; it was a documentation gap.)
+- **What throws and what does not.** The README, the concepts and the troubleshooting pages said an argument that cannot be right is refused with a `RangeError` or `TypeError`. That holds for a misuse of the API itself (a name removed since 0.x, a selection with `bands`, options in the wrong form). A search validates nothing: coordinates out of range and a malformed `datetime` are sent, and the server answers 400 or finds nothing; `check` reports an area outside the collection's extent but not a malformed date. The docs now say so, with a "check before searching" snippet. Throwing on bad input would be a change of behaviour, not a patch.
+- **A page as plain data.** `structuredClone(page)` throws a `DataCloneError` because of `footprints()`; without that member a page is plain JSON. Documented, with the two ways to get plain data (`const {footprints, ...plain} = page`, `itemFootprints(page.items)`), and pinned by a test. The method stays until 2.0.
+- **For 1.3.0, on purpose:** following the `queryables` link a server advertises even without Filter conformance (Earth Search serves `eo:cloud_cover` there and the client does not ask), notes for the same image at several resolutions and for bands not stated (swisstopo), a `curlOf` for any page in the toolkit, `check` flagging a malformed `datetime`, `StacFinderError.fromJSON`.
+
 ## 1.2.5 (2026-12-14)
 
 Internal restructuring only, no behaviour change and no change to the API (stage B of the split started in 1.2.1, limited to one part).

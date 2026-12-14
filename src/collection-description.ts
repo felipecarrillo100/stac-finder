@@ -5,11 +5,31 @@
 import {assetBands, assetMediaType, isDataAsset} from "./bands.js";
 import type {CollectionDescription, Queryable} from "./client-types.js";
 import type {Bbox, StacCollectionJson} from "./json.js";
-/** Queryables from a collection's summaries: ranges give minimum and maximum, lists give enum. */
+/**
+ * The JSON Schema type a summary says. A list: `"number"`, `"string"` or `"boolean"` when all its values are, nothing
+ * when it is empty or mixed. A range: the type of its minimum and maximum (a number, or a string for dates). A JSON
+ * Schema: its own `type`, when it is one word. Never `"integer"` invented: `[2056]` cannot say.
+ */
+function summaryType(summary: unknown): Queryable["type"] {
+    if (Array.isArray(summary)) {
+        const kinds = new Set(summary.map((v) => typeof v));
+        const [only] = kinds;
+        return kinds.size === 1 && (only === "number" || only === "string" || only === "boolean") ? only : undefined;
+    }
+    if (!summary || typeof summary !== "object") return undefined;
+    const o = summary as { type?: unknown; minimum?: unknown; maximum?: unknown };
+    if (typeof o.type === "string") return o.type;
+    const kinds = new Set([o.minimum, o.maximum].filter((v) => v !== undefined).map((v) => typeof v));
+    const [only] = kinds;
+    return kinds.size === 1 && (only === "number" || only === "string") ? only : undefined;
+}
+
+/** Queryables from a collection's summaries: ranges give minimum and maximum, lists give enum, and both give a type. */
 export function summaryQueryables(d: CollectionDescription): Queryable[] {
     return Object.entries(d.summaries).map(([name, s]) => {
         const range = s && typeof s === "object" && !Array.isArray(s) ? s as { minimum?: number; maximum?: number } : undefined;
-        return {name, minimum: range?.minimum, maximum: range?.maximum, enum: Array.isArray(s) ? s : undefined, source: "summaries" as const};
+        const type = summaryType(s);
+        return {name, ...(type ? {type} : {}), minimum: range?.minimum, maximum: range?.maximum, enum: Array.isArray(s) ? s : undefined, source: "summaries" as const};
     });
 }
 
