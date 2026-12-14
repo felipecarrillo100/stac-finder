@@ -219,7 +219,34 @@ Both carry a `code` and `params` beside the English `message`. Show your own tex
 logs and for codes you do not know. The codes are listed in [Troubleshooting](troubleshooting.md#codes).
 
 Two things are not a `StacFinderError`: an argument that cannot be right (a `RangeError` or a `TypeError`, a
-programmer's mistake), and an aborted request (the promise rejects with the signal's reason).
+programmer's mistake), and an aborted request (the promise rejects with the signal's reason; see below).
+
+### Cancelling a request
+
+A call that reads from the network takes an `AbortSignal` in its options: `search` and `resume` (then `pages`,
+`items` and `collect` reject), `select`, `dateRange`, `timeExtent`, `collectionsMediaTypes`, `probeAssetSize`, and the
+`sign` of a signer. Aborting stops the requests under way, and also a wait before a retry or for the pacing of an
+origin: nothing outlives the request.
+
+The promise then rejects with **the signal's reason**, whatever it is: a `DOMException` named `AbortError` for
+`controller.abort()`, a `TimeoutError` for `AbortSignal.timeout(ms)`, or the value you passed to `abort(reason)`. It is not a
+`StacFinderError`, so it has no `code`. Test the signal, not the error, to tell a cancellation from a failure:
+
+```ts
+const controller = new AbortController();      // a Cancel button calls controller.abort()
+try {
+    const found = await client.select({...selection}, {signal: controller.signal});
+    show(found.items);
+} catch (e) {
+    if (controller.signal.aborted) return;      // cancelled: not an error to show or to log
+    if (e instanceof StacFinderError) show(translate(e.code, e.params));
+    else throw e;
+}
+```
+
+A signal that is already aborted rejects the call before any request is sent. Aborting after the call has finished
+does nothing. A search that was cancelled has read pages that you may already have used; start a new search, or
+`resume` from the last page's `next` cursor, to continue.
 
 ## Next
 

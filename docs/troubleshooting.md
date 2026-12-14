@@ -331,7 +331,7 @@ The `code` of a `StacFinderError`.
 | `stac.error` | | The default, for an error without a more specific code |
 
 Not a `StacFinderError`: a `RangeError` or `TypeError` for an argument that cannot be right, and the signal's
-reason for an aborted request.
+reason for an aborted request (see [Cancelling a request](concepts.md#cancelling-a-request)).
 
 ### Problem codes of `check`
 

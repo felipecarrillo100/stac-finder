@@ -191,7 +191,7 @@ carries:
 | `message` | English text, for developers and logs |
 
 An argument that cannot be right is refused with a `RangeError` or a `TypeError`. An aborted request rejects with
-the signal's reason. `check` and `select` report `problems` (`StacFinderProblem`: `code`, `params`, `path`,
+the signal's reason (see [Cancelling a request](docs/concepts.md#cancelling-a-request)). `check` and `select` report `problems` (`StacFinderProblem`: `code`, `params`, `path`,
 `severity`, `message`).
 
 ```ts
@@ -257,6 +257,7 @@ See [Authentication](docs/authentication.md) and [Security](docs/security.md).
 |---|---|
 | [Concepts](docs/concepts.md) | STAC in one page, the server profile, the plan, problems and errors |
 | [Searching](docs/searching.md) | Collections, search requests, pages, cursors, `select` and `check` |
+| [From an item to a layer](docs/open-an-item.md) | Describe an item's assets, find a service or open its COGs, and say what was assumed |
 | [Authentication](docs/authentication.md) | Credentials, the `access` hook, redirects, signers, `onRequest` |
 | [Static catalogs](docs/static-catalogs.md) | How a catalog without a search endpoint is crawled, and its limits |
 | [Security](docs/security.md) | What the library does with what a catalog sends, and what it does not protect against |
