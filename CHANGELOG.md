@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.4 (2026-12-14)
+
+A fix, no new API: the older STAC type of a GeoTIFF is now recognised (the USGS media type, request 7 of the original list, still open when the technical review was checked).
+
+- **USGS Landsat opens.** Its bands are typed `image/vnd.stac.geotiff; cloud-optimized=true`, which was not read as a GeoTIFF: `isGeoTiffAsset` said `false`, `describeAsset` said `kind: "unknown"`, and `cogSources` threw `cog.no-geotiff` on a whole Landsat item. `isGeoTiffAsset` now accepts `image/vnd.stac.geotiff` as well as `image/tiff`, and `describeAsset` calls it a `raster` (an `image` when its role is `thumbnail`). Checked live: two Landsat 8 and 9 scenes now give 18 sources, none skipped.
+- **Unchanged on purpose:** `mediaTypesFilter` and the `mediaTypes` of `collections` still match the text exactly, so a search for COGs lists every spelling it wants (said in the docs of opening an item). Normalising one spelling into the other would change what `itemMediaTypes` reports.
+- Tests: the predicate on eleven media types, `describeAssets`, and `cogSources` on a Landsat-shaped item; each fails without the change.
+
 ## 1.2.3 (2026-12-14)
 
 A measurement and nothing shipped: no change to `src/`, `api/`, the docs or the package contents. It prepares the availability work (per-period counts) the technical review asked for (request 18).

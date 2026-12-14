@@ -209,6 +209,22 @@ describe("cogSources: the files of items, described for a COG reader", () => {
         expect(() => cog([])).toThrow(/at least one item/);
     });
 
+    it("reads the older STAC type of a GeoTIFF, as USGS Landsat serves it (image/vnd.stac.geotiff)", () => {
+        // The assets of a Landsat Collection 2 item, as landsatlook.usgs.gov/stac-server gives them: every band of it carries this type.
+        const OLD = "image/vnd.stac.geotiff; cloud-optimized=true";
+        const landsat = item("LC09_L2SR_test", {
+            blue: {href: "https://usgs.test/L/SR_B2.TIF", type: OLD, roles: ["data"], "eo:bands": [{name: "OLI_B2", common_name: "blue"}]},
+            green: {href: "https://usgs.test/L/SR_B3.TIF", type: OLD, roles: ["data"], "eo:bands": [{name: "OLI_B3", common_name: "green"}]},
+            red: {href: "https://usgs.test/L/SR_B4.TIF", type: OLD, roles: ["data"], "eo:bands": [{name: "OLI_B4", common_name: "red"}]},
+            thumbnail: {href: "https://usgs.test/L/t.jpg", type: "image/jpeg", roles: ["thumbnail"]},
+            "MTL.json": {href: "https://usgs.test/L/MTL.json", type: "application/json", roles: ["metadata"]},
+        });
+        const result = cog([landsat]);
+        expect(result.sources.flatMap((x) => x.bands.map((b) => b.name))).toEqual(["blue", "green", "red"]);
+        expect(result.sources.map((x) => x.url)).toEqual(["https://usgs.test/L/SR_B2.TIF", "https://usgs.test/L/SR_B3.TIF", "https://usgs.test/L/SR_B4.TIF"]);
+        expect(result.skipped).toEqual([]);
+    });
+
     it("takes the reference and the elevation hint from the collection when the items say nothing", () => {
         const collection = {type: "Collection", id: "dem", title: "Digital terrain model", description: "Heights", keywords: ["DEM"], license: "x",
             extent: {spatial: {bbox: [[5, 45, 11, 48]]}, temporal: {interval: [[null, null]]}}, links: [],

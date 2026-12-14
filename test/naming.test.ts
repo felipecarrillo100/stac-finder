@@ -13,6 +13,29 @@ const named = (item: StacItemJson) => nameBands(Object.keys(item.assets).filter(
     .map((key) => ({key, bands: assetBands(item.assets[key], item)})), {itemId: item.id});
 const names = (n: NamedAsset[]) => n.flatMap((a) => a.bands.map((b) => b.name));
 
+describe("isGeoTiffAsset", () => {
+    it.each([
+        ["image/tiff; application=geotiff; profile=cloud-optimized", true],
+        ["image/tiff", true],
+        ["IMAGE/TIFF; application=geotiff", true],
+        ["image/vnd.stac.geotiff; cloud-optimized=true", true],   // USGS Landsat
+        ["image/vnd.stac.geotiff", true],
+        [" Image/Vnd.Stac.GeoTIFF ", true],
+        ["image/jp2", false],
+        ["image/tiffx", false],
+        ["image/vnd.stac.geotiffs", false],
+        ["application/zip", false],
+        ["image/png", false],
+    ])("%s → %s", (type, expected) => {
+        expect(isGeoTiffAsset({href: "https://x.test/a.bin", type})).toBe(expected);
+    });
+
+    it("falls back on the extension when there is no type", () => {
+        expect(isGeoTiffAsset({href: "https://x.test/a.TIF?token=1"})).toBe(true);
+        expect(isGeoTiffAsset({href: "https://x.test/a.jp2"})).toBe(false);
+    });
+});
+
 describe("band naming, on the shared fixtures of real items", () => {
     it.each(cases.map((c) => [`${c.source}: ${c.item.id}`, c] as const))("%s", (_, c) => {
         const result = named(c.item);
