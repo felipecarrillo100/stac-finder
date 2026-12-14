@@ -3,6 +3,11 @@
  * Moved out of plan.ts (1.2.1); `plan.ts` re-exports them, and the entries export them as before.
  */
 import type {Cql2Json, WhereComparison} from "./cql2.js";
+// Imported for the `{@link}`s of the documentation below, which resolve in the scope of this file.
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import type {exceptFilter, splitFilter} from "./filter.js";
+import type {planSearch} from "./plan.js";
+/* eslint-enable @typescript-eslint/no-unused-vars */
 import type {AreaInput} from "./json.js";
 
 /** A date or time: an RFC 3339 string (complete or partial, such as `"2024-06"`) or a `Date`.
