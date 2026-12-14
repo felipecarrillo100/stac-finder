@@ -26,6 +26,7 @@ describe("StacClient on a static catalog", () => {
         const details = await client.collection("s2-sample");
         expect(details.queryables.map((q) => q.name)).toContain("eo:cloud_cover");
         expect(details.queryables.every((q) => q.source === "summaries")).toBe(true);
+        expect(details.queryables.find((q) => q.name === "eo:cloud_cover")?.type).toBe("number");   // from its range: the summaries say it
         expect(client.check({collection: "s2-sample", area: AREA, datetime: ["2024-01-01", null], requireBands: ["red", "nir"]}, details)).toEqual([]);
         await expect(client.collection("nope")).rejects.toThrow(/no collection "nope"/);
     });

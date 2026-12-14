@@ -195,7 +195,7 @@ carries:
 | `cause` | The error underneath, when there is one |
 | `message` | English text, for developers and logs |
 
-An argument that cannot be right is refused with a `RangeError` or a `TypeError`. An aborted request rejects with
+A misuse of the API itself (a name removed since 0.x, a selection with `bands`, options in the wrong form) throws a `RangeError` or a `TypeError`. A search does not validate its input: coordinates out of range or a malformed `datetime` are sent, and the server answers 400 or nothing; `check` compares a selection with its collection first (see [Searching](docs/searching.md#check)). An aborted request rejects with
 the signal's reason (see [Cancelling a request](docs/concepts.md#cancelling-a-request)). `check` and `select` report `problems` (`StacFinderProblem`: `code`, `params`, `path`,
 `severity`, `message`).
 

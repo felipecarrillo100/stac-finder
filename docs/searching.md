@@ -315,10 +315,10 @@ const counts = await Promise.all(collections.map((c) =>
 | `scanned` | Items read so far in this run |
 | `matched` | `{value, exact}` when the server reports a total. `exact` is false when the client filters: the total is then an upper bound |
 | `rejected` | What the client left out so far in this run, counted per requirement |
-| `plan` | The plan the page was requested with |
+| `plan` | The plan in use. Its `http` and `code` are the request of the **first** page, on every page (see below for a later one) |
 | `next` | The cursor of the next page. Undefined on the last page, when `maxItems` or `maxScanned` was reached, and when the search was stopped |
 | `stopped` | Why the client did not take a next page the server offered |
-| `footprints()` | The footprints of the page's items, as a GeoJSON FeatureCollection |
+| `footprints()` | The footprints of the page's items, as a GeoJSON FeatureCollection. A method: see "A page as plain data" below |
 
 Each footprint is a GeoJSON Feature whose `properties` hold `key`, `id`, `collection`, `datetime`, `eo:cloud_cover`, `thumbnail`
 and `footprint`. **`footprint` says what the shape is**: `"geometry"` for the item's own outline, `"bbox"` for the box
@@ -412,6 +412,27 @@ A `StacSelection` says what you want from one collection.
 | `maxScanned` | Read at most this many items. Default 10,000 |
 | `fullItems` | Read every item in full while searching. Default false |
 
+#### The request that fetched a page
+
+`page.plan` is the plan in use: its `http` (method, URL, headers, body) and `code.curl` are the request of the **first**
+page, whatever the page. The request that fetched a later page is `next.next` of the page before it, with the
+server's token in its body:
+
+```ts
+const pages: SearchPage[] = [];
+for await (const page of client.search({collections: ["sentinel-2-l2a"], limit: 50}).pages()) pages.push(page);
+const first = pages[0].plan.http;              // what page 0 was asked with
+const second = pages[0].next?.next;            // what page 1 was asked with: {method, url, headers, body}
+console.log(first.method, first.url, second?.body);
+```
+
+#### A page as plain data
+
+A page is not plain data: `footprints()` is a method, so `structuredClone(page)` throws a `DataCloneError`, and
+`JSON.stringify` leaves the member out. Everything else on it is plain JSON, so for a worker or a backend send
+`const {footprints, ...plain} = page`, or the footprints themselves as data: `itemFootprints(page.items)`. The method stays until
+2.0, as the API is frozen.
+
 ### `check`
 
 `client.check(selection, details?)` returns the problems of a selection against its collection. It makes no
@@ -434,6 +455,18 @@ const problems = client.check(selection, details);
 | `requireBands` cannot be checked: the collection does not name its bands by role | warning |
 | A filtered property is not among the collection's queryables | warning |
 | The area crosses the antimeridian | warning |
+
+`check` compares a selection with its collection; it does not validate it on its own. **A search validates nothing**: coordinates out of range
+(longitude 200), west greater than east and a malformed `datetime` (`"2024-13"`) are sent as they are, and the server answers 400
+or finds nothing. `check` reports an area outside the collection's extent (longitude 200 is outside any), and reads west greater than east as a
+box that crosses the antimeridian (a warning, or an error when that is outside the extent). It
+**says nothing of a malformed date**, so validate dates in your own form before using them:
+
+```ts
+const problems = client.check({collection: collectionId, area, datetime: "2024"});
+if (problems.some((p) => p.severity === "error")) throw new Error(problems[0].message);
+const search = client.search({collections: [collectionId], area, datetime: "2024"});
+```
 
 `requireBands` holds band roles, such as `red` and `nir`. It is not sent with the search, and the items found
 hold every band they have. When the collection names its bands by role and a role is missing, that is an error

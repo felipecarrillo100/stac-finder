@@ -238,8 +238,8 @@ if (errors.length) show(errors.map((p) => `${p.path}: ${translate(p.code, p.para
 Both carry a `code` and `params` beside the English `message`. Show your own text for a code; keep `message` for
 logs and for codes you do not know. The codes are listed in [Troubleshooting](troubleshooting.md#codes).
 
-Two things are not a `StacFinderError`: an argument that cannot be right (a `RangeError` or a `TypeError`, a
-programmer's mistake), and an aborted request (the promise rejects with the signal's reason; see below).
+Two things are not a `StacFinderError`: a misuse of the API itself (a `RangeError` or a `TypeError`: a name removed since 0.x, a
+selection with `bands`, options in the wrong form; a programmer's mistake, not a check of your data: see [`check`](searching.md#check)), and an aborted request (the promise rejects with the signal's reason; see below).
 
 ### Cancelling a request
 
