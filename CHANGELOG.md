@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.3.1 (2026-12-14)
+
+`elevationHint` stops taking radar, climate, flood and land-cover collections for elevation models (request 19). **Nothing is required of you, and one change is recommended: a guard on your side** (below). `elevationHint` keeps its signature and its return type (a reason string, or `null`), `cogSources` keeps `elevation?: {reason}`, and `api/` does not change. The answers of this release are a **subset** of the answers of 1.3.0: a collection that was flagged may not be now, and none that was not flagged is flagged now.
+
+**What was wrong.** The description of a collection counted whole. A collection that merely *named* an elevation model as an input matched: Planetary Computer's Sentinel-1 RTC ("terrain-corrected with a DEM"), the swisstopo maps "based on the swissALTI3D terrain model", a lidar point cloud, a climate model. An application that turns the hint into a default ("open as terrain") then opened radar backscatter as terrain, and a terrain layer takes one band, so a selection of two polarizations was refused. We read 1,397 collections of 9 catalogs (the report read 305 of 5): **20 were flagged by their description alone, 6 are elevation and 14 are not.** All 14 name the model after their first sentence; the 6 name it in the first sentence, at character 14 to 38.
+
+**What changed in the rule** (`src/catalog.ts`):
+
+- **The description counts in its first sentence only**, at most 300 characters. A sentence ends at `.`, `!` or `?` followed by a capital letter, a bracket or a quote, or at a line break, so `e.g. 2 m` and `v1.0` do not end it. A limit of 250 characters would have kept swissBEDROCK3D (it names the model at character 138, in its second sentence), so the rule is the sentence and not a number.
+- **Radar gets no hint from its description.** A collection with `sar:` summaries, or `item_assets` keys `hh`, `hv`, `vh` or `vv`. A keyword or a title still counts. This rests on two collections (Sentinel-1 RTC and GRD), and the first-sentence rule already removes them, so it is a second line of defence.
+- **Height above ground is a derived product**, like canopy height and hillshade (title or id, "height above ground", "above-ground height or level", hyphens and underscores allowed). Planetary Computer's `3dep-lidar-hag` has the keyword `Elevation` and was flagged by it.
+- The texts of `reason` do not change.
+
+**Which collections change** (the ids to check on your side; all from the survey, recorded in `test/fixtures/elevation-hint.json`):
+
+| Collection | Was | Now | Why |
+|---|---|---|---|
+| Planetary Computer `sentinel-1-rtc`, `sentinel-1-grd` | terrain | none | The DEM is named after the first sentence; radar |
+| Planetary Computer `3dep-lidar-copc`, `conus404`, `deltares-floods` | terrain | none | The model is named after the first sentence |
+| Planetary Computer `3dep-lidar-hag` | terrain (keyword) | none | Height above ground is derived |
+| swisstopo `ch.bafu.gefaehrdungskarte-oberflaechenabfluss`, `ch.bafu.gewaesser-uferbestockung`, `ch.bafu.gewaesser-uferbestockung_vegetation`, `ch.bafu.wald-obere_waldgrenze`, `ch.blw.erosion-fliesswegkarte`, `ch.blw.hang_steillagen`, `ch.blw.steil_terrassenlagen_rebbau`, `ch.swisstopo.geologie-swissbedrock` | terrain | none | They are maps made with a height model, not height models |
+| Copernicus Data Space `sentinel-2-l1c` | terrain | none | The model is named after the first sentence |
+| swisstopo `ch.swisstopo.swissalti3d`, `swissaltiregio`, `swisssurface3d-raster` | terrain | terrain | Named in the first sentence |
+| DEA Australia `nidem`, `ga_srtm_dem1sv1_0`, `ga_multi_ausbath_0` | terrain | terrain | Named in the first sentence |
+| `cop-dem-glo-30` (Planetary Computer, Earth Search), `nasadem`, `3dep-seamless`, `copernicus-dem`, `cop-dem-eea-10-laea-tif` | terrain | terrain | Keyword or title, not the description |
+
+**What to do on your side (recommended, not required).** Terrain is one band of heights, so decide from the hint **and** from what is opened:
+
+```ts
+const opened = cogSources(items, {collection});
+const openBands = opened.bands.filter((b) => b.open).length;
+const asTerrain = opened.elevation !== undefined && openBands === 1;
+```
+
+A hint is a default the user can change. This protects you from the next collection that a heuristic takes for something it is not; it is documented in [Open an item](docs/open-an-item.md#4-terrain-or-imagery) and in [Troubleshooting](docs/troubleshooting.md#a-collection-opens-as-terrain-and-should-not-or-does-not-and-should).
+
+**What you can rely on.** The signature and the return type of `elevationHint` and the shape of `CogSources.elevation` are frozen until 2.0. `reason` is English text for people to read: do not parse it, its wording can change. The hint is a guess about a collection and never about a selection.
+
+**Known limits.**
+
+- A collection that is elevation, with no keyword, no title and no `item_assets` key that says so, and a first sentence that does not name the product, gets no hint. Every one of the 6 description-only collections of the survey is still flagged, but that is a sample.
+- Products that are not heights and are not radar or height above ground are not covered by a rule. We saw none that the first-sentence rule did not already remove.
+- The survey is of nine catalogs on one day; the labels (elevation or not) of the table are our reading of each title and first sentence.
+
+Tests: `test/elevation-hint.test.ts` (new) checks the whole table against the recorded collections, the first-sentence rule, the radar guard, height above ground and `cogSources`; all 15 collections that are not elevation, and the constructed cases of the radar guard, height above ground and the sentence rule, fail it without the change. `spikes/record-elevation-fixtures.spike.ts` records the collections again.
+
 ## 1.3.0 (2026-12-14)
 
 What the audit of the original candidate requests left, as additions. **One change costs a request:** on a server that declares no Filter extension but advertises a `queryables` link, describing a collection now makes one more GET.

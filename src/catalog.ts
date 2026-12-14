@@ -302,11 +302,18 @@ export interface StacCandidate {
 /**
  * Whether a collection looks like elevation (a terrain or surface model, bathymetry), from its metadata, and why.
  *
- * STAC has no field that says so, so this reads what catalogs write: the keywords (`Elevation`, `DEM`, `DSM`), the
- * title and description ("digital terrain model", "digital elevation model", "surface model", DEM / DTM / DSM,
- * bathymetry) and the `item_assets` keys (`dem`, `dtm`, `dsm`, `elevation`). Derived products are not elevation:
- * vegetation or canopy height, relief shading and hillshade. A hint, not a guarantee: open such a collection with
- * `dataType: RasterDataType.ELEVATION` when it is right for you.
+ * STAC has no field that says so, so this reads what catalogs write, strongest first: the keywords (`Elevation`,
+ * `DEM`, `DSM`), the title ("digital terrain model", "digital elevation model", "surface model", DEM / DTM / DSM,
+ * bathymetry), the description, and the `item_assets` keys (`dem`, `dtm`, `dsm`, `elevation`). The description
+ * counts **only in its first sentence** (at most 300 characters): a later sentence usually mentions an elevation model
+ * as an input ("terrain-corrected using a DEM"), not as what the collection is. A collection that declares radar
+ * (`sar:` summaries, or assets `hh`, `hv`, `vh`, `vv`) gets no hint from its description. Derived products are not
+ * elevation: vegetation or canopy height, height above ground, relief shading and hillshade.
+ *
+ * **A guess about a whole collection, not a decision**, and never about a selection: terrain is one band of heights,
+ * so a selection that opens several bands is not terrain whatever this says (see "The elevation hint" in
+ * `docs/open-an-item.md`). The reason is text for people, to show: do not parse it. Before 1.3.1 the whole description
+ * counted, which took radar, climate and flood collections for elevation.
  *
  * @param collection The collection JSON (`CollectionDetails.raw`, or a collection of `StacClient.collectionsJson`).
  * @returns The evidence (`'its description says "digital terrain model"'`), or `null` when nothing points to elevation.
@@ -326,12 +333,20 @@ export function elevationHint(collection: StacCollectionJson): string | null {
     const title = collection.title ?? "";
     const description = collection.description ?? "";
     // Products derived from heights, which are not the ground: no terrain.
-    const derived = /\b(vegetation|canopy|tree|building)s? height|relief shading|shaded relief|hill ?shad/i;
+    const derived = /\b(vegetation|canopy|tree|building)s? height|height[ _-]above[ _-](the[ _-])?ground|above[ _-]?ground[ _-](height|level)|relief shading|shaded relief|hill ?shad/i;
     if (derived.test(title) || derived.test(collection.id)) return null;
     const keyword = (collection.keywords ?? []).find((k) => /^(elevation|dem|dtm|dsm|terrain|bathymetry|topography)$/i.test(k.trim()));
     if (keyword) return `its keywords include "${keyword}"`;
     const phrase = /\b(digital )?(terrain|elevation|surface|height) model\b|\bbathymetr\w*|\b(DEM|DTM|DSM)s?\b/;
-    for (const [where, text] of [["title", title], ["description", description]] as const) {
+    // Radar is backscatter, not heights, whatever its description says of the DEM it was corrected with.
+    const radar = Object.keys(collection.summaries ?? {}).some((k) => k.startsWith("sar:")) || Object.keys(collection.item_assets ?? {}).some((k) => /^(hh|hv|vh|vv)$/i.test(k));
+    // The description counts in its first sentence only: later it names an input ("terrain-corrected using a DEM"), not the product.
+    const firstSentence = (text: string) => {
+        const end = text.search(/[.!?](\s+(?=[A-Z\[("'])|$)|\n/);
+        return text.slice(0, Math.min(end < 0 ? text.length : end + 1, 300));
+    };
+    for (const [where, text] of [["title", title], ["description", firstSentence(description)]] as const) {
+        if (where === "description" && radar) continue;
         const words = phrase.exec(text) ?? (/\b(digital (terrain|elevation|surface) model|bathymetr\w*)/i.exec(text));
         if (words && !(where === "description" && derived.test(description.slice(0, 200)))) return `its ${where} says "${words[0]}"`;
     }

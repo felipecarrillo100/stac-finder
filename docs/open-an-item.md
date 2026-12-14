@@ -93,18 +93,38 @@ const everything = cogSources([item], {open: "all"});
 
 ## 4. Terrain or imagery
 
-When the data looks like elevation (the collection's keywords, title or description say so, or its `item_assets` have a
-`dem`, `dtm`, `dsm` or `elevation` key), `cogSources` says so in `elevation.reason`. Whether to open it as terrain is the application's decision:
+`cogSources` says in `elevation.reason` when the collection looks like elevation, and `elevationHint(collection)` gives the same evidence from a collection alone, before you have items. **It is a guess about a whole collection, made from text that catalogs write for people. It is never a fact about what the user picked.** STAC has no field that says "this is a height model".
+
+The evidence, strongest first (`reason` names one of them):
+
+| Evidence | Example | How far to trust it |
+|---|---|---|
+| A keyword | `Elevation`, `DEM`, `DTM`, `DSM`, `Terrain`, `Bathymetry`, `Topography` | Strong: a person tagged the collection |
+| The title | "Copernicus DEM", "digital terrain model" | Strong |
+| An `item_assets` key | `dem`, `dtm`, `dsm`, `elevation`, `height` | Fairly strong; it names a file, not the collection |
+| The description | "The swissALTI3D is a digital elevation model of Switzerland" | Weakest: only its **first sentence** counts (at most 300 characters), since 1.3.1 |
+
+Left out, whatever the text says:
+
+- **Derived products**: vegetation, canopy, tree or building height, **height above ground**, relief shading and hillshade.
+- **Radar**: a collection with `sar:` summaries, or assets `hh`, `hv`, `vh` or `vv`, gets no hint from its description, because "terrain-corrected with a DEM" names an input. A keyword or a title still counts.
+
+A catalog that says nothing gives no hint, so a hint missing is not proof that the data is not elevation.
+
+**Guard against a wrong guess.** Terrain is **one band of heights**. A selection that opens several bands (the polarizations of radar, a stack of layers) is imagery whatever the hint says, and a hint is a default the user can change, not a decision:
 
 ```ts
 const opened = cogSources(items, {collection});
-const asTerrain = opened.elevation !== undefined;
+const openBands = opened.bands.filter((b) => b.open).length;
+// The hint is about the collection; what is opened is the selection. Terrain only when both agree.
+const asTerrain = opened.elevation !== undefined && openBands === 1;
 const spec = asTerrain ? {...opened.spec, terrain: true} : opened.spec;
-if (opened.elevation) show(`Opened as terrain: ${opened.elevation.reason}`);
+if (asTerrain && opened.elevation) show(`Opened as terrain: ${opened.elevation.reason}`);   // and let the user switch it
 ```
 
-`elevationHint(collection)` gives the same evidence from a collection alone, before you have items. It is a hint, not a guarantee: derived products (canopy height, hillshade) are
-left out, but a catalog that says nothing gives no hint.
+Do not parse `reason`: it is English text for people, and its wording can change. If you need to tell the kinds of evidence apart, ask for what you need from the collection itself (keywords, `item_assets`).
+
+See [A collection opens as terrain and should not](troubleshooting.md#a-collection-opens-as-terrain-and-should-not-or-does-not-and-should) when the guess is wrong.
 
 ## 5. Open it
 
