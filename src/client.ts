@@ -3,14 +3,14 @@
  * searches. Everything it returns is plain JSON; what it learns about the server is kept in a profile that can be
  * saved and restored.
  */
-import {assetMediaType, isDataAsset, normaliseMediaType} from "./bands.js";
+import {normaliseMediaType} from "./bands.js";
 import {emptyProfile, parseCapabilities, readProfile, type ServerProfile, type StacCapabilities} from "./capabilities.js";
 import type {AreaInput, StacCatalogJson, StacCollectionJson, StacItemJson, StacLink} from "./json.js";
 import {originOf} from "./http.js";
 import {codeOf, datetimeRange, normaliseDatetime, planSearch, type DatetimeInput, type QueryablesSchema, type FilterEncoding, type SearchPlan, type StacSearchRequest} from "./plan.js";
 import {bboxesIntersect, bboxOf, isGlobalBbox} from "./geometry.js";
 import {absolutize, linkHref, pickLink} from "./links.js";
-import {stableAssetKey} from "./naming.js";
+import {readManyMediaTypes, readMediaTypes} from "./media-types.js";
 import {collectionItemsPlan, crawlCollections, forgetDocuments, inParallel, staticPlan} from "./static.js";
 import {checkSelection, mediaTypeMatch, selectItems, summarise, type CollectionDetails, type CollectionSummary, type PickOptions,
     type StacSelection, type StacSelectionResult} from "./catalog.js";
@@ -1136,33 +1136,11 @@ export class StacClient {
         const cacheKey = `${collection}\n${samples}`;
         let pending = this._mediaTypes.get(cacheKey);
         if (!pending) {
-            pending = (async (): Promise<CollectionMediaTypes> => {
-                const described = await this.description(collection);
-                type Entry = { key: string; mediaType: string | null; inferred: boolean };
-                const group = (entries: Entry[]) => {
-                    const by = new Map<string, { keys: string[]; inferred: boolean }>();
-                    for (const e of entries) {
-                        if (e.mediaType === null) continue;
-                        const g = by.get(e.mediaType) ?? {keys: [], inferred: true};
-                        if (!g.keys.includes(e.key)) g.keys.push(e.key);
-                        g.inferred &&= e.inferred;
-                        by.set(e.mediaType, g);
-                    }
-                    return {mediaTypes: [...by].map(([mediaType, g]) => ({mediaType, keys: g.keys, inferred: g.inferred})),
-                        untyped: [...new Set(entries.filter((e) => e.mediaType === null).map((e) => e.key))]};
-                };
-                if (described.assets.length) {
-                    return {...group(described.assets.map((a) => ({key: a.key, mediaType: a.mediaType, inferred: false}))), source: "item_assets", items: 0};
-                }
-                const items = samples === 1
-                    ? [await this.sampleItem(collection)].filter((i): i is StacItemJson => !!i)
-                    : await this.search({collections: [collection], limit: samples, maxItems: samples}).collect(samples);
-                if (!items.length) return {mediaTypes: [], untyped: [], source: "none", items: 0};
-                // Keys are counted once per media type: per-tile keys (swisstopo) would otherwise count every tile.
-                const entries = items.flatMap((item) => Object.entries(item.assets).filter(([k, a]) => isDataAsset(k, a))
-                    .map(([k, a]): Entry => ({key: stableAssetKey(k, item.id), ...assetMediaType(a)})));
-                return {...group(entries), source: "sample-item", items: items.length, sampleItem: items[0].id};
-            })();
+            pending = readMediaTypes(collection, samples, {
+                description: (id) => this.description(id),
+                sampleItem: (id) => this.sampleItem(id),
+                sampleItems: (id, count) => this.search({collections: [id], limit: count, maxItems: count}).collect(count),
+            });
             this._mediaTypes.set(cacheKey, pending);
             const p = pending;
             p.catch(() => { if (this._mediaTypes.get(cacheKey) === p) this._mediaTypes.delete(cacheKey); });
@@ -1202,24 +1180,7 @@ export class StacClient {
         onResult?: (collection: string, mediaTypes: CollectionMediaTypes | null, error?: unknown) => void;
         onProgress?: (progress: MediaTypesProgress) => void;
     } = {}): Promise<Map<string, CollectionMediaTypes | null>> {
-        const ids = [...new Set(collections)];
-        const concurrency = Math.max(1, Math.min(16, Math.floor(options.concurrency ?? 4)));
-        const results = new Map<string, CollectionMediaTypes | null>();
-        const progress: MediaTypesProgress = {total: ids.length, done: 0, failed: 0};
-        let next = 0;
-        const worker = async () => {
-            while (next < ids.length && !options.signal?.aborted) {
-                const id = ids[next++];
-                let value: CollectionMediaTypes | null = null, error: unknown;
-                try { value = await this.collectionMediaTypes(id); } catch (e) { error = e; }
-                results.set(id, value);
-                progress.done++;
-                if (value === null) progress.failed++;
-                try { options.onResult?.(id, value, error); options.onProgress?.({...progress}); } catch (e) { console.error("collectionsMediaTypes listener failed", e); }
-            }
-        };
-        await Promise.all(Array.from({length: Math.min(concurrency, ids.length)}, worker));
-        return results;
+        return readManyMediaTypes(collections, options, (id) => this.collectionMediaTypes(id));
     }
 
     /** The items endpoint of a collection: its `items` link, else `{collections endpoint}/{id}/items`. */

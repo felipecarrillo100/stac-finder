@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.5 (2026-12-14)
+
+Internal restructuring only, no behaviour change and no change to the API (stage B of the split started in 1.2.1, limited to one part).
+
+- **The media types of a collection move out of `client.ts`** into `src/media-types.ts`: how one collection's types are read (from `item_assets`, else from sampled items) and how many are read a few at a time. `StacClient.collectionMediaTypes` and `collectionsMediaTypes` keep their signatures and their documentation, and the client keeps the cache that `reloadCollections()` clears, so nothing about when it fills or empties changed. `client.ts` goes from 1,271 to 1,232 lines.
+- **What was left in the class on purpose:** the queryables and the time extent, which are tied to the search and learning paths, and `itemsUrl`, which searches also use. Moving them would take more care than it gives back.
+- Checked against `main`: the built declarations, the runtime exports of the three entries and the typedoc output (176 files) are identical; `api/`, `test/`, `index.ts` and `toolkit.ts` have no diff.
+
 ## 1.2.4 (2026-12-14)
 
 A fix, no new API: the older STAC type of a GeoTIFF is now recognised (the USGS media type, request 7 of the original list, still open when the technical review was checked).
