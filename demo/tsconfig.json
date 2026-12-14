@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client"],
-    "paths": {"stac-finder": ["../src/index.ts"]}
+    "paths": {"stac-finder": ["../src/index.ts"], "stac-finder/toolkit": ["../src/toolkit.ts"]}
   },
   "include": ["src", "../src"]
 }

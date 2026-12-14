@@ -161,6 +161,11 @@ name means) and `combine` (`"bands"`, `"mosaic"` or `"time"`). `skipped` lists t
 code. URLs stay unsigned and name their signer; every source says `access: "none"`, so the catalog's token is
 never sent to the storage.
 
+`notes` says what `cogSources` chose or assumed, as codes with values your interface can translate: items of several dates
+opened as one mosaic, roles given from a wavelength or left out, `nir08` standing in for `nir`, and one band opened because
+the items have no red, green and blue (`cog.opened-first-band`). The codes are in [Troubleshooting](docs/troubleshooting.md#codes);
+[From an item to a layer](docs/open-an-item.md) walks the whole path from a picked item to a layer.
+
 ## Map services
 
 `serviceLinks(holder)` lists the map services a catalog, a collection or an item points to: the links of the Web
@@ -234,7 +239,9 @@ See [Authentication](docs/authentication.md) and [Security](docs/security.md).
   An application must therefore tolerate a code or a value it does not know: give a `switch` a default branch.
 - **Codes are the contract.** Message texts are for people and may change in any release.
 - **The toolkit is not frozen.** `stac-finder/toolkit` (the planner, the CQL2 helpers, the lower-level functions)
-  may change in a minor version. Such a change is said in the changelog.
+  may change in a minor version. Such a change is said in the changelog. It is where the heuristics that grow with the catalogs
+  live (`thumbnailOf`, whose list of keys grows) or that are estimates (`coverageOf`, on a grid): a frozen entry could only
+  correct them in a major version. An application that needs one to stay as it is can pin the minor version or copy it.
 - **Saved shapes carry a version**: `ServerProfile.version` and `PageCursor.version`. `connect` ignores a saved
   profile of another version; `resume` refuses a cursor of another version with the code `cursor.version`.
 - **Runtime.** Node 20 or later and current browsers; ES modules only.

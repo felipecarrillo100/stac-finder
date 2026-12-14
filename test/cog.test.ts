@@ -35,6 +35,32 @@ const cog = (items: StacItemJson[], options?: CogSourcesOptions) => {
     return {...result, sources: expanded(result.spec)};
 };
 
+describe("cogSources says when it chose one band to open (cog.opened-first-band)", () => {
+    const note = (items: StacItemJson[], options?: CogSourcesOptions) => cogSources(items, options).notes.find((n) => n.code === "cog.opened-first-band");
+    const dem = item("d", {elevation: {href: "https://x.test/dem.tif", type: TIFF}, slope: {href: "https://x.test/slope.tif", type: TIFF}});
+
+    it("says it, with the band opened and how many there are, when true colour is not there", () => {
+        expect(note([dem])).toEqual({code: "cog.opened-first-band", params: {band: "elevation", bands: 2}});
+    });
+
+    it("says what was asked for when nothing of it was found", () => {
+        expect(note([dem], {open: ["nope", "red"]})).toEqual({code: "cog.opened-first-band", params: {band: "elevation", bands: 2, asked: ["nope", "red"]}});
+        expect(note([s2("a")], {open: ["nope"]})).toEqual({code: "cog.opened-first-band", params: {band: "red", bands: 5, asked: ["nope"]}});
+    });
+
+    it("is silent when the choice was not the library's: true colour, bands asked for, all of them, or one band only", () => {
+        expect(note([s2("a")])).toBeUndefined();
+        expect(note([dem], {open: ["slope"]})).toBeUndefined();
+        expect(note([dem], {open: "all"})).toBeUndefined();
+        expect(note([item("one", {elevation: {href: "https://x.test/dem.tif", type: TIFF}})])).toBeUndefined();
+    });
+
+    it("is said once, for the items of a mosaic or a series", () => {
+        expect(cogSources([dem, item("e", {elevation: {href: "https://x.test/e.tif", type: TIFF}, slope: {href: "https://x.test/s.tif", type: TIFF}})], {})
+            .notes.filter((n) => n.code === "cog.opened-first-band")).toHaveLength(1);
+    });
+});
+
 describe("cogSources: the files of items, described for a COG reader", () => {
     it("gives one source per GeoTIFF data asset, with the band described once", () => {
         const {sources, from, bands, skipped, periods, elevation} = cog([s2("a")]);

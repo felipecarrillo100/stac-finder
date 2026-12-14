@@ -230,10 +230,29 @@ console.log(details.bandNaming, details.bands, details.commonNames);
 Require roles from `details.bands`, or leave `requireBands` out. It is a check only: it does not change what
 the search finds.
 
+## A layer opens with one band
+
+**Symptom.** A layer made by `cogSources` shows one grey band, and you expected colour. `result.notes` holds
+`cog.opened-first-band` (`band`, `bands`, and `asked` when `open` named bands).
+
+**Cause.** At first sight `cogSources` opens `red`, `green` and `blue` when the items have all three roles. When they do not (an
+elevation model, a catalog that publishes no band declarations, a role missing or shared), it opens the first band of the first
+asset and leaves the rest `lazy`: they open when a style first reads them. `band` is the one it chose.
+
+**What to do.** Say which bands to open, or give the roles the catalog leaves out:
+
+```ts
+const named = cogSources(items, {open: ["nir", "red", "green"]});          // by name, alias or role
+const all = cogSources(items, {open: "all"});                              // every band
+const withRoles = cogSources(items, {roles: {image: ["red", "green", "blue", "nir"]}});   // a catalog without band declarations
+```
+
+With one band in all there is nothing to choose and nothing is said.
+
 ## A band has no role, or one the catalog did not give
 
 **Symptom.** A style written with roles (`nir`, `rededge071`) finds no band in a model made by `cogSources`, or a band has
-a role its catalog never declared. `result.notes` holds `cog.role-from-wavelength` or `cog.role-left-out`.
+a role its catalog never declared. `result.notes` holds `cog.role-from-wavelength`, `cog.role-left-out` or `cog.role-stand-in`.
 
 **Cause.** A role means one band, so a role is given to at most one band:
 
@@ -248,7 +267,8 @@ a role its catalog never declared. `result.notes` holds `cog.role-from-wavelengt
 - A band that declares no wavelength (Maxar's red-edge band) is not given a role: it keeps the one it declared.
 - `nir08` becomes the role `nir`, and `lwir11` the role `lwir`, when no band of the model has `nir` or `lwir`
   (Landsat, Maxar); the band keeps its common name as an alias (`nir08`). It applies to any catalog lacking them, and
-  not to Sentinel-2, which has both `nir` (B08) and `nir08` (B8A).
+  not to Sentinel-2, which has both `nir` (B08) and `nir08` (B8A). Since 1.2.0 `cog.role-stand-in` (`role`, `from`, `bands`) says it,
+  and a `nir` you give in `roles` wins.
 
 **What to do.** Nothing, usually. To turn the wavelength rule off, pass `inferRoles: false` to `cogSources`; to say what a
 band means, pass `roles`.
@@ -393,6 +413,8 @@ The reason an asset cannot be read: `ResolvedAsset.reasonCode`, `AssetDescriptio
 | `cog.dates-as-mosaic` | `notes` | `dates` | Items of several dates were combined as one mosaic, without `per` |
 | `cog.role-from-wavelength` | `notes` | `role`, `bands` | Bands with no role got it from their centre wavelength (since 1.1.0; `inferRoles: false` turns it off) |
 | `cog.role-left-out` | `notes` | `role`, `bands` | Bands have no role because it would not name one band: a shared common name, or two bands competing for one role (since 1.1.0) |
+| `cog.role-stand-in` | `notes` | `role`, `from`, `bands` | No band had `role` (`nir`, `lwir`), so the band with the role `from` (`nir08`, `lwir11`) stands in for it (since 1.2.0; a role in `roles` always wins) |
+| `cog.opened-first-band` | `notes` | `band`, `bands`, `asked`? | The items have no red, green and blue and nothing in `open` was found: only `band` is opened at once, of `bands` in all (since 1.2.0; `open` chooses otherwise) |
 
 ### Reasons of `identifyStacDocument`
 

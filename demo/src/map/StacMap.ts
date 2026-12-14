@@ -86,6 +86,8 @@ export class StacMap {
     /** Extents drawn faint (unsure collections). */
     private faint = new Set<string>();
     private readonly footprints: KeyedLayer;
+    /** The keys of the footprints that are the box of a bbox, not an outline. */
+    private boxes = new Set<string>();
     private readonly area: KeyedLayer;
     private readonly handles: Handle[] = [];
     private readonly codec = new GeoJsonCodec();
@@ -128,8 +130,10 @@ export class StacMap {
             };
         });
         // Items: chosen in the accent colour, the focused one (its details shown) thicker, hover in amber.
-        this.footprints = new KeyedLayer(this.map, "Item footprints", (_k, s) => ({
-            stroke: s.hot ? palette.hover : s.chosen || s.focus ? palette.accent : "rgba(255,255,255,0.6)",
+        // An item with no geometry is drawn as the box of its bbox (properties.footprint of itemFootprints is "bbox"): fainter,
+        // so that it does not pass for the outline of a scene.
+        this.footprints = new KeyedLayer(this.map, "Item footprints", (k, s) => ({
+            stroke: s.hot ? palette.hover : s.chosen || s.focus ? palette.accent : this.boxes.has(k) ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.6)",
             width: s.hot ? 3 : s.focus ? 3.5 : s.chosen ? 2 : 1,
             fill: s.hot ? "rgba(253,230,138,0.22)" : s.chosen ? "rgba(56,189,248,0.18)" : s.focus ? "rgba(56,189,248,0.08)" : "rgba(0,0,0,0)",
         }));
@@ -198,6 +202,7 @@ export class StacMap {
     /** Draws item footprints, keyed by itemKey. */
     setItems(items: StacItemJson[]) {
         const fc = itemFootprints(items);
+        this.boxes = new Set(fc.features.filter((f) => f.properties.footprint === "bbox").map((f) => f.id));
         this.footprints.set(fc.features.map((f) => ({key: f.id, shape: this.codec.decodeGeometryObject(f.geometry as never, crs84) as Feature["shape"]})));
     }
 

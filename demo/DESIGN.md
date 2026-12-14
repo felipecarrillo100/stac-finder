@@ -47,7 +47,8 @@ QGIS, Earthdata Search and EarthExplorer. The pattern numbers below refer to its
   EarthExplorer's forced wizard is the anti-pattern.
 - **The map is the area, unless the user says otherwise.** The view is the search area by default; the area can
   also be the whole world or a bounding box drawn or typed by the user (pattern 9).
-  Collection extents and item footprints have distinct styles.
+  Collection extents and item footprints have distinct styles. An item with no geometry is drawn as the box of its bbox
+  (`properties.footprint` of `itemFootprints` is `"bbox"`), fainter, so that a rectangle does not pass for the outline of a scene.
 
 ## Top bar
 

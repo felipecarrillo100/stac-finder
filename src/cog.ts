@@ -162,8 +162,8 @@ export interface CogSourcesOptions {
     resampling?: Record<string, "nearest" | "bilinear">;
     /**
      * The bands to open at once, by name, alias or role; the others are `lazy`, opened when a style first reads
-     * them. Default: `red`, `green` and `blue` when the items have all three, else the first band. `"all"` opens
-     * every band.
+     * them. Default: `red`, `green` and `blue` when the items have all three, else the first band (said in `notes` as
+     * `cog.opened-first-band` when there is more than one band). `"all"` opens every band.
      */
     open?: string[] | "all";
     /**
@@ -233,7 +233,12 @@ export interface CogSources {
      * they are one mosaic in which, where they overlap, the first item with data hides the others;
      * `"cog.role-from-wavelength"` (`role`, `bands`): the catalog gave these bands no role and their centre wavelength did
      * (`inferRoles: false` turns it off); `"cog.role-left-out"` (`role`, `bands`): these bands have no role because the
-     * one they would have had, a common name several of them declare or a role several competed for, would not name one band.
+     * one they would have had, a common name several of them declare or a role several competed for, would not name one band;
+     * `"cog.opened-first-band"` (`band`, `bands`, `asked`?): the items have no red, green and blue (and nothing in `open` was found), so
+     * only `band`, the first of `bands`, is opened at once and the others open when a style first reads them (`open: "all"`, or
+     * the names in `open`, choose otherwise); `asked` lists the names of `open` that matched no band;
+     * `"cog.role-stand-in"` (`role`, `from`, `bands`): no band had `role` (`nir`, `lwir`), so the band with the role `from`
+     * (`nir08`, `lwir11`) stands in for it (a role in `roles` always wins).
      */
     notes: {
         /** The code. */
@@ -447,13 +452,17 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     const shown = periods?.[periods.length - 1];
     const first = kept.find((e) => e.source.period === shown)!.item;
     const has = (named: NamedAsset[], name: string) => resolveBandName(name, named)?.name;
+    // Said when the one band opened was a choice of the library: no red, green and blue, and nothing asked for found.
+    let fellBack: { band: string } | undefined;
     const openNames = (e: Entry): Set<string> | "all" => {
         if (options.open === "all") return "all";
         const asked = (options.open ?? []).map((n) => has(e.named, n)).filter((n): n is string => !!n);
         if (asked.length) return new Set(asked);
         const rgb = ["red", "green", "blue"].map((n) => has(e.named, n));
         if (options.open === undefined && rgb.every((n) => n)) return new Set(rgb as string[]);
-        return new Set([e.named.find((a) => kept.some((k) => k.item === e.item && k.key === a.key))?.bands[0]?.name ?? ""]);
+        const band = e.named.find((a) => kept.some((k) => k.item === e.item && k.key === a.key))?.bands[0]?.name ?? "";
+        if (e.item === first && !fellBack) fellBack = {band};
+        return new Set([band]);
     };
     const reads = (e: Entry) => { const open = openNames(e); return open === "all" || e.source.bands.some((b) => open.has(b.name)); };
     let eager = 0;
@@ -483,14 +492,22 @@ export function cogSources(items: StacItemJson[], options: CogSourcesOptions = {
     // Roles given by wavelength, and roles left out: said once per role, with the bands (names are the same in every item).
     const fromWavelength = new Map<string, Set<string>>();
     const leftOut = new Map<string, Set<string>>();
+    const standIn = new Map<string, { from: string; names: Set<string> }>();
     for (const e of kept) {
         for (const band of e.named.find((a) => a.key === e.key)?.bands ?? []) {
             if (band.roleFrom && band.role) (fromWavelength.get(band.role) ?? fromWavelength.set(band.role, new Set()).get(band.role)!).add(band.name);
+            if (band.roleStandIn && band.role) (standIn.get(band.role) ?? standIn.set(band.role, {from: band.roleStandIn, names: new Set()}).get(band.role)!).names.add(band.name);
             if (band.roleLeftOut) (leftOut.get(band.roleLeftOut) ?? leftOut.set(band.roleLeftOut, new Set()).get(band.roleLeftOut)!).add(band.name);
         }
     }
     for (const [role, names] of fromWavelength) notes.push({code: "cog.role-from-wavelength", params: {role, bands: [...names]}});
+    for (const [role, {from, names}] of standIn) notes.push({code: "cog.role-stand-in", params: {role, from, bands: [...names]}});
     for (const [role, names] of leftOut) notes.push({code: "cog.role-left-out", params: {role, bands: [...names]}});
+    // One band opened because the library had to choose: said with how many there are, and what was asked for, if anything.
+    if (fellBack && bands.size > 1) {
+        const asked = Array.isArray(options.open) ? options.open : [];
+        notes.push({code: "cog.opened-first-band", params: {band: fellBack.band, bands: bands.size, ...(asked.length ? {asked} : {})}});
+    }
     const sources = kept.map((e) => e.source);
     const names = sources.flatMap((x) => x.bands.map((b) => b.name));
     const combine = periods && periods.length > 1 ? "time" as const : periods ? undefined

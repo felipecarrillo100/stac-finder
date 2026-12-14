@@ -25,3 +25,4 @@ export {bestPerPeriod, coverArea, dedupeItems, defaultScore, groupItems, itemsCo
 export {isPlanetaryComputerItem, isPlanetaryComputerUrl} from "./assets.js";
 export {coverageOf, intersectsArea} from "./geometry.js";
 export {collectionBands, collectionRoles, SELECT_MAX_ITEMS, SELECT_MAX_ITEMS_LIMIT, SELECT_PAGE_SIZE, SELECT_SCAN_LIMIT, selectionToRequest} from "./catalog.js";
+export {thumbnailOf} from "./select.js";

@@ -1,5 +1,6 @@
 /** Formatting helpers of the explorer. */
 import {bboxOf, type Bbox, type StacItemJson} from "stac-finder";
+import {thumbnailOf as libraryThumbnailOf} from "stac-finder/toolkit";
 
 export const dateOf = (i: StacItemJson) => String(i.properties.datetime ?? i.properties.start_datetime ?? "");
 export const shortDate = (s: string | null | undefined) => (s ? s.slice(0, 10) : "…");
@@ -15,13 +16,10 @@ export function bboxSize(b: Bbox): string {
 
 export const fmtBbox = (b: Bbox) => b.map((v) => v.toFixed(4)).join(", ");
 
-/** A thumbnail of an item or collection: an asset with role thumbnail (or key thumbnail / preview), https only. */
-export function thumbnailOf(doc: { assets?: Record<string, { href?: string; roles?: string[]; type?: string }> }): string | undefined {
-    const entries = Object.entries(doc.assets ?? {});
-    const hit = entries.find(([, a]) => a.roles?.includes("thumbnail")) ?? entries.find(([k]) => /^(thumbnail|preview|rendered_preview)$/i.test(k))
-        ?? entries.find(([, a]) => a.roles?.includes("overview") && /png|jpe?g|webp/i.test(a.type ?? ""));
-    const href = hit?.[1].href;
-    return href && /^https:/.test(href) && /png|jpe?g|webp|gif/i.test(`${hit?.[1].type ?? ""}${href}`) ? href : undefined;
+/** A thumbnail of an item or collection: the library's rule (stac-finder/toolkit), https only (the page is served over https). */
+export function thumbnailOf(doc: Parameters<typeof libraryThumbnailOf>[0]): string | undefined {
+    const href = libraryThumbnailOf(doc);
+    return href && /^https:/i.test(href) ? href : undefined;
 }
 
 /** Why a request failed, in words a user can act on. */
