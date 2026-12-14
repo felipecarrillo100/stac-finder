@@ -273,6 +273,38 @@ for await (const page of search.pages()) {
 }
 ```
 
+### Counting without reading
+
+To show "N items" (on a collection card, in a results line, over a time slider) without reading the items, ask for one and read the
+total the server reports:
+
+```ts
+const total = await client.search({collections: [collectionId], area, datetime: "2024", limit: 1}).matched();
+show(total ? `${total.exact ? "" : "at most "}${total.value} items` : "number of items unknown");
+```
+
+It is one request for one item: `matched()` stops at the first page and does not read the others. What to know:
+
+- **Ask for `limit: 1`, not `limit: 0`.** Servers disagree about 0: in a measurement of six OGC API servers, four refused it (HTTP 400), one
+  answered with everything, and one accepted it. A page of one item is accepted everywhere. Without a `limit` the first page is the default
+  size (50), and costs more.
+- **`undefined` means unknown, not zero.** Some servers report no total (`client.profile.counts` is `"none"` once the client has seen one, as with
+  Planetary Computer and swisstopo in [the compatibility matrix](compatibility.md)), and a static catalog reports none (there is nothing
+  to count there, and its first page still reads documents). Show that the number is unknown. A search that finds nothing on a server that reports totals gives `{value: 0, exact: true}`.
+- **`exact: false` is an upper bound.** The client tests part of the request itself when the server cannot (a filter it does not apply, a polygon
+  sent as its bbox): the server's total counts items the client then leaves out. Show "at most N". Do not add the totals of several searches
+  and present the sum as exact.
+- **The first count of a filtered search in one collection can cost a second request**: the collection's queryables are read once to decide what
+  the server is sent, and kept for the next search.
+- **Count several collections side by side**, and keep the client's pacing in mind (`pacing.maxConcurrent`, [Troubleshooting](troubleshooting.md#429-and-retries)). A `signal` cancels them all:
+
+```ts
+const stop = new AbortController();
+const counts = await Promise.all(collections.map((c) =>
+    client.search({collections: [c.id], limit: 1}, {signal: stop.signal}).matched()));
+// a Cancel button calls stop.abort(); the promise then rejects with the signal's reason
+```
+
 ### `SearchPage`
 
 | Field | Meaning |

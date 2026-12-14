@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.2 (2026-12-14)
+
+Documents and tests only: the one line of `src/` that changed is a comment (the documentation of `StacSearch.matched()`), and
+`api/stac-finder.api.txt` is identical. From the review of stac-finder by MapEvolution, checked against the code: two of its
+requests, a `count()` and a declared/verified report of capabilities, are already answered by what the library has, so what was
+missing was the explanation, not a new member of a frozen API.
+
+- **[Counting without reading](docs/searching.md#counting-without-reading).** `client.search({...request, limit: 1}).matched()` is the
+  count: one request for one item, `{value, exact}` or `undefined`. The page says why `limit: 1` and not `limit: 0` (servers disagree about
+  0), that `undefined` is unknown and not zero, that `exact: false` is an upper bound, and how to count several collections with a
+  `signal`. Pinned by `test/counting.test.ts` (one request, `limit=1` on it, `numberMatched` and `context.matched`, no total, an upper bound
+  when the client filters, no scan when the server ignores `limit`, abort).
+- **[What the server does: declared, learned, and said](docs/concepts.md#what-the-server-does-declared-learned-and-said).** One table
+  lines up, per capability, what the server declares (`client.capabilities`), what it was seen to do (`client.profile`) and what the search
+  says it did (`search.plan`, degradations): the answer to "did it ignore my filter?" was in three places and is now in one.
+- **[Troubleshooting](docs/troubleshooting.md#a-search-returns-fewer-items-than-expected), step 0**: did the server ignore what you sent? Read the
+  plan's degradations and the profile before looking for what the client left out.
+- **Not added, on purpose**: a `count()` method and a capability-report object. They would wrap `matched()`, `capabilities` and `profile`, and
+  everything added to the frozen entries stays until 2.0. If an application needs either, it is a few lines over what exists.
+
 ## 1.2.1 (2026-12-14)
 
 Internal restructuring only: no behaviour change, no change to the API (`api/stac-finder.api.txt`, the three entries, the

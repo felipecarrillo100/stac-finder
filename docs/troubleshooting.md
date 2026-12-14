@@ -71,6 +71,20 @@ Assets have their own CORS. `probeAssetSize` returns `undefined` when the storag
 
 Check these in order.
 
+**0. Did the server ignore what you sent?** Some servers declare a filter or a sort and do not apply it. The client notices and tests
+the items itself, and says so: the plan lists it, and the profile remembers it.
+
+```ts
+const search = client.search({collections: [collectionId], area, where: {"eo:cloud_cover": {lt: 20}}});
+await search.matched();                                    // reads the first page, once
+show(search.plan.degradations);                            // filter-client-side, filter-refused, filter-inexact, sort-ignored ...
+show([client.profile.filterApplied, client.profile.sortApplied]);   // "no": the server was found to ignore it; "unknown": not seen yet
+```
+
+With `filter-client-side` or a `filterApplied` of `"no"`, the server returned items it did not filter and the client kept the ones that
+match: fewer items than the server's total are expected (see step 1). An empty result with no such degradation, and a `filterApplied` of `"yes"` or `"unknown"`, means the server
+applied your filter as far as the client could tell, and found nothing.
+
 **1. What did the client leave out?** A part in `plan.clientApplies` is tested on the items the server
 returned. `rejected` counts what was left out, per requirement.
 
