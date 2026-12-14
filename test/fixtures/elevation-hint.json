@@ -1,0 +1,442 @@
+{
+  "recorded": "2026-12-14",
+  "collections": [
+    {
+      "id": "ch.swisstopo.swissalti3d",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": true,
+      "title": "swissALTI3D",
+      "summaries": {},
+      "item_assets": {},
+      "description": "swissALTI3D is an extremely precise digital elevation model which describes the surface of Switzerland and the Principality of Liechtenstein without vegetation and development. It is updated in an cycle of 6 years."
+    },
+    {
+      "id": "ch.swisstopo.swissaltiregio",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": true,
+      "title": "swissALTIRegio",
+      "summaries": {},
+      "item_assets": {},
+      "description": "swissALTIRegio is a medium-resolution digital terrain model (10m). It describes the surface without vegetation and buildings. Switzerland and the Principality of Liechtenstein, as well as parts of the neighbouring countries of France, Italy, Austria and Germany are included in the data set. Updates within Switzerland and the Principality of Liechtenstein are carried out annually, while the other areas are updated when source data is available."
+    },
+    {
+      "id": "ch.swisstopo.swisssurface3d-raster",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": true,
+      "title": "swissSURFACE3D Raster",
+      "summaries": {},
+      "item_assets": {},
+      "description": "swissSURFACE3D Raster is a digital surface model (DSM) which represents the earth's surface including all stable and visible landscape elements such as soil, natural cover, woods and all sorts of constructive works. swissSURFACE3D Raster is produced in 1 km2 tiles. The tiles are numbered based on the coordinates in kilometers of their southwestern corner."
+    },
+    {
+      "id": "nidem",
+      "source": "https://explorer.dea.ga.gov.au/stac",
+      "elevation": true,
+      "title": "nidem",
+      "summaries": {},
+      "item_assets": {},
+      "description": "National Intertidal Digital Elevation Model 25m 1.0.0"
+    },
+    {
+      "id": "ga_srtm_dem1sv1_0",
+      "source": "https://explorer.dea.ga.gov.au/stac",
+      "elevation": true,
+      "title": "ga_srtm_dem1sv1_0",
+      "summaries": {},
+      "item_assets": {},
+      "description": "SRTM 1 second DEM version 1.0"
+    },
+    {
+      "id": "ga_multi_ausbath_0",
+      "source": "https://explorer.dea.ga.gov.au/stac",
+      "elevation": true,
+      "title": "ga_multi_ausbath_0",
+      "summaries": {},
+      "item_assets": {},
+      "description": "Geoscience Australia Australian Bathymetry and Topography Grid, June 2009"
+    },
+    {
+      "id": "cop-dem-glo-30",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": true,
+      "title": "Copernicus DEM GLO-30",
+      "keywords": [
+        "Copernicus",
+        "DEM",
+        "DSM",
+        "Elevation"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {}
+      },
+      "description": "The Copernicus DEM is a digital surface model (DSM), which represents the surface of the Earth including buildings, infrastructure, and vegetation. This DSM is based on radar satellite data acquired during the TanDEM-X Mission, which was funded by a public-private partnership between the German Aerospace Centre (DLR) and Airbus Defence and Space.\n\nCopernicus DEM is available at both 30-meter and 90-meter resolution; this dataset has a horizontal resolution of approximately 30 meters.\n\nSee the [Product Handbook](https://object.cloud.sdsc.edu/v1/AUTH_opentopography/www/metadata/Copernicus_metadata.pdf) for more information.\n\nSee the dataset page on OpenTopography: <https://doi.org/10.5069/G9028PQB>\n\n"
+    },
+    {
+      "id": "cop-dem-glo-30",
+      "source": "https://earth-search.aws.element84.com/v1",
+      "elevation": true,
+      "title": "Copernicus DEM GLO-30",
+      "keywords": [
+        "Copernicus",
+        "DEM",
+        "DSM",
+        "Elevation"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {}
+      },
+      "description": "The Copernicus DEM is a Digital Surface Model (DSM) which represents the surface of the Earth including buildings, infrastructure and vegetation. GLO-30 Public provides limited worldwide coverage at 30 meters because a small subset of tiles covering specific countries are not yet released to the public by the Copernicus Programme."
+    },
+    {
+      "id": "nasadem",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": true,
+      "title": "NASADEM HGT v001",
+      "keywords": [
+        "NASA",
+        "JPL",
+        "Elevation",
+        "DEM",
+        "USGS",
+        "NGA",
+        "SRTM"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "elevation": {}
+      },
+      "description": "[NASADEM](https://earthdata.nasa.gov/esds/competitive-programs/measures/nasadem) provides global topographic data at 1 arc-second (~30m) horizontal resolution, derived primarily from data captured via the [Shuttle Radar Topography Mission](https://www2.jpl.nasa.gov/srtm/) (SRTM).\n\n"
+    },
+    {
+      "id": "3dep-seamless",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": true,
+      "title": "USGS 3DEP Seamless DEMs",
+      "keywords": [
+        "USGS",
+        "3DEP",
+        "NED",
+        "Elevation",
+        "DEM"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {},
+        "gpkg": {},
+        "metadata": {},
+        "thumbnail": {}
+      },
+      "description": "U.S.-wide digital elevation data at horizontal resolutions ranging from one to sixty meters.\n\nThe [USGS 3D Elevation Program (3DEP) Datasets](https://www.usgs.gov/core-science-systems/ngp/3dep) from the [National Map](https://www.usgs.gov/core-science-systems/national-geospatial-program/national-map) are the primary elevation data product produced and distributed by the USGS. The 3DEP program provides raster elevation data for the conterminous United States, Alaska, Hawaii, and the island territories, at a variety of spatial resolutions.  The seamless DEM layers produced by the 3DEP program are updated frequently to integrate newly available, improved elevation source data.  \n\nDEM layers are available nationally at grid spacings of 1 arc-second (approximately 30 meters) for the conterminous United States, and at approximately 1, 3, and 9 meters for parts of the United States. Most seamless DEM data for Alaska is available at a resolution of approximately 60 meters, where only lower resolution source data exist.\n"
+    },
+    {
+      "id": "copernicus-dem",
+      "source": "https://stac.eoapi.dev",
+      "elevation": true,
+      "title": "Copernicus Digital Elevation Model (DEM)",
+      "summaries": {},
+      "item_assets": {
+        "dem": {}
+      },
+      "description": "Copernicus Digital Elevation Model (DEM)"
+    },
+    {
+      "id": "cop-dem-eea-10-laea-tif",
+      "source": "https://stac.dataspace.copernicus.eu/v1",
+      "elevation": true,
+      "title": "CopDEM TIFF (10 m)",
+      "keywords": [
+        "Copernicus",
+        "ESA",
+        "EU",
+        "Imagery",
+        "DEM",
+        "Radar",
+        "Satellite"
+      ],
+      "summaries": {
+        "sar:polarizations": []
+      },
+      "item_assets": {
+        "data": {},
+        "Product": {},
+        "inspire_metadata": {},
+        "circulation_report_metadata": {}
+      },
+      "description": "The Copernicus DEM and related land surface datasets provide high-quality geographic information derived from satellite observations. The EEA-10 dataset covers 39 European countries, including all associated islands as well as the French Overseas Departments (excluding French Overseas Territories). It provides a spatial resolution of 10 metres and covers a total surface area of approximately 6 million km². This dataset is suitable for regional-scale analysis, environmental assessment, land monitoring, and other spatial applications requiring detailed geographic coverage across the European region."
+    },
+    {
+      "id": "sentinel-1-rtc",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "Sentinel 1 Radiometrically Terrain Corrected (RTC)",
+      "keywords": [
+        "ESA",
+        "Copernicus",
+        "Sentinel",
+        "C-Band",
+        "SAR",
+        "RTC"
+      ],
+      "summaries": {
+        "sar:looks_range": [],
+        "sar:product_type": [],
+        "sar:looks_azimuth": [],
+        "sar:polarizations": [],
+        "sar:frequency_band": [],
+        "sar:instrument_mode": [],
+        "sar:center_frequency": [],
+        "sar:resolution_range": [],
+        "sar:resolution_azimuth": [],
+        "sar:pixel_spacing_range": [],
+        "sar:observation_direction": [],
+        "sar:pixel_spacing_azimuth": [],
+        "sar:looks_equivalent_number": []
+      },
+      "item_assets": {
+        "hh": {},
+        "hv": {},
+        "vh": {},
+        "vv": {}
+      },
+      "description": "The [Sentinel-1](https://sentinel.esa.int/web/sentinel/missions/sentinel-1) mission is a constellation of two polar-orbiting satellites, operating day and night performing C-band synthetic aperture radar imaging. The Sentinel-1 Radiometrically Terrain Corrected (RTC) data in this collection is a radiometrically terrain corrected product derived from the [Ground Range Detected (GRD) Level-1](https://planetarycomputer.microsoft.com/dataset/sentinel-1-grd) products produced by the European Space Agency. The RTC processing is performed by [Catalyst](https://catalyst.earth/).\n\nRadiometric Terrain Correction accounts for terrain variations that affect both the position of a given point on the Earth's surface and the brightness of the radar return, as expressed in radar geometry. Without treatment, the hill-slope modulations of the radiometry threaten to overwhelm weaker thematic land cover-induced backscatter differences. Additionally, comparison of backscatter from multiple satellites, modes, or tracks loses meaning.\n\nA Planetary Computer account is required to retrieve SAS tokens to read the RTC data. See the [documentation](http://planetarycomputer.microsoft.com/docs/concepts/sas/#when-an-account-is-needed) for more information.\n\n### Methodology\n\nThe Sentinel-1 GRD product is converted to calibrated intensity using the conversion algorithm described in the ESA technical note ESA-EOPG-CSCOP-TN-0002, [Radiometric Calibration of S-1 Level-1 Products Generated by the S-1 IPF](https://ai4edatasetspublicassets.blob.core.windows.net/assets/pdfs/sentinel-1/S1-Radiometric-Calibration-V1.0.pdf). The flat earth calibration values for gamma correction (i.e. perpendicular to the radar line of sight) are extracted from the GRD metadata. The calibration coefficients are applied as a two-dimensional correction in range (by sample number) and azimuth (by time). All available polarizations are calibrated and written as separate layers of a single file. The calibrated SAR output is reprojected to nominal map orientation with north at the top and west to the left.\n\nThe data is then radiometrically terrain corrected using PlanetDEM as the elevation source. The correction algorithm is nominally based upon D. Small, [“Flattening Gamma: Radiometric Terrain Correction for SAR Imagery”](https://ai4edatasetspublicassets.blob.core.windows.net/assets/pdfs/sentinel-1/2011_Flattening_Gamma.pdf), IEEE Transactions on Geoscience and Remote Sensing, Vol 49, No 8., August 2011, pp 3081-3093. For each image scan line, the digital elevation model is interpolated to determine the elevation corresponding to the position associated with the known near slant range distance and arc length for each input pixel. The elevations at the four corners of each pixel are estimated using bilinear resampling. The four elevations are divided into two triangular facets and reprojected onto the plane perpendicular to the radar line of sight to provide an estimate of the area illuminated by the radar for each earth flattened pixel. The uncalibrated sum at each earth flattened pixel is normalized by dividing by the flat earth surface area. The adjustment for gamma intensity is given by dividing the normalized result by the cosine of the incident angle. Pixels which are not illuminated by the radar due to the viewing geometry are flagged as shadow.\n\nCalibrated data is then orthorectified to the appropriate UTM projection. The orthorectified output maintains the original sample sizes (in range and azimuth) and was not shifted to any specific grid.\n\nRTC data is processed only for the Interferometric Wide Swath (IW) mode, which is the main acquisition mode over land and satisfies the majority of service requirements.\n"
+    },
+    {
+      "id": "sentinel-1-grd",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "Sentinel 1 Level-1 Ground Range Detected (GRD)",
+      "keywords": [
+        "ESA",
+        "Copernicus",
+        "Sentinel",
+        "C-Band",
+        "SAR",
+        "GRD"
+      ],
+      "summaries": {
+        "sar:looks_range": [],
+        "sar:product_type": [],
+        "sar:looks_azimuth": [],
+        "sar:polarizations": [],
+        "sar:frequency_band": [],
+        "sar:instrument_mode": [],
+        "sar:center_frequency": [],
+        "sar:resolution_range": [],
+        "sar:resolution_azimuth": [],
+        "sar:pixel_spacing_range": [],
+        "sar:observation_direction": [],
+        "sar:pixel_spacing_azimuth": [],
+        "sar:looks_equivalent_number": []
+      },
+      "item_assets": {
+        "hh": {},
+        "hv": {},
+        "vh": {},
+        "vv": {},
+        "thumbnail": {},
+        "safe-manifest": {},
+        "schema-noise-hh": {},
+        "schema-noise-hv": {},
+        "schema-noise-vh": {},
+        "schema-noise-vv": {},
+        "schema-product-hh": {},
+        "schema-product-hv": {},
+        "schema-product-vh": {},
+        "schema-product-vv": {},
+        "schema-calibration-hh": {},
+        "schema-calibration-hv": {},
+        "schema-calibration-vh": {},
+        "schema-calibration-vv": {}
+      },
+      "description": "The [Sentinel-1](https://sentinel.esa.int/web/sentinel/missions/sentinel-1) mission is a constellation of two polar-orbiting satellites, operating day and night performing C-band synthetic aperture radar imaging. The Level-1 Ground Range Detected (GRD) products in this Collection consist of focused SAR data that has been detected, multi-looked and projected to ground range using the Earth ellipsoid model WGS84. The ellipsoid projection of the GRD products is corrected using the terrain height specified in the product general annotation. The terrain height used varies in azimuth but is constant in range (but can be different for each IW/EW sub-swath).\n\nGround range coordinates are the slant range coordinates projected onto the ellipsoid of the Earth. Pixel values represent detected amplitude. Phase information is lost. The resulting product has approximately square resolution pixels and square pixel spacing with reduced speckle at a cost of reduced spatial resolution.\n\nFor the IW and EW GRD products, multi-looking is performed on each burst individually. All bursts in all sub-swaths are then seamlessly merged to form a single, contiguous, ground range, detected image per polarization.\n\nFor more information see the [ESA documentation](https://sentinel.esa.int/web/sentinel/user-guides/sentinel-1-sar/product-types-processing-levels/level-1)\n\n### Terrain Correction\n\nUsers might want to geometrically or radiometrically terrain correct the Sentinel-1 GRD data from this collection. The [Sentinel-1-RTC Collection](https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc) collection is a global radiometrically terrain corrected dataset derived from Sentinel-1 GRD. Additionally, users can terrain-correct on the fly using [any DEM available on the Planetary Computer](https://planetarycomputer.microsoft.com/catalog?tags=DEM). See [Customizable radiometric terrain correction](https://planetarycomputer.microsoft.com/docs/tutorials/customizable-rtc-sentinel1/) for more."
+    },
+    {
+      "id": "3dep-lidar-copc",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "USGS 3DEP Lidar Point Cloud",
+      "keywords": [
+        "USGS",
+        "3DEP",
+        "COG",
+        "Point cloud"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {},
+        "thumbnail": {}
+      },
+      "description": "This collection contains source data from the [USGS 3DEP program](https://www.usgs.gov/3d-elevation-program) reformatted into the [COPC](https://copc.io) format. A COPC file is a LAZ 1.4 file that stores point data organized in a clustered octree. It contains a VLR that describes the octree organization of data that are stored in LAZ 1.4 chunks. The end product is a one-to-one mapping of LAZ to UTM-reprojected COPC files.\n\nLAZ data is geospatial [LiDAR point cloud](https://en.wikipedia.org/wiki/Point_cloud) (LPC) content stored in the compressed [LASzip](https://laszip.org?) format. Data were reorganized and stored in LAZ-compatible [COPC](https://copc.io) organization for use in Planetary Computer, which supports incremental spatial access and cloud streaming.\n\nLPC can be summarized for construction of digital terrain models (DTM), filtered for extraction of features like vegetation and buildings, and visualized to provide a point cloud map of the physical spaces the laser scanner interacted with. LPC content from 3DEP is used to compute and extract a variety of landscape characterization products, and some of them are provided by Planetary Computer, including Height Above Ground, Relative Intensity Image, and DTM and Digital Surface Models.\n\nThe LAZ tiles represent a one-to-one mapping of original tiled content as provided by the [USGS 3DEP program](https://www.usgs.gov/3d-elevation-program), with the exception that the data were reprojected and normalized into appropriate UTM zones for their location without adjustment to the vertical datum. In some cases, vertical datum description may not match actual data values, especially for pre-2010 USGS 3DEP point cloud data.\n\nIn addition to these COPC files, various higher-level derived products are available as Cloud Optimized GeoTIFFs in [other collections](https://planetarycomputer.microsoft.com/dataset/group/3dep-lidar)."
+    },
+    {
+      "id": "3dep-lidar-hag",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "USGS 3DEP Lidar Height above Ground",
+      "keywords": [
+        "USGS",
+        "3DEP",
+        "COG",
+        "Elevation"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {},
+        "thumbnail": {}
+      },
+      "description": "This COG type is generated using the Z dimension of the [COPC data](https://planetarycomputer.microsoft.com/dataset/3dep-lidar-copc) data and removes noise, water, and using [`pdal.filters.smrf`](https://pdal.io/stages/filters.smrf.html#filters-smrf) followed by [pdal.filters.hag_nn](https://pdal.io/stages/filters.hag_nn.html#filters-hag-nn).\n\nThe Height Above Ground Nearest Neighbor filter takes as input a point cloud with Classification set to 2 for ground points. It creates a new dimension, HeightAboveGround, that contains the normalized height values.\n\nGround points may be generated with [`pdal.filters.pmf`](https://pdal.io/stages/filters.pmf.html#filters-pmf) or [`pdal.filters.smrf`](https://pdal.io/stages/filters.smrf.html#filters-smrf), but you can use any method you choose, as long as the ground returns are marked.\n\nNormalized heights are a commonly used attribute of point cloud data. This can also be referred to as height above ground (HAG) or above ground level (AGL) heights. In the end, it is simply a measure of a point's relative height as opposed to its raw elevation value.\n\nThe filter finds the number of ground points nearest to the non-ground point under consideration. It calculates an average ground height weighted by the distance of each ground point from the non-ground point. The HeightAboveGround is the difference between the Z value of the non-ground point and the interpolated ground height.\n"
+    },
+    {
+      "id": "conus404",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "CONUS404",
+      "keywords": [
+        "CONUS404",
+        "Hydroclimate",
+        "Hydrology",
+        "Inland Waters",
+        "Precipitation",
+        "Weather",
+        "Climate"
+      ],
+      "summaries": {},
+      "item_assets": {},
+      "description": "[CONUS404](https://www.usgs.gov/data/conus404-four-kilometer-long-term-regional-hydroclimate-reanalysis-over-conterminous-united) is a unique, high-resolution hydro-climate dataset appropriate for forcing hydrological models and conducting meteorological analysis over the conterminous United States. CONUS404, so named because it covers the CONterminous United States for over 40 years at 4 km resolution, was produced by the Weather Research and Forecasting (WRF) model simulations run by NCAR as part of a collaboration with the USGS Water Mission Area. The CONUS404 includes 42 years of data (water years 1980-2021) and the spatial domain extends beyond the CONUS into Canada and Mexico, thereby capturing transboundary river basins and covering all contributing areas for CONUS surface waters.\n\nThe CONUS404 dataset, produced using WRF version 3.9.1.1, is the successor to the CONUS1 dataset in [ds612.0](https://rda.ucar.edu/datasets/ds612.0/) (Liu, et al., 2017) with improved representation of weather and climate conditions in the central United States due to the addition of a shallow groundwater module and several other improvements in the NOAH-Multiparameterization land surface model. It also uses a more up-to-date and higher-resolution reanalysis dataset (ERA5) as input and covers a longer period than CONUS1."
+    },
+    {
+      "id": "deltares-floods",
+      "source": "https://planetarycomputer.microsoft.com/api/stac/v1",
+      "elevation": false,
+      "title": "Deltares Global Flood Maps",
+      "keywords": [
+        "Deltares",
+        "Flood",
+        "Sea level rise",
+        "Water",
+        "Global"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "data": {},
+        "index": {}
+      },
+      "description": "[Deltares](https://www.deltares.nl/en/) has produced inundation maps of flood depth using a model that takes into account water level attenuation and is forced by sea level. At the coastline, the model is forced by extreme water levels containing surge and tide from GTSMip6. The water level at the coastline is extended landwards to all areas that are hydrodynamically connected to the coast following a ‘bathtub’ like approach and calculates the flood depth as the difference between the water level and the topography. Unlike a simple 'bathtub' model, this model attenuates the water level over land with a maximum attenuation factor of 0.5 m km-1. The attenuation factor simulates the dampening of the flood levels due to the roughness over land.\n\nIn its current version, the model does not account for varying roughness over land and permanent water bodies such as rivers and lakes, and it does not account for the compound effects of waves, rainfall, and river discharge on coastal flooding. It also does not include the mitigating effect of coastal flood protection. Flood extents must thus be interpreted as the area that is potentially exposed to flooding without coastal protection.\n\nSee the complete [methodology documentation](https://ai4edatasetspublicassets.blob.core.windows.net/assets/aod_docs/11206409-003-ZWS-0003_v0.1-Planetary-Computer-Deltares-global-flood-docs.pdf) for more information.\n\n## Digital elevation models (DEMs)\n\nThis documentation will refer to three DEMs:\n\n* `NASADEM` is the SRTM-derived [NASADEM](https://planetarycomputer.microsoft.com/dataset/nasadem) product.\n* `MERITDEM` is the [Multi-Error-Removed Improved Terrain DEM](http://hydro.iis.u-tokyo.ac.jp/~yamadai/MERIT_DEM/), derived from SRTM and AW3D.\n* `LIDAR` is the [Global LiDAR Lowland DTM (GLL_DTM_v1)](https://data.mendeley.com/datasets/v5x4vpnzds/1).\n\n## Global datasets\n\nThis collection includes multiple global flood datasets derived from three different DEMs (`NASA`, `MERIT`, and `LIDAR`) and at different resolutions. Not all DEMs have all resolutions:\n\n* `NASADEM` and `MERITDEM` are available at `90m` and `1km` resolutions\n* `LIDAR` is available at `5km` resolution\n\n## Historic event datasets\n\nThis collection also includes historical storm event data files that follow similar DEM and resolution conventions. Not all storms events are available for each DEM and resolution combination, but generally follow the format of:\n\n`events/[DEM]_[resolution]-wm_final/[storm_name]_[event_year]_masked.nc`\n\nFor example, a flood map for the MERITDEM-derived 90m flood data for the \"Omar\" storm in 2008 is available at:\n\n<https://deltaresfloodssa.blob.core.windows.net/floods/v2021.06/events/MERITDEM_90m-wm_final/Omar_2008_masked.nc>\n\n## Contact\n\nFor questions about this dataset, contact [`aiforearthdatasets@microsoft.com`](mailto:aiforearthdatasets@microsoft.com?subject=deltares-floods%20question)."
+    },
+    {
+      "id": "ch.bafu.gefaehrdungskarte-oberflaechenabfluss",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Overland flow map",
+      "summaries": {},
+      "item_assets": {},
+      "description": "The areas affected by overland flow were determined using a simplified method the over entire Switzerland and Liechtenstein. They were determined by modelling without any verification in the field. The map shows areas that are potentially affected by rare to very rare events. It provides a rough overview of the hazard of overland flow. It does neither take into account flooding due to overflowing watercourses, nor due to protective structures or culverts under roads or embankments (e.g. railway embankment appear according to the DTM as dykes without vaults). This map allows - in the absence of a more detailed hazard map - a rough assessment of the hazardous overland flow. The return period of the event represented is estimated to be larger than 100 years - an event that, over a long period of observation, would appear on average once every 100 years. It cannot be ruled out that areas not affected by the hazard map may be affected. It has to be used on a scale coarser than 1: 12,500 (Liechtenstein: 1:10,000) because of the potential for misinterpretation of affected and unaffected areas respectively. The map is not legally binding. The cantons are free to use it as an indicative hazard map and publish it on their cantonal geoportals."
+    },
+    {
+      "id": "ch.bafu.gewaesser-uferbestockung",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Percentage of stocking along rivers",
+      "summaries": {},
+      "item_assets": {},
+      "description": "Vegetation performs important functions. It provides shade for rivers, thus reducing peak water temperatures. In the context of global warming, this is increasingly important. Furthermore, reforestation reduces bank erosion and retains pollutants.The dataset shows the proportion [%] of the stocking of the two 15-metre-wide river banks. Forestation was defined as vegetation taller than 2.5 meters. It was calculated for all free-flowing rivers with a width greater than 1 meter. The vegetation height model of the National Forest Inventory served as the data basis."
+    },
+    {
+      "id": "ch.bafu.gewaesser-uferbestockung_vegetation",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Stocking map along watercourses and lakeshores",
+      "summaries": {},
+      "item_assets": {},
+      "description": "For the creation of the Switzerland-wide map of riparian woody vegetation, calculations were made based on available geodata. Riparian woodland was defined as vegetation over 2.5 m in height. It was calculated for a 15 m wide riparian strip along each of the rivers and lakes (stocking in the riparian strip) and for the riparian area of the rivers (overhanging vegetation). Stocking was calculated for all open water bodies with a width of 1 m or more. The following data bases were used: - Vegetation height model from the National Forest Inventory. - Land cover from the swisstopo topographic landscape model swissTLM3D - Water network from the topographic landscape model swissTLM3D of swisstopo - Ecomorphology data from the FOEN and the cantons of St. Gallen and Zug"
+    },
+    {
+      "id": "ch.bafu.wald-obere_waldgrenze",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Determination and modelling of the upper timberline for the standard periods 1961–1990 and 1981–2010, and the future period 2070–2099",
+      "summaries": {},
+      "item_assets": {},
+      "description": "This map shows the natural upper timberline (excluding anthropogenic influences and without considering shrub forest) modelled for the periods 1961–1990, 1981–2010 and 2070–2099. The following representative concentration pathways (RCPs) and model combinations were used to model the future timberline:<br> - RCP 2.6 (Paris Agreement compliance scenario), with the model combination DMI_HIRHAM_ECEARTH_EUR11 as the projection for slight climate change, <br> - RCP 4.5 (limited mitigation scenario), with the model combination SMHI-RCA_MPIESM_EUR44 as the projection for moderate climate change, <br> - RCP 8.5 (no mitigation scenario) with the model combination CLMCOM-CCLM5_HADGEM_EUR44 as the projection for strong climate change. <br> The position of the upper timberline according to the digital height model (DHM25) is a function of the mean daily temperature high in July, the mean July precipitation, the mean snow-free period, the exposure, the slope and the bedrock."
+    },
+    {
+      "id": "ch.blw.erosion-fliesswegkarte",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Flow-path map for erosion risk",
+      "summaries": {},
+      "item_assets": {},
+      "description": "The flow-path map shows the new calculated flow paths for surface runoff (L-factor of the universal soil loss equation or of the erosion risk map) on the agriculturally productive areas within the field blocks. The flow paths are based on theSwissALTI3D terrain model and multiple-flow algorithms. They illustrate the areas where the topography would cause the water to collect and run off. The darker the colour, the greater the possible runoff levels, and hence also the erosion risk. This map does a good job of illustrating the erosion risk for linear erosion in slope depressions (thalweg erosion) and possible damage outside of the field block (off-site damage), e.g. on roads and in bodies of water."
+    },
+    {
+      "id": "ch.blw.hang_steillagen",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Hillsides and slopes",
+      "summaries": {},
+      "item_assets": {},
+      "description": "In order to take the difficult production and living conditions in agriculture adequately into consideration, slope subsidies have been established for areas eligible for direct payments. A slopes dataset has been created for general direct payments (GeoIV 152.1; DSO Art. 43) and a dataset for vineyards on slopes for viticulture payments (GeoIV 152.2; DSO Art. 45). There are different categories of slope gradient. The slopes dataset is part of the data used to calculate the agricultural direct payments on the basis of a geographic information system (GIS). Standardised calculations have been produced for the whole of Switzerland. The production is based on the \"SwissAlti3D\" terrain model from swisstopo. A distinction is made between the following slope gradient categories: &lt;18; 18-35; 35-50; &gt;50 percent. Sloping areas less than 100 square metres in size were not taken into consideration."
+    },
+    {
+      "id": "ch.blw.steil_terrassenlagen_rebbau",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "Viticulture on slopes",
+      "summaries": {},
+      "item_assets": {},
+      "description": "In order to take the difficult production and living conditions in agriculture into adequate consideration, slope subsidies have been established for areas eligible for direct payments. A slopes dataset has been created for general direct payments (GeoIV 152.1; DSO Art. 43) and a dataset for vineyards on slopes for viticulture payments (GeoIV 152.2; DSO Art. 45). There are different categories of slope gradient. The vineyards on slopes dataset is part of the data used to calculate the agricultural direct payments on the basis of a geographic information system (GIS). Standardised calculations have been produced for the whole of Switzerland. The production is based on the \"SwissAlti3D\" terrain model from swisstopo. A distinction is made between the following slope gradient categories: &lt;30; 30-50; &gt;50 percent. Sloping areas less than 100 square metres in size were not taken into consideration."
+    },
+    {
+      "id": "ch.swisstopo.geologie-swissbedrock",
+      "source": "https://data.geo.admin.ch/api/stac/v1",
+      "elevation": false,
+      "title": "swissBEDROCK3D",
+      "summaries": {},
+      "item_assets": {},
+      "description": "swissBEDROCK3D is a comprehensive dataset that provides detailed information on Switzerland's bedrock surface. In addition to the bedrock elevation model (BEM), it includes information on the thickness of unconsolidated deposits (TMUD), details on uncertainty, authors and changes compared to previous versions. The dataset is structured as a multi-band raster dataset (10 x 10 meter raster cell size) with <a href=\"https://www.geocat.ch/geonetwork/srv/api/records/f7836146-3f9a-4807-9011-618800409236/attachments/Attribute_Table.pdf?approved=true\" target=\"_blank\">11 information bands</a> per cell. It supports versioning for transparency and traceability and is maintained through automated updates within defined areas using new borehole and mapping information or replacements with third-party contributions. The full swissBEDROCK3D dataset can be <a href=\"https://www.swisstopo.admin.ch/en/3d-swissbedrock-en\" target=\"_blank\">downloaded here</a> or viewed and queried on <a href=\"https://viewer.swissgeol.ch/?lon=8.41012&lat=46.83165&elevation=425641&heading=0&pitch=-90&map=ch.swisstopo.pixelkarte-grau&map_transparency=0.00&layers=ch.swisstopo.swissbedrock-geotiff&layers_visibility=true&layers_transparency=0.50&layers_timestamp=\" target=\"_blank\">viewer.swissgeol.ch</a> on a per-cell basis. A <a href=\"https://www.geocat.ch/geonetwork/srv/api/records/f7836146-3f9a-4807-9011-618800409236/attachments/swissBEDROCK_ReleaseNotes_R1.pdf?approved=true\" target=\"_blank\">release notes</a> file is provided detailing the origin and characteristics of the various model components. More information on the methodological overview and workflow can be found in the <a href=\"https://www.geocat.ch/geonetwork/srv/api/records/f7836146-3f9a-4807-9011-618800409236/attachments/swissBEDROCK_model_description.pdf?approved=true\" target=\"_blank\">model description</a>. 3D models represent a simplification of the real geological settings. The user acknowledges that the authors have taken every reasonable effort to ensure that information contained in the presented 3D geological model is as accurate as possible. There is no guarantee that the given data related to a definite point in the subsurface is accurate. Under no circumstances will the publisher be liable for any loss or damage of a material or immaterial nature arising from access to, use or non-use of published information, or from misuse or technical breakdown."
+    },
+    {
+      "id": "sentinel-2-l1c",
+      "source": "https://stac.dataspace.copernicus.eu/v1",
+      "elevation": false,
+      "title": "Sentinel-2 Level-1C",
+      "keywords": [
+        "Copernicus",
+        "Sentinel",
+        "EU",
+        "ESA",
+        "Satellite",
+        "Global",
+        "Imagery",
+        "Reflectance"
+      ],
+      "summaries": {},
+      "item_assets": {
+        "B01": {},
+        "B02": {},
+        "B03": {},
+        "B04": {},
+        "B05": {},
+        "B06": {},
+        "B07": {},
+        "B08": {},
+        "B09": {},
+        "B10": {},
+        "B11": {},
+        "B12": {},
+        "B8A": {},
+        "TCI": {},
+        "Product": {},
+        "thumbnail": {},
+        "safe_manifest": {},
+        "granule_metadata": {},
+        "inspire_metadata": {},
+        "product_metadata": {},
+        "datastrip_metadata": {}
+      },
+      "description": "The Level-1C product is composed of 110x110 km2 tiles (ortho-images in UTM/WGS84 projection). Earth is subdivided on a predefined set of tiles, defined in UTM/WGS84 projection and using a 100 km step. However, each tile has a surface of 110x110 km² in order to provide large overlap with the neighbouring. The Level-1C product results from using a Digital Elevation Model (DEM) to project the image in cartographic geometry. Per-pixel radiometric measurements are provided in Top Of Atmosphere (TOA) reflectances along with the parameters to transform them into radiances."
+    }
+  ]
+}

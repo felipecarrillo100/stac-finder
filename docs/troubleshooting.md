@@ -306,6 +306,24 @@ a role its catalog never declared. `result.notes` holds `cog.role-from-wavelengt
 **What to do.** Nothing, usually. To turn the wavelength rule off, pass `inferRoles: false` to `cogSources`; to say what a
 band means, pass `roles`.
 
+## A collection opens as terrain and should not (or does not and should)
+
+**Symptom.** A layer opens "as terrain" (`cogSources(...).elevation` is set, or `elevationHint` returns text) and the data is not heights: radar backscatter, a land-cover map, a flood or climate collection. Or the opposite: a real elevation model gets no hint.
+
+**Cause.** The hint is a guess from the collection's metadata: keywords, title, an `item_assets` key, and the description. Until 1.3.0 the whole description counted, so a collection that merely *named* an elevation model as an input ("terrain-corrected with a DEM", "based on the swissALTI3D terrain model") was taken for one. Since 1.3.1 only the **first sentence** of the description counts (300 characters at most), radar (`sar:` summaries, assets `hh`, `hv`, `vh`, `vv`) gets no hint from its description, and **height above ground** is a derived product. A collection with no keyword, title or asset key that says so, and a first sentence that does not name the product, gets no hint.
+
+**What to do.**
+
+```ts
+const opened = cogSources(items, {collection});
+const openBands = opened.bands.filter((b) => b.open).length;
+const asTerrain = opened.elevation !== undefined && openBands === 1;   // terrain is one band of heights
+```
+
+- **It opens as terrain and should not:** apply the guard above, whatever version you run. It also protects you from the next collection that a rule takes for something it is not. Let the user choose between terrain and image.
+- **It does not open as terrain and should:** open it by hand (`{...spec, terrain: true}`) and report the collection `id` and its catalog, with its title and the first sentence of its description, so the evidence can be read again.
+- Check the evidence: `elevationHint(collection)` returns `null` or the reason, and `collection.keywords`, `collection.title`, `collection.item_assets` are what it read.
+
 ## An area across the antimeridian
 
 **Symptom.** `check` or `select` report the warning `selection.area-crosses-antimeridian`. Coverage values look

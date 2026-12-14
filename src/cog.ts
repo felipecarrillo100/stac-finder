@@ -220,11 +220,15 @@ export interface CogSources {
     /** The coordinate reference the catalog states for the sources (`"EPSG:32633"`), when it states one. */
     reference?: string;
     /**
-     * Present when the data looks like elevation: open it as terrain (`{...spec, terrain: true}` in `ria-geotiff`)
-     * when that is right for the application. `reason` is the evidence, in English.
+     * Present when the **collection** looks like elevation: a guess from its keywords, title, `item_assets` keys and the
+     * first sentence of its description, never a fact about the selection. Open it as terrain
+     * (`{...spec, terrain: true}` in `ria-geotiff`) only when that is right for the application, and only when
+     * `bands.filter((b) => b.open).length === 1`: terrain is one band of heights, and a selection that opens several
+     * bands (the polarizations of radar) is imagery whatever this says. See "Terrain or imagery" in
+     * `docs/open-an-item.md`.
      */
     elevation?: {
-        /** The evidence: `'its keywords include "DEM"'`. */
+        /** The evidence, in English, to show to a person: `'its keywords include "DEM"'`. Do not parse it. */
         reason: string;
     };
     /**
