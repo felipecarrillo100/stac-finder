@@ -94,7 +94,27 @@ and keeps them in `client.profile`: what the server was **seen** to do.
 | `postToGet` | boolean | A POST search was refused: GET is used from then on |
 | `trailingSlash` | boolean | The landing page needs a trailing slash |
 
-The four `...Applied` fields all read the same way: `"yes"`, `"no"` or `"unknown"`.
+The four `...Applied` fields all read the same way: `"yes"`, `"no"` or `"unknown"`. `"unknown"` means not seen yet, not no.
+
+### What the server does: declared, learned, and said
+
+Three places answer "does this server do it?", and they differ in what they know. **`client.capabilities`** is what the server
+*declares* (its conformance classes and links). **`client.profile`** is what it was *seen to do*. **`search.plan`** (and each page's `plan`)
+says what *this search* did about it: what ran on the server, what ran in the client, and every degradation.
+
+| Question | Declared (`client.capabilities`) | Learned (`client.profile`) | Said by the search (`search.plan`, `page`) |
+|---|---|---|---|
+| Does it apply my CQL2 filter? | `filter`, with `filter.conformance` | `filterApplied` | `serverApplies` and `clientApplies` (part `filter`); degradations `filter-client-side`, `filter-split`, `filter-refused`, `filter-inexact` |
+| The Query extension? | `query` | `queryApplied` | `filter-via-query` |
+| Does it sort? | `sort` | `sortApplied` | `sort-dropped`, `sort-ignored` |
+| Does it trim items to the fields asked? | `fields` | `fieldsApplied` | `fields-dropped` |
+| Does it report totals? | | `counts` | `page.matched` |
+| POST or GET? | `searchMethods` | `postToGet` | `plan.http.method` |
+| What page size does it take? | | `maxLimit` | `limit-clamped` |
+
+Declared is a hint and learned is the evidence: where they disagree (a server declares CQL2 and `filterApplied` is `"no"`), the client
+follows what it saw, and the plan says it did. To tell an empty result that came from a server that ignored your filter from one that has
+nothing to show, see [Troubleshooting](troubleshooting.md#a-search-returns-fewer-items-than-expected).
 
 The profile is plain JSON. Save it and pass it to the next `connect`, so a later session does not rediscover
 the same things. `onProfileChange` calls a listener when the client learnt something new, not on every search.

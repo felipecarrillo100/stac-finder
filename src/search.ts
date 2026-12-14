@@ -298,9 +298,10 @@ export class StacSearch {
     /**
      * The server's total for the search, from the first page, when it reports one.
      *
-     * The first page is requested once and the result cached; a later read of the pages reuses it.
+     * The first page is requested once and the result cached; a later read of the pages reuses it. To count without reading
+     * items, search with `limit: 1` (see "Counting without reading" in docs/searching.md): one request for one item.
      *
-     * @returns A promise of the total, or undefined when the server reports none or there are no pages.
+     * @returns A promise of the total, or undefined when the server reports none or there are no pages: unknown, not zero.
      * @throws {@link StacFinderError} (the promise rejects) when the first page cannot be read.
      */
     async matched(): Promise<{
