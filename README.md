@@ -161,6 +161,11 @@ name means) and `combine` (`"bands"`, `"mosaic"` or `"time"`). `skipped` lists t
 code. URLs stay unsigned and name their signer; every source says `access: "none"`, so the catalog's token is
 never sent to the storage.
 
+`notes` says what `cogSources` chose or assumed, as codes with values your interface can translate: items of several dates
+opened as one mosaic, roles given from a wavelength or left out, `nir08` standing in for `nir`, and one band opened because
+the items have no red, green and blue (`cog.opened-first-band`). The codes are in [Troubleshooting](docs/troubleshooting.md#codes);
+[From an item to a layer](docs/open-an-item.md) walks the whole path from a picked item to a layer.
+
 ## Map services
 
 `serviceLinks(holder)` lists the map services a catalog, a collection or an item points to: the links of the Web
