@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3 (2026-12-14)
+
+A measurement and nothing shipped: no change to `src/`, `api/`, the docs or the package contents. It prepares the availability work (per-period counts) the technical review asked for (request 18).
+
+- **`spikes/aggregation.spike.ts`** and its results, **`spikes/aggregation-results.md`**: which servers can answer "how many items per month" and at what cost. Of five servers, two (Earth Search, USGS Landsat) declare Aggregation and serve `GET /aggregate` in one request; `POST` is a 404 on both; the three others do not serve it. The fallback of twelve `limit: 1` searches with `matched()` gives the same figures where the server reports a total, and nothing where it does not (Planetary Computer).
+- **Recommendation recorded:** no new API yet; if built, an unfrozen toolkit helper first (see the results file).
+
 ## 1.2.2 (2026-12-14)
 
 Documents and tests only: the one line of `src/` that changed is a comment (the documentation of `StacSearch.matched()`), and
