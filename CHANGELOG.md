@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.1 (2026-12-13)
+
+Documents and tests only: nothing under `src/` changed, and `api/stac-finder.api.txt` is the same. From a review of
+stac-finder by its first consumer (MapEvolution), checked against the code.
+
+- **New page, [From an item to a layer](docs/open-an-item.md)**: the path from a picked item to a layer, in order
+  (`describeAssets`, `serviceLinks`, `cogSources`, `elevationHint`, the reader and its signers), and what to show the
+  user from `notes` and `skipped`. It says plainly what `cogSources` chooses when the item has no red, green and blue:
+  it opens only the first band, and does not say so. How to ask for another (`roles`, `open`) is on the page.
+  The page is type-checked with the others by `test/docs.test.ts`, and shipped in the package.
+- **[Cancelling a request](docs/concepts.md#cancelling-a-request)**: which calls take a `signal`, that the promise
+  rejects with the signal's reason (not a `StacFinderError`), and how to tell a cancellation from a failure.
+- **The band vocabulary is pinned**: `test/fixtures/band-vocabulary.json`, written by `test/vocabulary.test.ts`
+  (`UPDATE_FIXTURES=1`), lists the roles stac-finder writes. Its copy in ria-geotiff's tests checks that `BAND_ROLES`
+  lists every one, so a role added on one side fails a build and not a user's map (as `SCL` against `scl` did).
+- **`docs/compatibility.md` and the recordings in `test/fixtures/servers/` are recorded again** (2026-12-14). The
+  matrix now also shows what each server says about Fields and Sort. Planetary Computer's `sentinel-2-l2a` now
+  serves 4 queryables where it served 36; Copernicus Data Space answered 429 to one more request. The replay tests pass
+  on the new recordings.
+
 ## 1.1.0 (2026-12-13)
 
 Additions only: code written for 1.0 works unchanged, but `cogSources` and `nameBands` now give a role to bands that had
