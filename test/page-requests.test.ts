@@ -2,6 +2,7 @@
 // Each test pins a claim of that section.
 import {describe, expect, it} from "vitest";
 import {StacClient, type SearchPage, type StacItemJson} from "../src/index.js";
+import {requestCode} from "../src/toolkit.js";
 
 const BASE = "https://pages.test/v1";
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}});
@@ -49,6 +50,27 @@ describe("the request of a page", () => {
         expect(pages[0].next?.next.body).toEqual(bodies[1]);
         expect(pages[1].next?.next.body).toEqual(bodies[2]);
         expect(pages[2].next).toBeUndefined();
+    });
+});
+
+describe("requestCode (stac-finder/toolkit)", () => {
+    it("gives the code of the first page as the plan does, and of a later page with its token", async () => {
+        const {client} = await server();
+        const pages = await pagesOf(client.search({collections: ["c"], limit: 1}));
+        expect(requestCode(pages[0].plan.http)).toEqual(pages[0].plan.code);
+        const second = requestCode(pages[0].next!.next);
+        expect(second.curl).toContain("-X POST");
+        expect(second.curl).toContain('"next":"token-1"');
+        expect(second.fetch).toContain("token-1");
+        expect(requestCode(pages[1].next!.next).curl).toContain('"next":"token-2"');
+        expect(second.curl).not.toBe(pages[0].plan.code.curl);
+    });
+
+    it("never writes a header value: those named as secret show as <redacted>", () => {
+        const code = requestCode({method: "GET", url: "https://x.test/search?limit=1", headers: {Authorization: "Bearer s3cr3t", Accept: "application/geo+json"}}, ["Authorization"]);
+        expect(code.curl).toContain("Authorization: <redacted>");
+        expect(code.curl + code.fetch).not.toContain("s3cr3t");
+        expect(requestCode({method: "GET", url: "https://x.test/", headers: {Authorization: "Bearer s3cr3t"}}).curl).not.toContain("s3cr3t");
     });
 });
 

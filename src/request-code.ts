@@ -52,14 +52,31 @@ export function withQuery(url: string, params: Record<string, string>): string {
 }
 
 /**
- * The request as curl and fetch code. `secretHeaders` are the names of headers the client adds (their values show as
- * `<redacted>`); request parameters the client adds are never in the URL.
+ * A request as `curl` and `fetch` code, to copy: exported as `requestCode` by `stac-finder/toolkit`.
  *
- * @internal
+ * `search.plan.code` is this for the first page; the request that fetched a later page is `next.next` of the page
+ * before it, and this gives its code. No header value is ever written: `secretHeaders` are the names of headers the
+ * client adds, shown as `<redacted>`, and request parameters the client adds are never in the URL.
+ *
+ * @param http The request: `method`, `url` and, for a POST, `body` (`page.plan.http`, or `page.next.next`).
+ * @param secretHeaders Names of headers to show as `<redacted>`.
+ * @returns `{curl, fetch}`: the same request as a command line and as JavaScript.
+ * @example
+ * ```ts
+ * import {requestCode} from "stac-finder/toolkit";
+ * const pages: SearchPage[] = [];
+ * for await (const page of client.search({collections: ["sentinel-2-l2a"], limit: 50}).pages()) pages.push(page);
+ * console.log(requestCode(pages[0].next!.next).curl);   // the request of the second page
+ * ```
  *
  * @category Search
  */
-export function codeOf(http: HttpRequestSpec, secretHeaders: string[] = []): { curl: string; fetch: string } {
+export function codeOf(http: HttpRequestSpec, secretHeaders: string[] = []): {
+    /** A `curl` command line. */
+    curl: string;
+    /** JavaScript that sends the same request with `fetch` and reads the JSON. */
+    fetch: string;
+} {
     const sq = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
     const secret = Object.fromEntries(secretHeaders.map((h) => [h, "<redacted>"]));
     const curlHeaders = secretHeaders.map((h) => ` -H ${sq(`${h}: <redacted>`)}`).join("");

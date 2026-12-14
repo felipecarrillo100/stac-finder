@@ -17,6 +17,7 @@
 export {describe as describeCollection, COLLECTION_PAGE_SIZE} from "./client.js";
 export type {CollectionDescription} from "./client.js";
 export {followNext} from "./search.js";
+export {codeOf as requestCode} from "./request-code.js";
 export {parseCapabilities, emptyProfile} from "./capabilities.js";
 export {planSearch, normaliseDatetime, itemMatches, requestFilter, exceptFilter, splitFilter} from "./plan.js";
 export type {FilterSplit} from "./plan.js";

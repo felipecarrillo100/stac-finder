@@ -1,7 +1,7 @@
 {
 "server": "Planetary Computer",
 "url": "https://planetarycomputer.microsoft.com/api/stac/v1",
-"recorded": "2026-12-14T03:35:52.903Z",
+"recorded": "2026-12-14T05:46:46.337Z",
 "expected": {
  "connect": {
   "search": "item-search",

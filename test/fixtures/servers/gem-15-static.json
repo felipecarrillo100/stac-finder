@@ -1,7 +1,7 @@
 {
 "server": "GEM-15 (static)",
 "url": "https://storage.googleapis.com/climate-and-sustainability/gem-15/stac/catalog.json",
-"recorded": "2026-12-14T03:35:51.017Z",
+"recorded": "2026-12-14T05:46:44.019Z",
 "expected": {
  "connect": {
   "search": "crawl",

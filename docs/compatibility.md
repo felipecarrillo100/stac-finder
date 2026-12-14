@@ -22,8 +22,8 @@ A search of one collection with an area, a period and cloud cover below 50 % whe
 
 | Server | Collection | Filter sent as | Degradations | Tested in the browser | Learned | Failed requests |
 |---|---|---|---|---|---|---|
-| Copernicus Data Space | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; Fields yes; Sort yes; counts: none | GET /v1/collections/sentinel-2-l2a/items/S2B_MSIL2A_20240927T131239_N0511_R138_T23KPT_20240927T150643 429 (of 11) |
-| Earth Search | sentinel-2-c1-l2a | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; Fields yes; Sort yes; counts: numberMatched | none (of 8) |
+| Copernicus Data Space | sentinel-2-l2a | cql2-json (POST) | datetime-normalised | nothing | CQL2 yes; Fields yes; Sort yes; counts: none | none (of 10) |
+| Earth Search | sentinel-2-c1-l2a | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; Fields yes; Sort yes; counts: numberMatched | none (of 9) |
 | eoAPI demo | copernicus-dem | none (POST) | none | nothing | Fields yes; Sort unknown; counts: numberMatched | none (of 9) |
 | GEM-15 (static) | gem-15 | client (GET) | static-catalog | collections, area | Fields unknown; Sort unknown; counts: unknown | none (of 13) |
 | INPE BDC | S2-16D-2 | query (POST) | datetime-normalised, filter-via-query | nothing | Query yes; Fields yes; Sort yes; counts: context | GET /bdc/stac/v1/collections/S2-16D-2/queryables 404 (of 10) |
@@ -38,7 +38,7 @@ Light: the search asked only for the fields picking needs (the Fields extension)
 | Server | Found | Picked | Light search | Queryables | Media types declared |
 |---|---|---|---|---|---|
 | Copernicus Data Space | 3 | 1 | yes | 12 (queryables) | 1 |
-| Earth Search | 3 | 1 | yes | 7 (summaries) | 1 |
+| Earth Search | 3 | 1 | yes | 8 (queryables) | 1 |
 | eoAPI demo | 3 | 1 | yes | 3 (queryables) | 1 |
 | GEM-15 (static) | 1 | 1 | no | 2 (summaries) | 1 |
 | INPE BDC | 3 | 1 | yes | 5 (summaries) | 1 |

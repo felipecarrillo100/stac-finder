@@ -137,7 +137,8 @@ first item with data hides the others where they overlap), `cog.other-reference`
 reference was left out) and `access.requester-pays` or `access.no-http-url` (the file cannot be reached from a browser).
 `cog.opened-first-band` says that only one band was opened because the library had to choose (see step 3). Roles also have notes:
 `cog.role-from-wavelength` (`inferRoles: false` turns it off), `cog.role-left-out`, and `cog.role-stand-in`, when `nir08` stands in for
-`nir` or `lwir11` for `lwir` (a role you give in `roles` wins).
+`nir` or `lwir11` for `lwir` (a role you give in `roles` wins). Two more say what the catalog left out: `cog.bands-not-stated` (the files have no band
+declarations, so each is taken for one band) and `cog.resolutions-of-one-image` (files of an item that look like one image at several resolutions, as swisstopo's do; `assets` chooses one).
 
 ## 7. Several items
 

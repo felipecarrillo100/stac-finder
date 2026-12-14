@@ -163,7 +163,7 @@ never sent to the storage.
 
 `notes` says what `cogSources` chose or assumed, as codes with values your interface can translate: items of several dates
 opened as one mosaic, roles given from a wavelength or left out, `nir08` standing in for `nir`, and one band opened because
-the items have no red, green and blue (`cog.opened-first-band`). The codes are in [Troubleshooting](docs/troubleshooting.md#codes);
+the items have no red, green and blue (`cog.opened-first-band`), and files with no band declarations or that look like one image at several resolutions (`cog.bands-not-stated`, `cog.resolutions-of-one-image`). The codes are in [Troubleshooting](docs/troubleshooting.md#codes);
 [From an item to a layer](docs/open-an-item.md) walks the whole path from a picked item to a layer.
 
 ## Map services

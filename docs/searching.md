@@ -29,6 +29,13 @@ const json = await client.collectionJson(list[0].id);
 console.log(details.interval, details.queryables.map((q) => q.name), json.license);
 ```
 
+`details.queryables` are the properties a search can filter on: the server's queryables endpoint, else the collection's summaries (`source` says which; `type` is the
+server's, or, from summaries, the type of the values). **Since 1.3.0** a server that declares no Filter extension but advertises a `queryables` link is asked
+too (Earth Search declares only Query and serves `eo:cloud_cover` there), which costs **one more request** the first time a collection is described, kept for the
+next. Such a server lists only some of what it filters on (Earth Search's endpoint holds `eo:cloud_cover` alone, its Query extension takes any
+property), so the endpoint's properties come first and the summaries' others follow, with `source: "summaries"`. A property the server gives only as a `$ref` into a STAC extension's schema (`eo:cloud_cover`) gets its `type` from a short built-in table, without a request; a
+field not in the table has no `type`.
+
 ### The filter
 
 Every part of a `CollectionFilter` is optional. An empty filter keeps every collection.
@@ -426,6 +433,9 @@ const second = pages[0].next?.next;            // what page 1 was asked with: {m
 console.log(first.method, first.url, second?.body);
 ```
 
+For the request as `curl` or `fetch` code, to copy, `requestCode` of `stac-finder/toolkit` (not frozen) takes either: `requestCode(pages[0].plan.http)` is `plan.code`, and
+`requestCode(pages[0].next!.next).curl` is the request of the second page, token included. No header value is written.
+
 #### A page as plain data
 
 A page is not plain data: `footprints()` is a method, so `structuredClone(page)` throws a `DataCloneError`, and
@@ -448,6 +458,7 @@ const problems = client.check(selection, details);
 |---|---|
 | The collection is unknown | error |
 | The area is outside the collection's extent | error |
+| The period (`datetime`, or an `exceptDatetime`) cannot be read | error |
 | The period is outside the collection's interval | error |
 | An excluded period leaves out everything | error |
 | `maxItems` is not a whole number from 1 to 1000 | error |
@@ -458,9 +469,9 @@ const problems = client.check(selection, details);
 
 `check` compares a selection with its collection; it does not validate it on its own. **A search validates nothing**: coordinates out of range
 (longitude 200), west greater than east and a malformed `datetime` (`"2024-13"`) are sent as they are, and the server answers 400
-or finds nothing. `check` reports an area outside the collection's extent (longitude 200 is outside any), and reads west greater than east as a
-box that crosses the antimeridian (a warning, or an error when that is outside the extent). It
-**says nothing of a malformed date**, so validate dates in your own form before using them:
+or finds nothing. `check` reports an area outside the collection's extent (longitude 200 is outside any), reads west greater than east as a
+box that crosses the antimeridian (a warning, or an error when that is outside the extent) and, since 1.3.0, a date or period it cannot read
+(`"2024-13"`, `"banana"`: `selection.datetime-invalid`). Before 1.3.0 it said nothing of a malformed date. `select` stops on these errors, `search` does not:
 
 ```ts
 const problems = client.check({collection: collectionId, area, datetime: "2024"});

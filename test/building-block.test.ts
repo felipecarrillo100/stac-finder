@@ -1,7 +1,7 @@
 // What an application that embeds the library relies on: stable codes on errors and problems, documents read
 // tolerantly, and telling what a JSON document is without a request.
 import {afterEach, describe, expect, it, vi} from "vitest";
-import {identifyStacDocument, StacClient, StacFinderError, type StacFinderProblem} from "../src/index.js";
+import {identifyStacDocument, StacClient, StacFinderError, type StacFinderProblem, type StacSelection} from "../src/index.js";
 import {checkSelection} from "../src/catalog.js";
 import {tidyDocument} from "../src/links.js";
 import {requestError} from "../src/errors.js";
@@ -58,6 +58,24 @@ describe("codes on errors and problems", () => {
         expect(byCode["selection.area-outside-extent"].params).toEqual({bbox: [0, 0, 10, 10]});
         for (const p of problems) expect(p.message.length).toBeGreaterThan(0);
         expect(checkSelection({collection: "nope"}, undefined)).toMatchObject([{code: "selection.collection-unknown", params: {collection: "nope"}}]);
+    });
+
+    it("codes a date it cannot read (selection.datetime-invalid), and reads the ones it can", () => {
+        const details = {id: "c", bbox: [0, 0, 10, 10], subBboxes: [], interval: ["2020-01-01T00:00:00Z", "2021-01-01T00:00:00Z"], bands: [],
+            properties: [], bandNaming: "none", keywords: [], mediaTypes: [], mediaTypeSource: "none", queryables: [], assets: [], raw: COLLECTION} as unknown as Parameters<typeof checkSelection>[1];
+        const codes = (selection: Omit<StacSelection, "collection">) => checkSelection({...selection, collection: "c"}, details).map((p) => `${p.code}@${p.path}`);
+        for (const datetime of ["2024-13", "banana", "2024-06-45", ["2020", "x"] as [string, string], "2020/never", new Date("nope")]) {
+            expect(codes({datetime}), String(datetime)).toEqual(["selection.datetime-invalid@datetime"]);
+        }
+        // Readable: a year, a month, a day, an instant, an interval, an open end, a Date (inside the interval: nothing to say).
+        for (const datetime of ["2020", "2020-06", "2020-06-15", "2020-06-15T10:00:00Z", "2020-03/2020-09", ["2020-06", null] as [string, null], [null, "2020-09"] as [null, string], new Date("2020-06-15")]) {
+            expect(codes({datetime}), String(datetime)).toEqual([]);
+        }
+        expect(codes({datetime: "2020", exceptDatetime: ["2024-13"]})).toEqual(["selection.datetime-invalid@exceptDatetime.0"]);
+        expect(codes({exceptDatetime: ["2020-03", "banana"]})).toEqual(["selection.datetime-invalid@exceptDatetime.1"]);
+        const problem = checkSelection({collection: "c", datetime: "banana"}, details)[0];
+        expect(problem).toMatchObject({severity: "error", params: {value: "banana"}});
+        expect(problem.message.length).toBeGreaterThan(0);
     });
 
     it("rejects select with a coded error that carries the coded problems", async () => {
