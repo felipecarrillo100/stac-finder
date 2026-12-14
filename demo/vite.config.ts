@@ -11,7 +11,7 @@ const repo = resolve(here, "..");
 export default defineConfig({
     root: here,
     plugins: [react()],
-    resolve: {alias: {"stac-finder": resolve(repo, "src/index.ts")}, dedupe: ["@luciad/ria", "react", "react-dom"]},
+    resolve: {alias: [{find: "stac-finder/toolkit", replacement: resolve(repo, "src/toolkit.ts")}, {find: /^stac-finder$/, replacement: resolve(repo, "src/index.ts")}], dedupe: ["@luciad/ria", "react", "react-dom"]},
     server: {port: 5310, strictPort: true, fs: {allow: [repo]}},
     // Local fixtures (a static catalog) for offline tries.
     publicDir: resolve(here, "public"),

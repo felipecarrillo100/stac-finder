@@ -55,12 +55,13 @@ describe("real items", () => {
             "cog.role-from-wavelength", "cog.role-from-wavelength"]);
     });
 
-    it("HLS L30 (a control): every band had its role, nothing changes and nothing is said", () => {
+    it("HLS L30 (a control): every band had its role, nothing changes and no role is said to come from a wavelength", () => {
         const items = real("pc-hls2-l30.json");
         const before = cogSources(items, {inferRoles: false}).spec;
         const now = cogSources(items, {});
         expect(now.spec).toEqual(before);
-        expect(now.notes).toEqual([]);
+        // The one thing said is the stand-in of lwir11 for lwir (since 1.2.0), which has nothing to do with wavelengths.
+        expect(now.notes).toEqual([{code: "cog.role-stand-in", params: {role: "lwir", from: "lwir11", bands: ["B10"]}}]);
     });
 
     it("Maxar: a single rededge band with no wavelength keeps its declared role, and nir08 stands in for nir", () => {
@@ -69,7 +70,7 @@ describe("real items", () => {
         expect(roles(items, ["ms_analytic_BAND_RE", "ms_analytic_BAND_N", "ms_analytic_BAND_N2"])).toEqual({
             ms_analytic_BAND_RE: "rededge", ms_analytic_BAND_N: "nir", ms_analytic_BAND_N2: "nir09"});
         expect(spec.bandDescriptions!.ms_analytic_BAND_N.aliases).toContain("nir08");
-        expect(notes.filter((n) => n.code.startsWith("cog.role"))).toEqual([]);
+        expect(notes.filter((n) => n.code.startsWith("cog.role"))).toEqual([{code: "cog.role-stand-in", params: {role: "nir", from: "nir08", bands: ["ms_analytic_BAND_N"]}}]);
     });
 
     it("inferRoles: false gives the 1.0.0 roles, and says the red-edge bands were left out", () => {
@@ -99,7 +100,9 @@ describe("synthetic items", () => {
         const n = named(items[0]);
         expect([roleOf(n, "a"), roleOf(n, "b")]).toEqual([undefined, undefined]);
         expect(n.map((x) => x.bands[0].roleLeftOut)).toEqual(["rededge071", "rededge071"]);
-        expect(cogSources(items, {}).notes).toEqual([{code: "cog.role-left-out", params: {role: "rededge071", bands: ["a", "b"]}}]);
+        // The second note: with no red, green and blue, only the first of the two bands opens (since 1.2.0).
+        expect(cogSources(items, {}).notes).toEqual([{code: "cog.role-left-out", params: {role: "rededge071", bands: ["a", "b"]}},
+            {code: "cog.opened-first-band", params: {band: "a", bands: 2}}]);
     });
 
     it("a role the application gives wins, and a refused band gets none", () => {
@@ -113,5 +116,28 @@ describe("synthetic items", () => {
     it("a role taken by another band's name is not given: the name wins", () => {
         const n = named(synthetic({rededge071: edge(0.9), x: edge(0.704)}));
         expect(roleOf(n, "x")).toBeUndefined();
+    });
+});
+
+describe("the stand-in of nir08 for nir and of lwir11 for lwir is said (cog.role-stand-in)", () => {
+    it("a Landsat-like item says it, with the common name that stands in", () => {
+        const item = synthetic({nir08: {name: "OLI_B5", common_name: "nir08"}, lwir11: {name: "TIRS_B10", common_name: "lwir11"}});
+        const n = named(item);
+        expect(n.map((a) => [a.bands[0].role, a.bands[0].roleStandIn])).toEqual([["nir", "nir08"], ["lwir", "lwir11"]]);
+        expect(cogSources([item], {}).notes.filter((x) => x.code === "cog.role-stand-in")).toEqual([
+            {code: "cog.role-stand-in", params: {role: "nir", from: "nir08", bands: ["nir08"]}},
+            {code: "cog.role-stand-in", params: {role: "lwir", from: "lwir11", bands: ["lwir11"]}}]);
+    });
+
+    it("Sentinel-2 has both nir and nir08: nothing stands in, nothing is said", () => {
+        const notes = cogSources(real("pc-sentinel-2-l2a.json"), {}).notes;
+        expect(notes.some((x) => x.code === "cog.role-stand-in")).toBe(false);
+    });
+
+    it("a role the application gives wins: nothing stands in", () => {
+        const item = synthetic({nir08: {name: "OLI_B5", common_name: "nir08"}, other: {name: "X"}});
+        const given = named(item, {roles: {other: "nir"}});
+        expect(given.map((a) => a.bands[0].roleStandIn)).toEqual([undefined, undefined]);
+        expect(roleOf(given, "nir08")).toBe("nir08");
     });
 });

@@ -77,8 +77,9 @@ What `cogSources` chooses for you, and how to say otherwise:
 | Credentials | None go to the files (`access: "none"`) | `access: "application"` |
 
 The second row surprises most people the first time. An item whose assets have no red, green and blue (a single
-elevation band, or a catalog that publishes no band declarations) opens as one band, and nothing tells you that it chose.
-When the layer looks like one grey band and you expected colour, give the roles or ask for the bands:
+elevation band, or a catalog that publishes no band declarations) opens as one band. Since 1.2.0 `notes` says so, with
+`cog.opened-first-band` (the band it chose, and how many there are); before 1.2.0 nothing told you. When the layer looks like one
+grey band and you expected colour, give the roles or ask for the bands:
 
 ```ts
 const colour = cogSources([item], {roles: {image: ["red", "green", "blue", "nir"]}});   // a catalog without band declarations
@@ -126,10 +127,12 @@ for (const n of result.notes) show(translate(n.code, n.params));        // cog.d
 for (const s of result.skipped) show(translate(s.reason.code, {...s.reason.params, item: s.item, key: s.key}));
 ```
 
-The codes are in [Troubleshooting](troubleshooting.md#codes). The signals worth showing: `cog.dates-as-mosaic` (the
+The codes are in [Troubleshooting](troubleshooting.md#codes). The signals worth showing: `cog.opened-first-band` (the layer is one band, not colour), `cog.dates-as-mosaic` (the
 first item with data hides the others where they overlap), `cog.other-reference` (a file in another coordinate
 reference was left out) and `access.requester-pays` or `access.no-http-url` (the file cannot be reached from a browser).
-Roles that were given from a wavelength or left out also have notes, and `inferRoles: false` turns the first off.
+`cog.opened-first-band` says that only one band was opened because the library had to choose (see step 3). Roles also have notes:
+`cog.role-from-wavelength` (`inferRoles: false` turns it off), `cog.role-left-out`, and `cog.role-stand-in`, when `nir08` stands in for
+`nir` or `lwir11` for `lwir` (a role you give in `roles` wins).
 
 ## 7. Several items
 

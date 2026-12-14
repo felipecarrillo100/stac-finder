@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.2.0 (2026-12-14)
+
+What the library chose is now said, and a preview no longer claims more than it knows. Additions only: code written for 1.1
+works unchanged, but two results carry more than before (below). From the same review as 1.1.1 (MapEvolution), checked against the code.
+
+- **`cogSources` says when it opened one band because it had to choose.** New note `cog.opened-first-band` (`band`, `bands`, and
+  `asked` when `open` named bands that were not found): with no red, green and blue in the items, only the first band is opened at once
+  and the others are `lazy`. Said only when there is more than one band. The switch is `open` (`["nir", "red"]`, or `"all"`); it is in
+  [Troubleshooting](docs/troubleshooting.md) and [From an item to a layer](docs/open-an-item.md).
+- **The stand-in of `nir08` for `nir`, and of `lwir11` for `lwir`, is said.** New `NamedBand.roleStandIn` (the common name that stands in)
+  and the note `cog.role-stand-in` (`role`, `from`, `bands`). A role given in `roles` still wins; there is no new switch.
+- **`itemFootprints` says what the shape is**: `properties.footprint` is `"geometry"`, `"bbox"` (a box made from the bbox, not an outline)
+  or `"none"`. The demo draws a `"bbox"` footprint fainter. A value in an untyped record: tolerate one you do not know.
+- **Behaviour change: previews are found under more keys.** `properties.thumbnail` of `itemFootprints` was the `thumbnail` asset only; it is
+  now `thumbnailOf(item)`, new in `stac-finder/toolkit`: an asset with the role `thumbnail`, the keys `thumbnail`, `preview`,
+  `rendered_preview`, `browse` and `thumbnail_<n>`, or an asset with the role `overview`; `http` and `https`, pictures a browser shows. Items of
+  Planetary Computer (`rendered_preview`) and NASA (`browse`) now have one. The demo uses the same rule.
+- **The toolkit stays unfrozen, on purpose.** `thumbnailOf` and `coverageOf` evolve (a list of keys that grows, an estimate on a grid): frozen,
+  they could only be corrected at 2.0. The README says so.
+- **Results that carry more**: `notes` of `cogSources` may hold the two new codes, for the items that used to say nothing (the Landsat
+  family, Maxar, HLS L30 for the stand-in; elevation and undeclared catalogs for the first band). The hand-off `test/fixtures/cog-specs.json` is
+  unchanged: notes are not in the spec.
+
 ## 1.1.1 (2026-12-13)
 
 Documents and tests only: nothing under `src/` changed, and `api/stac-finder.api.txt` is the same. From a review of

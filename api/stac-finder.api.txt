@@ -263,6 +263,7 @@ name
 role?
 roleFrom?
 roleLeftOut?
+roleStandIn?
 source
 
 ### PageCursor

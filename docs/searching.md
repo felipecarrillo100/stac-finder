@@ -288,6 +288,14 @@ for await (const page of search.pages()) {
 | `stopped` | Why the client did not take a next page the server offered |
 | `footprints()` | The footprints of the page's items, as a GeoJSON FeatureCollection |
 
+Each footprint is a GeoJSON Feature whose `properties` hold `key`, `id`, `collection`, `datetime`, `eo:cloud_cover`, `thumbnail`
+and `footprint`. **`footprint` says what the shape is**: `"geometry"` for the item's own outline, `"bbox"` for the box
+computed from its bbox when the item has no geometry, and `"none"` when it has neither (the shape is then empty). Draw a
+`"bbox"` footprint differently from an outline, or say so: a rectangle is not the shape of a scene. Other values may be
+added, so tolerate one you do not know. `thumbnail` is the picture of the item a browser can show, found under the keys catalogs
+use (`thumbnail`, `preview`, `rendered_preview`, `browse`, an asset with the role `thumbnail` or `overview`); it is not signed. The
+rule is `thumbnailOf` of `stac-finder/toolkit`, which is not frozen because the list of keys grows with the catalogs.
+
 `rejected` is keyed by requirement: `collections`, `ids`, `datetime`, `exceptDatetime`, `area`,
 `where.{property}`, or `filter`. Each item counts once, for the first requirement it fails. Only what the client
 tests is counted: what the server filters out is never seen.

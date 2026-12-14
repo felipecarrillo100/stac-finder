@@ -315,8 +315,10 @@ export function itemKey(item: StacItemJson): string {
  * chooses items. The same features as `SearchPage.footprints()`.
  *
  * Each feature's `id` and `properties.key` are {@link itemKey}; its other properties are `id`, `collection`,
- * `datetime`, `eo:cloud_cover` and `thumbnail` (the href of the `thumbnail` asset). Items without a geometry get a
- * MultiPolygon computed from their bbox ({@link footprintOf}).
+ * `datetime`, `eo:cloud_cover`, `thumbnail` (the href of the item's preview, see `thumbnailOf` of `stac-finder/toolkit`) and
+ * `footprint`: `"geometry"` when the item's own geometry is drawn, `"bbox"` when it has none and a MultiPolygon is computed from
+ * its bbox ({@link footprintOf}), which is a box and not the outline of the scene, and `"none"` when it has neither (the
+ * MultiPolygon is then empty). Draw a `"bbox"` footprint differently, or say so. Other values may be added: tolerate one you do not know.
  *
  * @param items The items, for example `StacClient.select(...).candidates.map((c) => c.item)`.
  * @returns A FeatureCollection with one feature per item, in the order of `items`.
@@ -350,20 +352,24 @@ export function itemFootprints(items: StacItemJson[]): {
         type: "Feature";
         /** {@link itemKey} of the item. */
         id: string;
-        /** The item's geometry, or a MultiPolygon of its bbox. */
+        /** The item's geometry, or a MultiPolygon of its bbox (see `properties.footprint`). */
         geometry: unknown;
-        /** `key`, `id`, `collection`, `datetime`, `eo:cloud_cover` and `thumbnail`. */
+        /** `key`, `id`, `collection`, `datetime`, `eo:cloud_cover`, `thumbnail` and `footprint` (`"geometry"`, `"bbox"` or `"none"`). */
         properties: Record<string, unknown>;
     }[];
 } {
     return {
         type: "FeatureCollection",
-        features: items.map((i) => ({
-            type: "Feature", id: itemKey(i),
-            geometry: i.geometry ?? {type: "MultiPolygon", coordinates: footprintOf(i)},
-            properties: {key: itemKey(i), id: i.id, collection: i.collection, datetime: i.properties.datetime,
-                "eo:cloud_cover": i.properties["eo:cloud_cover"], thumbnail: i.assets?.thumbnail?.href},
-        })),
+        features: items.map((i) => {
+            const coordinates = i.geometry ? undefined : footprintOf(i);
+            return {
+                type: "Feature" as const, id: itemKey(i),
+                geometry: i.geometry ?? {type: "MultiPolygon", coordinates},
+                properties: {key: itemKey(i), id: i.id, collection: i.collection, datetime: i.properties.datetime,
+                    "eo:cloud_cover": i.properties["eo:cloud_cover"], thumbnail: thumbnailOf(i),
+                    footprint: i.geometry ? "geometry" : coordinates!.length ? "bbox" : "none"},
+            };
+        }),
     };
 }
 
@@ -425,4 +431,35 @@ export function sortItems(items: StacItemJson[], sortby: {
         }
         return 0;
     });
+}
+
+const WEB_IMAGE = /png|jpe?g|webp|gif|avif/i;
+const THUMBNAIL_KEYS = /^(thumbnail|preview|rendered_preview|browse|thumbnail_\d+)$/i;
+
+/**
+ * The preview of an item: the `href` of the asset that is a picture for people, or `undefined`.
+ *
+ * Catalogs keep it under different keys, so this looks in this order: an asset with the role `thumbnail`; an asset whose
+ * key is `thumbnail`, `preview`, `rendered_preview`, `browse` or `thumbnail_<n>`; an asset with the role `overview`. Only
+ * `http` and `https` links count, and, except for an asset with the role `thumbnail` that declares no type, only a picture a
+ * browser shows (PNG, JPEG, WebP, GIF, AVIF, by media type or file name). The URL is returned as the catalog gives it: it is
+ * not signed, so a preview in storage that needs a signed URL is not shown.
+ *
+ * This is a heuristic that grows as catalogs are met, which is why it is in `stac-finder/toolkit`: a key added in a minor version
+ * changes what it returns. {@link itemFootprints} uses it for `properties.thumbnail`.
+ *
+ * @param item A STAC item (or a collection: its `assets` are read).
+ * @returns The URL, or `undefined` when the item has no preview a browser can show.
+ *
+ * @category Selection helpers
+ */
+export function thumbnailOf(item: { assets?: Record<string, { href?: string; type?: string; roles?: string[] } | undefined> }): string | undefined {
+    const entries = Object.entries(item.assets ?? {}).filter((e): e is [string, { href?: string; type?: string; roles?: string[] }] => !!e[1]);
+    const web = (a: { href?: string; type?: string }) => /^https?:\/\//i.test(a.href ?? "") ? a.href : undefined;
+    const shows = (a: { href?: string; type?: string }) => WEB_IMAGE.test(`${a.type ?? ""} ${(a.href ?? "").split(/[?#]/)[0]}`);
+    // A `thumbnail` role is the catalog's own word: accepted unless the type says it is not a web picture.
+    const stated = entries.find(([, a]) => a.roles?.includes("thumbnail") && web(a) && (a.type ? WEB_IMAGE.test(a.type) : true));
+    const keyed = entries.find(([k, a]) => THUMBNAIL_KEYS.test(k) && web(a) && shows(a));
+    const overview = entries.find(([, a]) => a.roles?.includes("overview") && web(a) && shows(a));
+    return web((stated ?? keyed ?? overview)?.[1] ?? {});
 }

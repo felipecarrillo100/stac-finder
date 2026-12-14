@@ -46,6 +46,11 @@ export interface NamedBand {
      * Absent when the band has a role. Since 1.1.0.
      */
     roleLeftOut?: string;
+    /**
+     * The common name this band stands in for the role of: `"nir08"` for a band with the role `nir`, `"lwir11"` for `lwir`, when no band
+     * of the list has that role itself (Landsat, Maxar). Absent when the role is the band's own. A role in `roles` always wins. Since 1.2.0.
+     */
+    roleStandIn?: string;
 }
 
 /** The named bands of one asset. @category Assets and bands */
@@ -221,6 +226,7 @@ export function nameBands(assets: { key: string; bands: BandDescriptor[] }[], op
         roles.delete(from);
         roles.add(to);
         band.role = to;
+        band.roleStandIn = from;
         standIns.set(band, from);
     }
 
